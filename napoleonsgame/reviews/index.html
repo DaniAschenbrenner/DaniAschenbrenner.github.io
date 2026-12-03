@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reviews — Napoleon's Game</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1d1918}
+.stage{position:fixed;inset:0;display:grid;place-items:center;background:#1d1918}
+.artboard{position:relative;width:100vw;height:100vh;display:grid;place-items:center}
+.artboard img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.links{position:absolute;inset:0;pointer-events:none}
+.hotspot{position:absolute;display:block;pointer-events:auto;background:transparent}
+.hotspot:focus-visible{outline:1px solid #fff;outline-offset:3px}
+/* Transparent hit areas aligned to the menu printed in the Affinity artwork. */
+.brand{left:2.3%;top:4.1%;width:13.0%;height:4.1%}
+.fundraiser{left:69.2%;top:4.1%;width:7.0%;height:4.1%}
+.reviews{left:78.0%;top:4.1%;width:5.1%;height:4.1%}
+.records{left:84.6%;top:4.1%;width:5.1%;height:4.1%}
+.artwork-link{left:91.0%;top:4.1%;width:6.2%;height:4.1%}
+.email{right:2.0%;bottom:5.1%;width:9.5%;height:3.0%}
+@media (max-aspect-ratio:16/9) {
+ .artboard{width:100vw;height:auto;aspect-ratio:16/9}
+}
+@media (min-aspect-ratio:16/9) {
+ .artboard{height:100vh;width:auto;aspect-ratio:16/9}
+}
+</style>
+</head>
+<body>
+<main class="stage">
+ <div class="artboard">
+  <img src="../assets/reviews.png" alt="Reviews page design" draggable="false">
+  <nav class="links" aria-label="Main navigation">
+   <a class="hotspot brand" href="../index.html" aria-label="Home"></a>
+   <a class="hotspot fundraiser" href="../fundraiser/" aria-label="Fundraiser"></a>
+   <a class="hotspot reviews" href="../reviews/" aria-label="Reviews"></a>
+   <a class="hotspot records" href="../records/" aria-label="Records"></a>
+   <a class="hotspot artwork-link" href="../artwork/" aria-label="Artwork"></a>
+   <a class="hotspot email" href="mailto:hello@daniaschen.com" aria-label="Email hello@daniaschen.com"></a>
+  </nav>
+ </div>
+</main>
+</body>
+</html>
