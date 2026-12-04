@@ -948,3 +948,29 @@ footer{padding:45px 0 40px}
   }
 }
 </style>
+
+<style>
+@media(max-width:700px){
+  /* Slightly enlarge the donation information in the phone popup. */
+  .sfsf-copy{
+    font-size:clamp(12px,2.35vw,16px)!important;
+    line-height:1.52!important;
+  }
+
+  /* Move the carousel and its title/subtitle down by about 1 cm. */
+  .carousel,.tagline,.tagline-copy,.carousel-controls{
+    top:calc(6px + 2.6vw)!important;
+  }
+
+  /* Move 2026 4 mm right and 1.6 mm down on phones only. */
+  .mobile-moment-two .mobile-date{
+    left:calc(var(--rail-x) + 5.5mm)!important;
+    top:1.6mm!important;
+  }
+
+  /* Move Dec 11 down by 1.6 mm on phones only. */
+  .mobile-moment-three .mobile-date{
+    top:1.6mm!important;
+  }
+}
+</style>
