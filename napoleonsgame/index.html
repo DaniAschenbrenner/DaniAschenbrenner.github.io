@@ -116,9 +116,8 @@ footer{display:flex;justify-content:center;align-items:center;padding:42px 0 32p
 }
 .moment{
   position:absolute;left:0;width:410px;height:190px;min-height:0;display:block;
-  opacity:0;transition:opacity .75s ease;pointer-events:none;
+  opacity:1;transition:none;pointer-events:none;
 }
-.moment.visible{opacity:1}
 .moment.one{top:69px}
 .moment.two{top:270px}
 .moment.three{top:477px;height:245px}
@@ -504,8 +503,9 @@ footer{padding:45px 0 40px}
   .mobile-story-rail{position:absolute;left:var(--rail-x);top:0;bottom:0;width:1px;transform:translateX(-50%);pointer-events:none}
   .mobile-story-solid{position:absolute;left:0;top:0;width:1px;height:35.8%;background:#eee9e5}
   .mobile-story-dotted{position:absolute;left:0;top:35.8%;bottom:32.2%;border-left:1px dashed rgba(238,233,229,.8)}
-  .mobile-moment{position:absolute;left:0;width:100%;opacity:0;transform:translateY(18px);transition:opacity .75s ease,transform .75s ease}
-  .mobile-moment.visible{opacity:1;transform:translateY(0)}
+  .mobile-moment{position:absolute;left:0;width:100%;opacity:1;transform:none;transition:none}
+  .mobile-moment-copy{opacity:0;transform:translateY(14px);transition:opacity .75s ease .08s,transform .75s ease .08s}
+  .mobile-moment.visible .mobile-moment-copy{opacity:1;transform:translateY(0)}
   .mobile-moment-one{top:0;height:35.8%}.mobile-moment-two{top:35.8%;height:32.2%}.mobile-moment-three{top:68%;height:32%}
   .mobile-dot{position:absolute;left:var(--rail-x);top:5.8vw;width:3.05vw;height:3.05vw;min-width:11px;min-height:11px;border-radius:50%;background:#f5f2ef;transform:translateX(-50%);z-index:2}
   .mobile-moment-two .mobile-dot{top:1.3vw}.mobile-moment-three .mobile-dot{top:1.4vw}
