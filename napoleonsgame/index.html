@@ -890,3 +890,61 @@ footer{padding:45px 0 40px}
   .mobile-preorder{left:27.5%!important}
 }
 </style>
+
+<style>
+@media(max-width:700px){
+  /* Put 2026 on the left side of the timeline rail, keeping its existing gap. */
+  .mobile-moment-two .mobile-date{
+    left:auto!important;
+    right:calc(100% - 2.5vw)!important;
+    width:auto!important;
+    text-align:right!important;
+  }
+}
+</style>
+
+<style>
+/* Desktop: place 2026 on the left of the timeline marker, as indicated. */
+@media(min-width:701px){
+  .moment.two .moment-date{
+    left:auto!important;
+    right:calc(100% + 12px)!important;
+    text-align:right!important;
+  }
+}
+
+/* Phone-specific final alignment refinements. */
+@media(max-width:700px){
+  /* 2026 sits to the right of the rail, with a small clear gap. */
+  .mobile-moment-two .mobile-date{
+    left:calc(var(--rail-x) + 1.5mm)!important;
+    right:auto!important;
+    width:auto!important;
+    text-align:left!important;
+  }
+
+  /* The rail runs dot-centre to dot-centre: solid to 2026,
+     dotted from 2026 through to the Dec 11 marker. */
+  .mobile-story-rail{
+    top:7.325vw!important;
+    bottom:31.08%!important;
+  }
+  .mobile-story-solid{
+    top:0!important;
+    height:51.61%!important;
+  }
+  .mobile-story-dotted{
+    top:51.61%!important;
+    bottom:0!important;
+  }
+
+  /* Shift all three price rows left by about 1 cm on a typical phone. */
+  .mobile-launch-prices{
+    left:calc(30.8% - 10vw)!important;
+  }
+  /* Shift the pre-order button left by about 2 mm. */
+  .mobile-preorder{
+    left:calc(27.5% - 1.9vw)!important;
+  }
+}
+</style>
