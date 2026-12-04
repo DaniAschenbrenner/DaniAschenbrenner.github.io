@@ -644,7 +644,9 @@ footer{padding:45px 0 40px}
     ['VII. Count','total wealth, highest wins the game!']
    ];
    title.textContent=carouselCopy[active][0];
-   subtitle.textContent=carouselCopy[active][1];
+   subtitle.textContent=(active===3 && window.innerWidth>700)
+     ? 'by taking loans, be careful with interest'
+     : carouselCopy[active][1];
   }
   cards.forEach((card,i)=>{
    let d=i-active;while(d>n/2)d-=n;while(d< -n/2)d+=n;
@@ -1011,6 +1013,25 @@ footer{padding:45px 0 40px}
   }
   .sfsf-donate-button{
     font-size:clamp(12px,2.25vw,15px)!important;
+  }
+}
+</style>
+
+<style>
+/* SfSF popup refinements */
+.sfsf-poster{border-width:1.5px!important}
+.sfsf-logo-image{transform:translateY(10mm)!important}
+
+@media(max-width:700px){
+  /* Restore the previous, slightly smaller popup copy size. */
+  .sfsf-copy{
+    font-size:clamp(12px,2.35vw,16px)!important;
+    line-height:1.52!important;
+  }
+
+  /* Move the three price rows another 1 mm to the right. */
+  .mobile-launch-prices{
+    left:calc(30.8% - 10vw + 7mm)!important;
   }
 }
 </style>
