@@ -12,8 +12,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:var(--font)}
 body{min-height:100vh;min-height:100svh}
-header{height:116px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid rgba(245,242,239,.13);padding:18px 24px}
-.logo{display:block;width:clamp(145px,15vw,190px);height:auto}
+header{height:116px;display:flex;align-items:center;justify-content:center;border-bottom:0;padding:18px 24px}
+.logo{display:block;width:clamp(145px,15vw,190px);height:auto;transform:translateY(12mm)}
 main{width:min(100% - 40px,480px);margin:0 auto;padding:clamp(55px,10vh,105px) 0 70px}
 h1{font-size:clamp(23px,4vw,30px);font-weight:600;letter-spacing:.015em;text-align:center;margin:0 0 42px}
 label,.field-label{font-size:14px;letter-spacing:.035em}
@@ -24,10 +24,10 @@ label,.field-label{font-size:14px;letter-spacing:.035em}
 .option{display:flex;align-items:flex-start;gap:13px;font-size:15px;line-height:1.5;cursor:pointer}
 .option input{appearance:none;flex:0 0 17px;width:17px;height:17px;margin:2px 0 0;border:1px solid #aaa4a0;border-radius:2px;background:transparent;cursor:pointer}
 .option input:checked{background:var(--white);border-color:var(--white);box-shadow:inset 0 0 0 4px var(--bg)}
-button{display:block;width:100%;margin-top:42px;padding:15px 20px;border:1px solid var(--white);background:var(--white);color:var(--bg);font:700 13px var(--font);letter-spacing:.12em;cursor:pointer;transition:opacity .2s}
-button:hover{opacity:.86}button:disabled{opacity:.55;cursor:wait}
+button{display:block;width:180px;max-width:100%;margin:42px auto 0;padding:14px 20px;border:1px solid var(--white);background:transparent;color:var(--white);font:700 13px var(--font);letter-spacing:.12em;cursor:pointer;transition:background .2s ease,color .2s ease,opacity .2s ease}
+button:hover{background:var(--white);color:var(--bg)}button:disabled{opacity:.55;cursor:wait}
 .error{min-height:20px;margin-top:13px;color:#d8a7a0;font-size:13px;text-align:center}
-.confirmation{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(29,26,25,.97);font-size:clamp(25px,5vw,38px);font-weight:500;letter-spacing:.015em;text-align:center;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility .6s}
+.confirmation{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(29,26,25,.97);font-size:clamp(22px,4vw,32px);font-weight:500;letter-spacing:.015em;text-align:center;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility .6s}
 .confirmation.show{opacity:1;visibility:visible}
 @media(max-width:600px){header{height:96px}.logo{width:148px}main{padding-top:68px}h1{margin-bottom:38px}}
 </style>
@@ -42,7 +42,7 @@ button:hover{opacity:.86}button:disabled{opacity:.55;cursor:wait}
   <h1>RSVP</h1>
   <form id="rsvpForm" action="https://script.google.com/macros/s/AKfycbxWgjBBp4uvS9qFpyDrlZcTJ4YBUkiUDZ6hM-mR4tYwQpN3wrJbDN1dxctVVV9CmZ9oFw/exec" method="post" target="submitFrame">
     <label for="guestName">Your name</label>
-    <input class="name-input" id="guestName" name="name" type="text" placeholder="Enter your name" autocomplete="name" required>
+    <input class="name-input" id="guestName" name="name" type="text" autocomplete="name" required>
     <div class="field-label">Please select the session(s) you will attend</div>
     <div class="options">
       <label class="option"><input type="checkbox" name="sessions" value="Wed 9th, 13:30 Front Members Room"><span>Wed 9th, 13:30 Front Members Room</span></label>
@@ -58,28 +58,23 @@ button:hover{opacity:.86}button:disabled{opacity:.55;cursor:wait}
 const form=document.getElementById('rsvpForm');
 const button=document.getElementById('submitButton');
 const error=document.getElementById('errorMessage');
-let waiting=false;
+const submitFrame=document.querySelector('iframe[name="submitFrame"]');
+let submitted=false;
 form.addEventListener('submit',function(e){
   if(!form.reportValidity()) { e.preventDefault(); return; }
   if(!form.querySelector('input[name="sessions"]:checked')){
     e.preventDefault(); error.textContent='Please select at least one session.'; return;
   }
   error.textContent='';
-  waiting=true;
+  submitted=true;
   button.disabled=true;
   button.textContent='SENDING…';
 });
-window.addEventListener('message',function(event){
-  if(event.data==='rsvp-success'){
-    waiting=false;
-    document.getElementById('confirmation').classList.add('show');
-    setTimeout(()=>{window.location.href='https://daniaschen.com/napoleonsgame';},3000);
-  }else if(event.data==='rsvp-error'){
-    waiting=false;
-    button.disabled=false;
-    button.textContent='SUBMIT';
-    error.textContent='Something went wrong. Please try again.';
-  }
+submitFrame.addEventListener('load',function(){
+  if(!submitted) return;
+  submitted=false;
+  document.getElementById('confirmation').classList.add('show');
+  setTimeout(()=>{window.location.href='https://daniaschen.com/napoleonsgame';},2000);
 });
 </script>
 </body>
