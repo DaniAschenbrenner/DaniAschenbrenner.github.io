@@ -636,12 +636,12 @@ footer{padding:45px 0 40px}
   if(title && subtitle){
    const carouselCopy = [
     ['I. Gather','a group of 3-8 friends'],
-    ['II. Auction','against other players to acquire a piece'],
+    ['II. Auction','against other players to acquire pieces'],
     ['III. Build',"your wealth from your pieces' values"],
-    ['IV. Risk','by taking loans but be careful with the interest'],
+    ['IV. Risk','by taking loans but be careful with interest'],
     ['V. Acquire','pieces from other players'],
     ['VI. Read','the story behind each piece'],
-    ['VII. Count','your money at the end, highest is the winner!']
+    ['VII. Count','total wealth, highest wins the game!']
    ];
    title.textContent=carouselCopy[active][0];
    subtitle.textContent=carouselCopy[active][1];
@@ -991,5 +991,26 @@ footer{padding:45px 0 40px}
 
   /* Raise the top logo by 0.6 mm. */
   .brand-logo{transform:translateY(calc(5px - 0.6mm))!important}
+}
+</style>
+
+<style>
+@media(max-width:700px){
+  /* Move the three launch price rows 0.6 cm to the right. */
+  .mobile-launch-prices{
+    left:calc(30.8% - 10vw + 6mm)!important;
+  }
+
+  /* SfSF popup: lower the original logo slightly and improve phone readability. */
+  .sfsf-logo-image{
+    transform:translateY(6mm)!important;
+  }
+  .sfsf-copy{
+    font-size:clamp(13px,2.55vw,17px)!important;
+    line-height:1.54!important;
+  }
+  .sfsf-donate-button{
+    font-size:clamp(12px,2.25vw,15px)!important;
+  }
 }
 </style>
