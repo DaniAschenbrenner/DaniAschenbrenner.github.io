@@ -852,3 +852,41 @@ footer{padding:45px 0 40px}
   .sfsf-donate-button{font-size:clamp(11px,2vw,14px)!important}
 }
 </style>
+
+<style>
+/* Latest spacing refinements */
+@media(max-width:700px){
+  /* Give the brand mark a touch more breathing room above it. */
+  .brand-logo{transform:translateY(5px)}
+  /* Move the carousel and its changing title/subtitle slightly lower together. */
+  .carousel,.tagline,.tagline-copy,.carousel-controls{
+    position:relative;top:6px;
+  }
+
+  /* Timeline rail begins at the centre of the 2019 dot and terminates at the
+     centres of the 2026 and Dec 11 dots. */
+  .mobile-story-rail{
+    top:7.325vw!important;
+    bottom:calc(32% - 1.625vw)!important;
+  }
+  .mobile-story-solid{
+    top:0!important;
+    height:calc(35.8% - 5.8vw)!important;
+  }
+  .mobile-story-dotted{
+    top:calc(35.8% - 5.8vw)!important;
+    bottom:0!important;
+  }
+
+  /* Place 2026 to the left of its marker, retaining the same visual gap. */
+  .mobile-moment-two .mobile-date{
+    left:auto!important;
+    right:86.5%!important;
+    text-align:right;
+  }
+
+  /* Shift the three price rows left, and the pre-order button a little less. */
+  .mobile-launch-prices{left:30.8%!important}
+  .mobile-preorder{left:27.5%!important}
+}
+</style>
