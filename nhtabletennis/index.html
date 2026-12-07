@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NH Table Tennis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d1a19;--white:#f5f2ef;--font:'DM Sans',Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:var(--font)}
+body{min-height:100vh}
+header{height:116px;display:flex;align-items:center;justify-content:center;padding:18px 24px}
+.page-title{font-size:clamp(13px,1.55vw,16px);font-weight:400;letter-spacing:.12em;text-transform:uppercase;margin:0;text-align:center}
+.page-title a{color:inherit;text-decoration:none;cursor:pointer}
+.page-title a:hover{opacity:.72}
+#content{display:block;width:min(100% - 44px,680px);margin:0 auto;padding:0 0 90px;min-height:calc(100vh - 116px)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(100%,270px);margin:0 auto;padding-top:clamp(70px,16vh,150px)}
+.tile{min-height:68px;border:1px solid rgba(245,242,239,.72);display:flex;align-items:center;justify-content:center;column-gap:.28em;text-align:center;text-decoration:none;color:var(--white);font-size:15px;letter-spacing:.035em;font-weight:400;transition:background .22s,color .22s,border-color .22s}
+.tile .count{color:rgba(245,242,239,.42);transition:color .22s}
+.tile:hover .count{color:rgba(29,26,25,.48)}
+.tile:hover{background:var(--white);color:var(--bg)}
+@media(max-width:600px){
+  header{height:96px}
+  .page-title{font-size:14px;letter-spacing:.1em}
+  .grid{grid-template-columns:1fr;gap:10px;width:min(100%,235px);padding-top:clamp(65px,14vh,120px)}
+  .tile{min-height:58px;font-size:14px}
+  #content{padding-top:0}
+}
+</style>
+</head>
+<body>
+<header class="page-header">
+  <h1 class="page-title"><a href="https://daniaschen.com/">NH Table Tennis</a></h1>
+</header>
+<main id="content">
+  <section class="grid" aria-label="NH Table Tennis links">
+    <a class="tile" href="https://cafdonate.cafonline.org/31503" target="_blank" rel="noopener">£3 donation</a>
+    <a class="tile" href="https://drive.google.com/drive/folders/1RBRFUcBiVLSFcpmVGmzfOHWAA3n1ZXk4?usp=sharing" target="_blank" rel="noopener">Photos <span class="count">(83)</span></a>
+    <a class="tile" href="https://forms.gle/iYbUbUyZ2cadHVru6" target="_blank" rel="noopener">Spring Cup Sign Up</a>
+  </section>
+</main>
+</body>
+</html>
