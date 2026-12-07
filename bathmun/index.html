@@ -13,55 +13,66 @@ input,textarea{font:400 15px var(--font);color:var(--white);background:transpare
 input:focus,textarea:focus{border-color:var(--white)}input::placeholder,textarea::placeholder{color:#817a76}
 button{font:600 12px var(--font);letter-spacing:.12em;color:var(--white);background:transparent;border:1px solid var(--white);padding:13px 26px;cursor:pointer;transition:background .2s,color .2s}
 button:hover{background:var(--white);color:var(--bg)}#gate button{width:150px;margin-top:30px}#error{min-height:20px;color:#d8a7a0;font-size:13px;margin-top:14px}
-#content{display:none;width:min(100% - 44px,680px);margin:0 auto;padding:0 0 90px;min-height:calc(100vh - 116px)}
+#content{display:block;width:min(100% - 44px,680px);margin:0 auto;padding:0 0 90px;min-height:calc(100vh - 116px)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(100%,270px);margin:0 auto;padding-top:clamp(70px,16vh,150px)}
 .tile{min-height:68px;border:1px solid rgba(245,242,239,.72);display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--white);font-size:15px;letter-spacing:.035em;font-weight:400;transition:background .22s,color .22s,border-color .22s}
-.tile:hover{background:var(--white);color:var(--bg)}.review{margin:230px auto 0;width:min(100%,560px);text-align:center}
+.tile:hover{background:var(--white);color:var(--bg)}.review{margin:230px auto 0;width:min(100%,460px);text-align:center}
 .review h2{font-size:17px;font-weight:400;letter-spacing:.01em;margin:0 0 24px}.review form{text-align:left}.review label{display:block;font-size:13px;margin:22px 0 0;color:var(--muted)}.anonymous-row{display:flex;align-items:center;gap:10px;margin-top:18px;color:var(--muted);font-size:13px}.anonymous-row input{width:auto;margin:0;accent-color:var(--white)}
 .review textarea{min-height:110px;resize:vertical}.review button{display:block;margin:30px auto 0;min-width:150px}
 #thanks{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(29,26,25,.97);font-size:clamp(22px,4vw,32px);opacity:0;visibility:hidden;transition:opacity .5s}
 #thanks.show{opacity:1;visibility:visible}
-@media(max-width:600px){header{height:96px}.page-title{font-size:14px;letter-spacing:.1em}.grid{grid-template-columns:1fr;gap:10px;width:min(100%,235px);padding-top:clamp(65px,14vh,120px)}.tile{min-height:58px;font-size:14px}#content{padding-top:0}.review{margin-top:190px}}
+@media(max-width:600px){header{height:96px}.page-title{font-size:14px;letter-spacing:.1em}.grid{grid-template-columns:1fr;gap:10px;width:min(100%,235px);padding-top:clamp(65px,14vh,120px)}.tile{min-height:58px;font-size:14px}#content{padding-top:0}.review{width:calc(100% - 32px);margin:190px auto 0}.review form{width:100%}}
 </style></head><body>
 <header class="page-header"><h1 class="page-title"><a href="https://daniaschen.com/">Bathmun 2026 Photos</a></h1></header>
-<section id="gate"><div class="gate-inner"><form id="passwordForm"><input id="password" type="password" placeholder="Password" autocomplete="current-password" required><button type="submit">ENTER</button><div id="error" role="alert"></div></form></div></section>
 <main id="content"><section class="grid" aria-label="Bathmun resources">
 <a class="tile" href="https://drive.google.com/drive/folders/1YBN0Ggw9JBLa8egTtBXOIiYfAC78dNe1?usp=sharing" target="_blank" rel="noopener">In Session</a><a class="tile" href="https://drive.google.com/drive/folders/1BxRl_QMHqB-N-rD49N0_3jmMefN8Mnss?usp=sharing" target="_blank" rel="noopener">Committee Photos</a>
 <a class="tile" href="https://drive.google.com/drive/folders/1QgRI24StJ7M4f4WCU2MTYlZNA2iVmDOe?usp=drive_link" target="_blank" rel="noopener">Miscellaneous</a><a class="tile" href="https://drive.google.com/drive/folders/1BIcd-bC1IVqxXKilfSYuatDLITqzHOmV?usp=drive_link" target="_blank" rel="noopener">Videos</a></section>
 <section class="review"><h2>Help support with a review</h2>
-<form id="reviewForm" action="APPS_SCRIPT_URL" method="post" target="reviewFrame">
+<form id="reviewForm" action="https://script.google.com/macros/s/AKfycbyD1LCbUt_wDnc00pvh7o6GBBj6NtBXe6EFRILcbRbIYtIpUK8CuqjFlygk5bDPMN4CTw/exec" method="post" target="reviewFrame">
 <label for="reviewName">Your name (optional)</label><input id="reviewName" name="name" type="text" autocomplete="name" placeholder="Leave blank to submit anonymously">
 <label for="reviewText">Your review</label><textarea id="reviewText" name="review" required></textarea>
 <button id="reviewSubmit" type="submit">SUBMIT REVIEW</button><div id="reviewStatus" role="status" aria-live="polite"></div></form></section></main>
 <iframe name="reviewFrame" title="Review submission" hidden></iframe><div id="thanks">Thank you for your review</div>
 <script>
-const gate=document.getElementById('gate'),content=document.getElementById('content'),passwordForm=document.getElementById('passwordForm'),error=document.getElementById('error');
-function unlock(){gate.style.display='none';content.style.display='block'}
-if(sessionStorage.getItem('bathmunAccess')==='yes')unlock();
-passwordForm.addEventListener('submit',e=>{e.preventDefault();if(document.getElementById('password').value==='Bathmun26'){sessionStorage.setItem('bathmunAccess','yes');error.textContent='';unlock()}else error.textContent='Incorrect password'});
-const reviewForm=document.getElementById('reviewForm'),reviewFrame=document.querySelector('iframe[name="reviewFrame"]');
-const reviewName=document.getElementById('reviewName');
+const reviewForm=document.getElementById('reviewForm');
+const reviewSubmit=document.getElementById('reviewSubmit');
+const reviewStatus=document.getElementById('reviewStatus');
+const thanks=document.getElementById('thanks');
 let pending=false;
-reviewForm.addEventListener('submit',e=>{
-  if(!reviewForm.reportValidity())return;
-  
-  pending=true;
-  document.getElementById('reviewSubmit').disabled=true;
-  document.getElementById('reviewSubmit').textContent='SENDING…';
-});
-window.addEventListener('message',e=>{
-  if(!pending || (e.data!=='review-success' && e.data!=='review-error'))return;
-  pending=false;
-  document.getElementById('reviewSubmit').disabled=false;
-  document.getElementById('reviewSubmit').textContent='SUBMIT REVIEW';
-  const status=document.getElementById('reviewStatus');
-  if(e.data==='review-success'){
-    document.getElementById('thanks').classList.add('show');
-    setTimeout(()=>document.getElementById('thanks').classList.remove('show'),1800);
-    reviewForm.reset();
+let responseTimer=null;
 
+reviewForm.addEventListener('submit',()=>{
+  if(!reviewForm.reportValidity()) return;
+  pending=true;
+  reviewSubmit.disabled=true;
+  reviewSubmit.textContent='SENDING…';
+  reviewStatus.textContent='';
+
+  // If the Apps Script does not return a response, tell the visitor rather than
+  // leaving the button permanently stuck on SENDING.
+  clearTimeout(responseTimer);
+  responseTimer=setTimeout(()=>{
+    if(!pending) return;
+    pending=false;
+    reviewSubmit.disabled=false;
+    reviewSubmit.textContent='SUBMIT REVIEW';
+    reviewStatus.textContent='No confirmation was received. Please check your connection and try again.';
+  },15000);
+});
+
+window.addEventListener('message',event=>{
+  if(!pending || (event.data!=='review-success' && event.data!=='review-error')) return;
+  clearTimeout(responseTimer);
+  pending=false;
+  reviewSubmit.disabled=false;
+  reviewSubmit.textContent='SUBMIT REVIEW';
+
+  if(event.data==='review-success'){
+    thanks.classList.add('show');
+    setTimeout(()=>thanks.classList.remove('show'),1800);
+    reviewForm.reset();
   }else{
-    status.textContent='Sorry, your review could not be submitted. Please try again.';
+    reviewStatus.textContent='Your review could not be saved. Please try again.';
   }
 });
 </script></body></html>
