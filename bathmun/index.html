@@ -32,12 +32,13 @@ button:hover{background:var(--white);color:var(--bg)}#gate button{width:150px;ma
 <label for="reviewName">Your name (optional)</label><input id="reviewName" name="name" type="text" autocomplete="name" placeholder="Leave blank to submit anonymously">
 <label for="reviewText">Your review</label><textarea id="reviewText" name="review" required></textarea>
 <button id="reviewSubmit" type="submit">SUBMIT REVIEW</button><div id="reviewStatus" role="status" aria-live="polite"></div></form></section></main>
-<iframe name="reviewFrame" title="Review submission" hidden></iframe><div id="thanks">Thank you for your review</div>
+<iframe id="reviewFrame" name="reviewFrame" title="Review submission" hidden></iframe><div id="thanks">Thank you for your review</div>
 <script>
 const reviewForm=document.getElementById('reviewForm');
 const reviewSubmit=document.getElementById('reviewSubmit');
 const reviewStatus=document.getElementById('reviewStatus');
 const thanks=document.getElementById('thanks');
+const reviewFrame=document.getElementById('reviewFrame');
 let pending=false;
 let responseTimer=null;
 
@@ -60,19 +61,30 @@ reviewForm.addEventListener('submit',()=>{
   },15000);
 });
 
-window.addEventListener('message',event=>{
-  if(!pending || (event.data!=='review-success' && event.data!=='review-error')) return;
+function finishReview(success){
+  if(!pending) return;
   clearTimeout(responseTimer);
   pending=false;
   reviewSubmit.disabled=false;
   reviewSubmit.textContent='SUBMIT REVIEW';
 
-  if(event.data==='review-success'){
+  if(success){
     thanks.classList.add('show');
     setTimeout(()=>thanks.classList.remove('show'),1800);
     reviewForm.reset();
   }else{
     reviewStatus.textContent='Your review could not be saved. Please try again.';
   }
+}
+
+reviewFrame.addEventListener('load',()=>{
+  // A completed iframe navigation means the Apps Script POST has returned.
+  // Apps Script writes the row before returning this response.
+  if(pending) finishReview(true);
+});
+
+window.addEventListener('message',event=>{
+  if(!pending || (event.data!=='review-success' && event.data!=='review-error')) return;
+  finishReview(event.data==='review-success');
 });
 </script></body></html>
