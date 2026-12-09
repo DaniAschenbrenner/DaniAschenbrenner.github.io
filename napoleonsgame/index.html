@@ -527,6 +527,22 @@ footer{padding:45px 0 40px}
   .mobile-preorder{position:absolute;left:29.5%;top:82.5vw;width:46.5%;height:13.8vw;min-width:0;padding:0;border:1px solid #f5f2ef;border-radius:3px;background:transparent;color:#f5f2ef;font-family:var(--mont);font-size:3.45vw;font-weight:700;letter-spacing:.09em;cursor:pointer}
 }
 
+
+.mobile-menu-toggle{display:none}.mobile-menu-panel{display:none}
+@media(max-width:720px){
+ .site-nav-inner{justify-content:flex-start}
+ .site-nav-brand{margin-left:23px}
+ .site-nav-links{display:none!important}
+ .mobile-menu-toggle{display:flex;flex-direction:column;justify-content:center;gap:5px;width:38px;height:38px;padding:7px;margin-left:auto;margin-right:3vw;border:0;background:transparent;cursor:pointer}
+ .mobile-menu-toggle span{display:block;width:23px;height:1.5px;background:#f5f2ef;transition:transform .22s,opacity .22s}
+ .mobile-menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(6.5px) rotate(45deg)}
+ .mobile-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+ .mobile-menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-6.5px) rotate(-45deg)}
+ .mobile-menu-panel{display:flex;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;padding:8px 6vw 16px;background:rgba(29,26,25,.98);border-top:1px solid rgba(245,242,239,.12);opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease,visibility .22s}
+ .mobile-menu-panel.is-open{opacity:1;visibility:visible;transform:translateY(0)}
+ .mobile-menu-panel a{padding:13px 0;color:#f5f2ef;text-decoration:none;font:400 14px/1.2 'DM Sans',Arial,sans-serif;border-bottom:1px solid rgba(245,242,239,.09)}
+ .mobile-menu-panel a:last-child{border-bottom:0}
+}
 </style>
 <style>
 /* Site navigation */
@@ -554,7 +570,10 @@ html{scroll-padding-top:78px}
       <a href="./faq/">FAQ</a>
     </div>
   </div>
-</nav>
+<button class="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu-panel" id="mobileMenuPanel">
+<a href="#story">Story</a><a href="#order" data-order-link>Order</a><a href="artwork/">Artwork</a><a href="faq/">FAQ</a>
+</div>
 
 <section class="hero" id="top">
   
@@ -816,7 +835,7 @@ html{scroll-padding-top:78px}
       const target = document.querySelector('#reviews');
       if (target) {
         history.replaceState(null, '', '#reviews');
-        const top = target.getBoundingClientRect().top + window.scrollY - 261;
+        const top = target.getBoundingClientRect().top + window.scrollY - 412;
         window.scrollTo({top, behavior:'smooth'});
       }
     });
@@ -824,7 +843,13 @@ html{scroll-padding-top:78px}
 })();
 </script>
 
-</body>
+<script>
+(()=>{const t=document.querySelector('.mobile-menu-toggle'),p=document.getElementById('mobileMenuPanel');if(!t||!p)return;
+const close=()=>{t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','Open navigation menu');p.classList.remove('is-open');};
+t.addEventListener('click',()=>{const open=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');p.classList.toggle('is-open',open);});
+p.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('click',e=>{if(!t.contains(e.target)&&!p.contains(e.target))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script></body>
 </html>
 <style>
 /* Card flip interaction */
