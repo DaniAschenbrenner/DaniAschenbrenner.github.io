@@ -1,39 +1,129 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Artwork — Napoleon's Game</title><meta name="description" content="The artwork and design behind Napoleon's Game.">
+<title>Artwork — Napoleon's Game</title><meta name="description" content="The artwork and photography behind Napoleon's Game.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#1d1a19;--white:#f5f2ef;--soft:#aaa4a0;--line:rgba(245,242,239,.2)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}
 body{margin:0;background:var(--bg);color:var(--white);font-family:'DM Sans',Arial,sans-serif}
 a{color:inherit}
-.site-nav{position:sticky;top:0;z-index:1000;width:100%;height:62px;display:flex;align-items:center;justify-content:center;background:rgba(29,26,25,.96);border-bottom:1px solid rgba(245,242,239,.13);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.site-nav-inner{width:min(1180px,91vw);display:flex;align-items:center;justify-content:space-between;gap:24px}
-.site-nav-brand img{display:block;width:118px;height:auto}
+.site-nav{position:sticky;top:0;z-index:1000;width:100%;height:78px;display:flex;align-items:center;justify-content:center;background:rgba(29,26,25,.96);border:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.site-nav-inner{width:min(1180px,91vw);display:flex;align-items:center;justify-content:space-between;gap:24px;transform:translateY(28px)}
+.site-nav-brand img{display:block;width:145px;height:auto}
 .site-nav-links{display:flex;align-items:center;justify-content:flex-end;gap:clamp(17px,3.2vw,42px)}
-.site-nav-links a{color:var(--white);text-decoration:none;font:500 10px/1 'DM Sans',Arial,sans-serif;letter-spacing:.17em;text-transform:uppercase;opacity:.82;transition:opacity .2s}
+.site-nav-links a{color:var(--white);text-decoration:none;font:500 13px/1 'DM Sans',Arial,sans-serif;letter-spacing:.015em;text-transform:none;opacity:.82;transition:opacity .2s}
 .site-nav-links a:hover,.site-nav-links a[aria-current="page"]{opacity:1}
 .site-nav-links a[aria-current="page"]{text-decoration:underline;text-underline-offset:7px}
-.page-shell{width:min(1120px,88vw);margin:0 auto;padding:clamp(64px,10vw,126px) 0 110px}
-.eyebrow{margin:0 0 22px;color:var(--soft);font-size:10px;letter-spacing:.23em;text-transform:uppercase}
-h1{font-size:clamp(36px,6vw,70px);font-weight:300;letter-spacing:-.045em;line-height:1.02;margin:0}
-.page-intro{color:#c5bfbb;font-size:14px;line-height:1.8;font-weight:300;letter-spacing:.025em}
-footer{border-top:1px solid var(--line);padding:30px 6vw 34px;text-align:center;color:#807975;font-size:9px;letter-spacing:.16em;text-transform:uppercase}
-@media(max-width:520px){.site-nav{height:58px}.site-nav-inner{width:94vw;gap:10px}.site-nav-brand img{width:84px}.site-nav-links{gap:clamp(10px,3vw,17px)}.site-nav-links a{font-size:8px;letter-spacing:.1em}.page-shell{width:88vw;padding-top:64px}}
-
-.artwork-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(280px,.88fr);gap:clamp(38px,7vw,100px);align-items:center;margin-top:58px}
-.artwork-image{width:100%;display:block;aspect-ratio:1/1;object-fit:cover;filter:saturate(.86)}
-.credits{border-top:1px solid var(--line);padding:25px 0 28px}
-.credits:first-child{border-top:0;padding-top:0}
-.credits h2{font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin:0 0 17px}
-.credits p{font-size:clamp(14px,1.25vw,16px);font-weight:300;line-height:1.9;letter-spacing:.015em;color:#e4dfdb;margin:0;max-width:470px}
-@media(max-width:720px){.artwork-layout{grid-template-columns:1fr;gap:42px;margin-top:42px}.artwork-image{aspect-ratio:1/1}.credits p{font-size:14px}}
-</style></head><body><nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../#story">Story</a><a href="../#order">Order</a><a href="../artwork/" aria-current="page">Artwork</a><a href="../faq/">FAQ</a></div></div></nav>
-<main class="page-shell"><p class="eyebrow">Napoleon's Game · The people behind the cards</p><h1>Artwork &amp; design</h1>
-<div class="artwork-layout">
-<img class="artwork-image" src="../assets/game-table.png" alt="Napoleon's Game being played around a table, with illustrated cards and game pieces">
-<div>
-<section class="credits"><h2>Illustrations</h2><p>Illustrations by Harmonia Green, an artist and illustrator specializing in floral and botanical art, as well as black-and-white line drawing. She lives a nomadic lifestyle between different countries.</p></section>
-<section class="credits"><h2>Design</h2><p>Design by Daniel Aschenbrenner, a Spanish-Austrian architecture student at the AA in London. Previously studied at the University of Bath and the Technical University Munich.</p></section>
-</div></div></main><footer>Napoleon's Game</footer></body></html>
+.page-shell{width:min(1180px,91vw);margin:0 auto;padding:clamp(64px,8vw,104px) 0 100px}
+h1{font:700 clamp(22px,3vw,34px)/1.2 'DM Sans',Arial,sans-serif;letter-spacing:.08em;line-height:1.2;margin:0}
+.gallery{position:relative;margin-top:34px;padding:10px 52px 8px}
+.gallery-stack{position:relative;width:100%;height:clamp(340px,62vw,700px);perspective:1400px;isolation:isolate}
+.gallery-cards{position:absolute;inset:0}
+.gallery-slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#151312;overflow:hidden;border:1px solid rgba(245,242,239,.18);box-shadow:0 18px 44px rgba(0,0,0,.34);transform-origin:50% 55%;transition:transform .78s cubic-bezier(.2,.72,.2,1),opacity .78s ease,filter .78s ease;will-change:transform}
+.gallery-slide img{width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.gallery-slide.is-front{z-index:10;transform:translate(0,0) rotate(0deg) scale(1);opacity:1;cursor:pointer}
+.gallery-slide.is-second{z-index:9;transform:translate(10px,-9px) rotate(1.1deg) scale(.985);opacity:.94;filter:brightness(.78);pointer-events:none}
+.gallery-slide.is-third{z-index:8;transform:translate(19px,-17px) rotate(2deg) scale(.97);opacity:.82;filter:brightness(.58);pointer-events:none}
+.gallery-slide.is-back{z-index:1;transform:translate(26px,-23px) rotate(2.8deg) scale(.955);opacity:0;pointer-events:none}
+.gallery-slide.is-leaving{z-index:12;transform:translate(115%,18px) rotate(13deg) scale(.88);opacity:0;filter:brightness(.7);pointer-events:none}
+.gallery-front-hit{position:absolute;inset:0;z-index:11;border:0;background:transparent;cursor:pointer}
+.gallery-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:20;width:44px;height:44px;border:1px solid rgba(245,242,239,.55);border-radius:50%;background:rgba(29,26,25,.68);color:#f5f2ef;font-size:22px;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(6px)}
+.gallery-arrow:hover{background:rgba(29,26,25,.95)}.gallery-prev{left:0}.gallery-next{right:0}
+.gallery-meta{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--soft);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.gallery-dots{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:18px}
+.gallery-dot{width:6px;height:6px;padding:0;border:0;border-radius:50%;background:#6f6965;cursor:pointer}
+.gallery-dot[aria-current="true"]{width:20px;border-radius:10px;background:var(--white)}
+.credits{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,7vw,100px);margin-top:74px;padding-top:30px;border-top:1px solid var(--line)}
+.credits p{font-size:clamp(14px,1.25vw,16px);font-weight:300;line-height:1.9;letter-spacing:.015em;color:#e4dfdb;margin:0;max-width:520px}
+.credits strong{font-weight:600;color:#f5f2ef}
+.acknowledgements{margin-top:58px;border-top:1px solid var(--line);padding-top:30px}
+.acknowledgements p{font-size:14px;line-height:1.85;font-weight:300;color:#c5bfbb;max-width:700px;margin:0}
+.acknowledgements ul{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px 20px}
+.acknowledgements li{font-size:12px;font-weight:300;color:#e4dfdb;letter-spacing:.02em}
+footer{border:0;padding:30px 6vw 34px;text-align:center}.subpage-footer-logo{display:block;width:145px;height:auto;margin:0 auto;opacity:.9}
+@media(max-width:720px){
+ .site-nav{height:70px}.site-nav-inner{width:94vw;gap:10px;transform:translateY(26px)}.site-nav-brand img{width:104px}
+ .site-nav-links{gap:clamp(10px,3vw,17px)}.site-nav-links a{font-size:10px;letter-spacing:0}
+ .page-shell{width:94vw;padding-top:64px}h1{font-size:26px}
+ .gallery{margin-top:26px;padding:8px 34px 6px}.gallery-stack{height:clamp(300px,105vw,520px)}.gallery-arrow{width:36px;height:36px}.gallery-prev{left:0}.gallery-next{right:0}
+ .credits{grid-template-columns:1fr;gap:25px;margin-top:48px;padding-top:25px}
+ .acknowledgements{margin-top:42px;padding-top:25px}.acknowledgements ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
+}
+</style></head><body>
+<nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner">
+<a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a>
+<div class="site-nav-links"><a href="../#story">Story</a><a href="../#order">Order</a><a href="../artwork/" aria-current="page">Artwork</a><a href="../faq/">FAQ</a></div>
+</div></nav>
+<main class="page-shell">
+<section class="gallery" aria-label="Napoleon's Game photo gallery">
+<button class="gallery-arrow gallery-prev" type="button" aria-label="Previous photograph">‹</button>
+<div class="gallery-stack" aria-live="polite"><div class="gallery-cards">
+<div class="gallery-slide"><img src="../assets/artwork-01.jpg" alt="Napoleon’s Game photograph 1"></div>
+<div class="gallery-slide"><img src="../assets/artwork-02.jpg" alt="Napoleon’s Game photograph 2"></div>
+<div class="gallery-slide"><img src="../assets/artwork-03.jpg" alt="Napoleon’s Game photograph 3"></div>
+<div class="gallery-slide"><img src="../assets/artwork-04.jpg" alt="Napoleon’s Game photograph 4"></div>
+<div class="gallery-slide"><img src="../assets/artwork-05.jpg" alt="Napoleon’s Game photograph 5"></div>
+<div class="gallery-slide"><img src="../assets/artwork-06.jpg" alt="Napoleon’s Game photograph 6"></div>
+<div class="gallery-slide"><img src="../assets/artwork-07.jpg" alt="Napoleon’s Game photograph 7"></div>
+<div class="gallery-slide"><img src="../assets/artwork-08.jpg" alt="Napoleon’s Game photograph 8"></div>
+</div><button class="gallery-front-hit" type="button" aria-label="Show next photograph"></button></div>
+<button class="gallery-arrow gallery-next" type="button" aria-label="Next photograph">›</button>
+<div class="gallery-meta"><span>Napoleon's Game</span><span class="gallery-count">01 / 08</span></div>
+<div class="gallery-dots" aria-label="Choose photograph">
+<button class="gallery-dot" type="button" aria-label="Show image 1" aria-current="true"></button>
+<button class="gallery-dot" type="button" aria-label="Show image 2" aria-current="false"></button>
+<button class="gallery-dot" type="button" aria-label="Show image 3" aria-current="false"></button>
+<button class="gallery-dot" type="button" aria-label="Show image 4" aria-current="false"></button>
+<button class="gallery-dot" type="button" aria-label="Show image 5" aria-current="false"></button>
+<button class="gallery-dot" type="button" aria-label="Show image 6" aria-current="false"></button>
+<button class="gallery-dot" type="button" aria-label="Show image 7" aria-current="false"></button>
+<button class="gallery-dot" type="button" aria-label="Show image 8" aria-current="false"></button>
+</div></section>
+<section class="credits" aria-label="Design and illustration credits">
+<p>Design by <strong>Daniel Aschenbrenner</strong>, a Spanish-Austrian architecture student at the AA in London. Previously studied at the University of Bath and the Technical University Munich.</p>
+<p>Illustrations by <strong>Harmonia Green</strong>, an artist and illustrator specializing in floral and botanical art, as well as black-and-white line drawing. She lives a nomadic lifestyle between different countries.</p>
+</section>
+<section class="acknowledgements"><p>Thank you to everyone who has played the game, tested it, shared their thoughts, and helped make it better.</p><ul><li>Adrian</li><li>Alberto</li><li>Alexia</li><li>Alexis</li><li>Alice</li><li>Alvaro</li><li>Álvaro</li><li>Amelia</li><li>Arthur</li><li>Aurora</li><li>Bushra</li><li>Charlotte</li><li>Cici</li><li>Diego</li><li>Emily</li><li>Ethan</li><li>Evan</li><li>George</li><li>Giorgio</li><li>Guille</li><li>Inés</li><li>Isabel</li><li>Jacob</li><li>Jeroen</li><li>Jesús</li><li>John</li><li>Joshua</li><li>Josie</li><li>Koong</li><li>Laura</li><li>Lorinc</li><li>Maggie</li><li>Marcel</li><li>Matthew</li><li>Nico</li><li>Raphael</li><li>Riya</li><li>Romane</li><li>Rosina</li><li>Sanyam</li><li>Sean</li><li>Sofia</li><li>Steven</li><li>Theo</li><li>Toni</li><li>Tyler</li></ul></section>
+</main>
+<footer><img class="subpage-footer-logo" src="../assets/logo.png" alt="Napoleon's Game"></footer>
+<script>
+(()=> {
+ const cards=[...document.querySelectorAll('.gallery-slide')], dots=[...document.querySelectorAll('.gallery-dot')];
+ const count=document.querySelector('.gallery-count'), stack=document.querySelector('.gallery-stack');
+ const frontHit=document.querySelector('.gallery-front-hit'), prev=document.querySelector('.gallery-prev'), next=document.querySelector('.gallery-next');
+ let index=0,busy=false,timer=null; const duration=4800;
+ function paint(){
+  cards.forEach((card,i)=>{
+   card.classList.remove('is-front','is-second','is-third','is-back','is-leaving');
+   const d=(i-index+cards.length)%cards.length;
+   card.classList.add(d===0?'is-front':d===1?'is-second':d===2?'is-third':'is-back');
+  });
+  dots.forEach((dot,i)=>dot.setAttribute('aria-current',i===index?'true':'false'));
+  count.textContent=`${String(index+1).padStart(2,'0')} / ${String(cards.length).padStart(2,'0')}`;
+ }
+ function resetTimer(){clearInterval(timer);timer=setInterval(()=>advance(1),duration);}
+ function advance(direction=1){
+  if(busy)return; busy=true;
+  if(direction===1){
+   cards[index].classList.add('is-leaving');
+   setTimeout(()=>{index=(index+1)%cards.length;paint();busy=false;},760);
+  }else{
+   index=(index-1+cards.length)%cards.length;
+   const incoming=cards[index];
+   incoming.style.transition='none';incoming.style.transform='translate(-110%,18px) rotate(-13deg) scale(.88)';incoming.style.opacity='0';
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{incoming.style.transition='';paint();busy=false;}));
+  }
+  resetTimer();
+ }
+ function jumpTo(n){if(busy)return;index=(n+cards.length)%cards.length;paint();resetTimer();}
+ next.addEventListener('click',()=>advance(1));prev.addEventListener('click',()=>advance(-1));frontHit.addEventListener('click',()=>advance(1));
+ dots.forEach((dot,i)=>dot.addEventListener('click',()=>jumpTo(i)));
+ let sx=0,sy=0;
+ stack.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+ stack.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))advance(dx<0?1:-1);},{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(timer);else resetTimer();});
+ paint();resetTimer();
+})();
+</script>
+</body></html>
