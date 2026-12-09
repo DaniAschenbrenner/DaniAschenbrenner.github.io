@@ -21,8 +21,8 @@ a{color:inherit}
 .site-nav-links a:hover,.site-nav-links a[aria-current="page"]{opacity:1}
 .site-nav-links a[aria-current="page"]{text-decoration:underline;text-underline-offset:7px}
 .page-shell{width:min(1180px,91vw);margin:0 auto;padding:clamp(48px,6vw,76px) 0 90px}
-.artwork-image{width:100%;margin:0;overflow:hidden;background:#151312}
-.artwork-image img{display:block;width:100%;height:auto;max-height:760px;object-fit:contain;margin:0 auto}
+.artwork-image{width:100%;margin:0;overflow:hidden;background:transparent}
+.artwork-image img{display:block;width:100%;height:auto;max-height:none;object-fit:cover;margin:0 auto}
 .credits{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,7vw,100px);margin:58px 0 64px;padding:0}
 .credits p{font-size:clamp(14px,1.25vw,16px);font-weight:300;line-height:1.9;letter-spacing:.015em;color:#e4dfdb;margin:0;max-width:520px}
 .credits strong{font-weight:600;color:var(--white)}
@@ -31,17 +31,33 @@ a{color:inherit}
 .acknowledgements ul{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px 20px}
 .acknowledgements li{font-size:12px;font-weight:300;color:#e4dfdb;letter-spacing:.02em}
 footer{border:0;padding:30px 6vw 34px;text-align:center}
-.subpage-footer-logo{display:block;width:118px;height:auto;margin:0 auto;opacity:.9}
+.subpage-footer-logo{display:block;width:96px;height:auto;margin:0 auto;opacity:.9}
 @media(max-width:720px){
  .site-nav{height:70px}
  .site-nav-inner{width:94vw;gap:10px;transform:translateY(26px)}
  .site-nav-brand img{width:104px}
  .site-nav-links{gap:clamp(10px,3vw,17px)}
  .site-nav-links a{font-size:10px;letter-spacing:0}
- .page-shell{width:94vw;padding-top:42px}
+ .page-shell{width:94vw;padding-top:42px}\n .artwork-image{background:#151312}\n .artwork-image img{object-fit:contain;max-height:760px}
  .credits{grid-template-columns:1fr;gap:22px;margin:38px 0 42px}
  .acknowledgements{margin-top:44px;padding-top:24px}
  .acknowledgements ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
+}
+
+.mobile-menu-toggle{display:none}.mobile-menu-panel{display:none}
+@media(max-width:720px){
+ .site-nav-inner{justify-content:flex-start}
+ .site-nav-brand{margin-left:23px}
+ .site-nav-links{display:none!important}
+ .mobile-menu-toggle{display:flex;flex-direction:column;justify-content:center;gap:5px;width:38px;height:38px;padding:7px;margin-left:auto;margin-right:3vw;border:0;background:transparent;cursor:pointer}
+ .mobile-menu-toggle span{display:block;width:23px;height:1.5px;background:#f5f2ef;transition:transform .22s,opacity .22s}
+ .mobile-menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(6.5px) rotate(45deg)}
+ .mobile-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+ .mobile-menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-6.5px) rotate(-45deg)}
+ .mobile-menu-panel{display:flex;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;padding:8px 6vw 16px;background:rgba(29,26,25,.98);border-top:1px solid rgba(245,242,239,.12);opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease,visibility .22s}
+ .mobile-menu-panel.is-open{opacity:1;visibility:visible;transform:translateY(0)}
+ .mobile-menu-panel a{padding:13px 0;color:#f5f2ef;text-decoration:none;font:400 14px/1.2 'DM Sans',Arial,sans-serif;border-bottom:1px solid rgba(245,242,239,.09)}
+ .mobile-menu-panel a:last-child{border-bottom:0}
 }
 </style>
 </head>
@@ -53,7 +69,10 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}
    <a href="../#story">Story</a><a href="../#order">Order</a><a href="../artwork/" aria-current="page">Artwork</a><a href="../faq/">FAQ</a>
   </div>
  </div>
-</nav>
+<button class="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu-panel" id="mobileMenuPanel">
+<a href="../#story">Story</a><a href="../#order" data-order-link>Order</a><a href="../artwork/">Artwork</a><a href="../faq/">FAQ</a>
+</div>
 <main class="page-shell">
  <figure class="artwork-image"><img src="../assets/artwork-main-01.jpg" alt="Napoleon's Game"></figure>
  <section class="credits" aria-label="Design and illustration credits">
@@ -64,5 +83,11 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}
  <section class="acknowledgements"><p>Thank you to everyone who has played the game, tested it, shared their thoughts, and helped make it better.</p><ul><li>Adrian</li><li>Alberto</li><li>Alexia</li><li>Alexis</li><li>Alice</li><li>Alvaro</li><li>Álvaro</li><li>Amelia</li><li>Arthur</li><li>Aurora</li><li>Bushra</li><li>Charlotte</li><li>Cici</li><li>Diego</li><li>Emily</li><li>Ethan</li><li>Evan</li><li>George</li><li>Giorgio</li><li>Guille</li><li>Inés</li><li>Isabel</li><li>Jacob</li><li>Jeroen</li><li>Jesús</li><li>John</li><li>Joshua</li><li>Josie</li><li>Koong</li><li>Laura</li><li>Lorinc</li><li>Maggie</li><li>Marcel</li><li>Matthew</li><li>Nico</li><li>Raphael</li><li>Riya</li><li>Romane</li><li>Rosina</li><li>Sanyam</li><li>Sean</li><li>Sofia</li><li>Steven</li><li>Theo</li><li>Toni</li><li>Tyler</li></ul></section>
 </main>
 <footer><img class="subpage-footer-logo" src="../assets/logo.png" alt="Napoleon's Game"></footer>
-</body>
+<script>
+(()=>{const t=document.querySelector('.mobile-menu-toggle'),p=document.getElementById('mobileMenuPanel');if(!t||!p)return;
+const close=()=>{t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','Open navigation menu');p.classList.remove('is-open');};
+t.addEventListener('click',()=>{const open=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');p.classList.toggle('is-open',open);});
+p.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('click',e=>{if(!t.contains(e.target)&&!p.contains(e.target))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script></body>
 </html>
