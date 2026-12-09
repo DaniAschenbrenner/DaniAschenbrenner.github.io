@@ -36,7 +36,7 @@ body{margin:0;background:var(--bg);color:var(--white);font-family:var(--mont);ov
 .timeline-line{position:absolute;left:50%;top:0;bottom:auto;height:0;border-left:1px dashed #d2ccc7;transform:translateX(-50%);z-index:1;pointer-events:none}
 .moment{position:relative;display:grid;grid-template-columns:1fr 74px 1fr;align-items:start;min-height:390px;opacity:0;transition:opacity .75s ease}
 .moment.visible{opacity:1}
-.moment-photo{width:min(100%,245px);aspect-ratio:1/1;object-fit:cover;display:block;align-self:start;justify-self:center;opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s ease}
+.moment-photo{width:min(100%,300px);aspect-ratio:1/1;object-fit:cover;display:block;align-self:start;justify-self:center;opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s ease}
 .moment.visible .moment-photo{opacity:1;transform:translateY(0)}
 .moment-meta{grid-column:2;grid-row:auto;position:relative;z-index:2;text-align:center;padding-top:0;justify-self:center;width:74px;height:14px}
 .moment-date{font:700 12px var(--mont);letter-spacing:.1em;margin:0;white-space:nowrap;position:absolute;z-index:3;top:0;display:inline-block;padding:0 8px;background:var(--bg);line-height:14px}
@@ -531,15 +531,15 @@ footer{padding:45px 0 40px}
 <style>
 /* Site navigation */
 .site-nav{position:sticky;top:0;z-index:1000;width:100%;height:78px;display:flex;align-items:center;justify-content:center;background:rgba(29,26,25,.96);border:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.site-nav-inner{width:min(1180px,91vw);display:flex;align-items:center;justify-content:space-between;gap:24px;transform:translateY(9px)}
+.site-nav-inner{width:min(1180px,91vw);display:flex;align-items:center;justify-content:space-between;gap:24px;transform:translateY(28px)}
 .site-nav-brand{display:flex;align-items:center;text-decoration:none;min-width:0}
 .site-nav-brand img{display:block;width:145px;height:auto}
 .site-nav-links{display:flex;align-items:center;justify-content:flex-end;gap:clamp(17px,3.2vw,42px)}
-.site-nav-links a{color:#f5f2ef;text-decoration:none;font:500 12px/1 var(--mont);letter-spacing:.02em;text-transform:none;opacity:.82;transition:opacity .2s}
+.site-nav-links a{color:#f5f2ef;text-decoration:none;font:500 13px/1 var(--mont);letter-spacing:.015em;text-transform:none;opacity:.82;transition:opacity .2s}
 .site-nav-links a:hover,.site-nav-links a[aria-current="page"]{opacity:1}
 .site-nav-links a[aria-current="page"]{text-decoration:underline;text-underline-offset:7px}
 html{scroll-padding-top:78px}
-@media(max-width:520px){.site-nav{height:70px}.site-nav-inner{width:94vw;gap:10px;transform:translateY(7px)}.site-nav-brand img{width:104px}.site-nav-links{gap:clamp(10px,3vw,17px)}.site-nav-links a{font-size:10px;letter-spacing:0}}
+@media(max-width:520px){.site-nav{height:70px}.site-nav-inner{width:94vw;gap:10px;transform:translateY(26px)}.site-nav-brand img{width:104px}.site-nav-links{gap:clamp(10px,3vw,17px)}.site-nav-links a{font-size:10px;letter-spacing:0}}
 </style>
 </head>
 <body>
@@ -816,7 +816,7 @@ html{scroll-padding-top:78px}
       const target = document.querySelector('#reviews');
       if (target) {
         history.replaceState(null, '', '#reviews');
-        const top = target.getBoundingClientRect().top + window.scrollY - 110;
+        const top = target.getBoundingClientRect().top + window.scrollY - 261;
         window.scrollTo({top, behavior:'smooth'});
       }
     });
