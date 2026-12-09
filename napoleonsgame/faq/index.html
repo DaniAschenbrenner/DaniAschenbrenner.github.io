@@ -18,7 +18,7 @@ a{color:inherit}
 .eyebrow{margin:0 0 22px;color:var(--soft);font-size:10px;letter-spacing:.23em;text-transform:uppercase}
 h1{font:700 clamp(22px,3vw,34px)/1.2 'DM Sans',Arial,sans-serif;letter-spacing:.08em;line-height:1.2;margin:0}
 .page-intro{color:#c5bfbb;font-size:14px;line-height:1.8;font-weight:300;letter-spacing:.025em}
-footer{border:0;padding:30px 6vw 34px;text-align:center}.subpage-footer-logo{display:block;width:118px;height:auto;margin:0 auto;opacity:.9}
+footer{border:0;padding:30px 6vw 34px;text-align:center}.subpage-footer-logo{display:block;width:96px;height:auto;margin:0 auto;opacity:.9}
 @media(max-width:520px){.site-nav{height:70px}.site-nav-inner{width:94vw;gap:10px;transform:translateY(26px)}.site-nav-brand img{width:104px}.site-nav-links{gap:clamp(10px,3vw,17px)}.site-nav-links a{font-size:10px;letter-spacing:0}.page-shell{width:88vw;padding-top:64px}}
 
 .faq-heading{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:58px}
@@ -36,7 +36,39 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}.subpage-footer-logo{dis
 .faq-answer{padding:0 42px 28px 0}
 .faq-answer p{max-width:650px;margin:0;color:#bdb6b1;font-size:14px;line-height:1.85;font-weight:300}
 @media(max-width:650px){.faq-heading{display:block;margin-bottom:42px}.faq-heading .page-intro{margin-top:22px}.faq-item summary{grid-template-columns:1fr 20px;gap:12px;padding:23px 0}.faq-answer{padding:0 28px 24px 0}.faq-answer p{font-size:13px}}
-</style></head><body><nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../#story">Story</a><a href="../#order">Order</a><a href="../artwork/">Artwork</a><a href="../faq/" aria-current="page">FAQ</a></div></div></nav>
+
+.mobile-menu-toggle{display:none}.mobile-menu-panel{display:none}
+@media(max-width:720px){
+ .site-nav-inner{justify-content:flex-start}
+ .site-nav-brand{margin-left:23px}
+ .site-nav-links{display:none!important}
+ .mobile-menu-toggle{display:flex;flex-direction:column;justify-content:center;gap:5px;width:38px;height:38px;padding:7px;margin-left:auto;margin-right:3vw;border:0;background:transparent;cursor:pointer}
+ .mobile-menu-toggle span{display:block;width:23px;height:1.5px;background:#f5f2ef;transition:transform .22s,opacity .22s}
+ .mobile-menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(6.5px) rotate(45deg)}
+ .mobile-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+ .mobile-menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-6.5px) rotate(-45deg)}
+ .mobile-menu-panel{display:flex;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;padding:8px 6vw 16px;background:rgba(29,26,25,.98);border-top:1px solid rgba(245,242,239,.12);opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease,visibility .22s}
+ .mobile-menu-panel.is-open{opacity:1;visibility:visible;transform:translateY(0)}
+ .mobile-menu-panel a{padding:13px 0;color:#f5f2ef;text-decoration:none;font:400 14px/1.2 'DM Sans',Arial,sans-serif;border-bottom:1px solid rgba(245,242,239,.09)}
+ .mobile-menu-panel a:last-child{border-bottom:0}
+}
+</style></head><body><nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../#story">Story</a><a href="../#order">Order</a><a href="../artwork/">Artwork</a><a href="../faq/" aria-current="page">FAQ</a></div></div><button class="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu-panel" id="mobileMenuPanel">
+<a href="../#story">Story</a><a href="../#order" data-order-link>Order</a><a href="../artwork/">Artwork</a><a href="../faq/">FAQ</a>
+</div>
 <main class="page-shell">
-<div class="faq-heading"><h1>Frequently Asked Questions</h1></div>
-<div class="faq-list"><details class="faq-item" open><summary><span class="faq-question">What is Napoleon's Game?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Napoleon's Game is a strategic card game built around auctions, collecting pieces and managing risk. This answer is placeholder copy and can be replaced with the final description.</p></div></details><details class="faq-item" ><summary><span class="faq-question">How many people can play?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>The game is designed for a group of 3–8 players. Add any further guidance about the ideal group size here.</p></div></details><details class="faq-item" ><summary><span class="faq-question">How long does a game take?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>A typical game takes approximately [insert duration]. This placeholder can be updated once the final playing time is confirmed.</p></div></details><details class="faq-item" ><summary><span class="faq-question">How do I order a game?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Choose the number of games you would like and use the pre-order button on the main page. The button will take you to the fundraiser page to complete your contribution.</p></div></details><details class="faq-item" ><summary><span class="faq-question">Where does the money go?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>100% of the proceeds go to the Students for Students Fund (SfSF), part of the AA Charity, supporting students at the Architectural Association.</p></div></details><details class="faq-item" ><summary><span class="faq-question">Can I ask a question or arrange a custom order?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Add your preferred contact email or enquiry link here so visitors know how to get in touch.</p></div></details></div></main><footer><img class="subpage-footer-logo" src="../assets/logo.png" alt="Napoleon's Game"></footer></body></html>
+<div class="faq-heading"><h1>FAQ</h1></div>
+<div class="faq-list">
+<details class="faq-item"><summary><span class="faq-question">Can I get Napoleon's Game delivered to my home?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Yes, delivery within the UK is free of cost. Delivery outside of the UK costs between £2-5, depending on location. Use the Order button at the end of the home page. The button will take you to the fundraiser page to complete your contribution.</p></div></details>
+<details class="faq-item"><summary><span class="faq-question">How many people can play?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>The game can be played with groups of 3-5 when played individually. Games with 2 players per team are also highly recommended in Napoleon's Game (reactions between team members are a joy to watch). This allows you to play with a group of up to 10 players.</p></div></details>
+<details class="faq-item"><summary><span class="faq-question">Is the game easy to learn?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Yes, it is designed to learn and understand within the first time playing. Experience from game testing has shown that people catch on very quickly. See reviews on home page for more accounts of this.</p></div></details>
+<details class="faq-item"><summary><span class="faq-question">How long does a game take?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Anywhere between 10 and 20 minutes.</p></div></details>
+<details class="faq-item"><summary><span class="faq-question">Where does the money go?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>100% of the proceeds go to the Students for Students Fund (SfSF), part of the AA Charity, supporting students at the Architectural Association.</p></div></details>
+<details class="faq-item"><summary><span class="faq-question">Can I ask a question or arrange a custom order?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Please get in contact with Daniel Aschenbrenner at <a href="mailto:dani.aschenbrenner@gmail.com">dani.aschenbrenner@gmail.com</a>.</p></div></details>
+</div></main><footer><img class="subpage-footer-logo" src="../assets/logo.png" alt="Napoleon's Game"></footer><script>
+(()=>{const closeFaqs=()=>document.querySelectorAll('.faq-item[open]').forEach(item=>item.removeAttribute('open'));closeFaqs();window.addEventListener('pageshow',closeFaqs);const t=document.querySelector('.mobile-menu-toggle'),p=document.getElementById('mobileMenuPanel');if(!t||!p)return;
+const close=()=>{t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','Open navigation menu');p.classList.remove('is-open');};
+t.addEventListener('click',()=>{const open=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');p.classList.toggle('is-open',open);});
+p.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('click',e=>{if(!t.contains(e.target)&&!p.contains(e.target))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script></body></html>
