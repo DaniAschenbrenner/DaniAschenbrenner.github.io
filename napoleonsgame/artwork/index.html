@@ -1,46 +1,39 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Artwork — Napoleon's Game</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artwork — Napoleon's Game</title><meta name="description" content="The artwork and design behind Napoleon's Game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1d1918}
-.stage{position:fixed;inset:0;display:grid;place-items:center;background:#1d1918}
-.artboard{position:relative;width:100vw;height:100vh;display:grid;place-items:center}
-.artboard img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
-.links{position:absolute;inset:0;pointer-events:none}
-.hotspot{position:absolute;display:block;pointer-events:auto;background:transparent}
-.hotspot:focus-visible{outline:1px solid #fff;outline-offset:3px}
-/* Transparent hit areas aligned to the menu printed in the Affinity artwork. */
-.brand{left:2.3%;top:4.1%;width:13.0%;height:4.1%}
-.fundraiser{left:69.2%;top:4.1%;width:7.0%;height:4.1%}
-.reviews{left:78.0%;top:4.1%;width:5.1%;height:4.1%}
-.records{left:84.6%;top:4.1%;width:5.1%;height:4.1%}
-.artwork-link{left:91.0%;top:4.1%;width:6.2%;height:4.1%}
-.email{right:2.0%;bottom:5.1%;width:9.5%;height:3.0%}
-@media (max-aspect-ratio:16/9) {
- .artboard{width:100vw;height:auto;aspect-ratio:16/9}
-}
-@media (min-aspect-ratio:16/9) {
- .artboard{height:100vh;width:auto;aspect-ratio:16/9}
-}
-</style>
-</head>
-<body>
-<main class="stage">
- <div class="artboard">
-  <img src="../assets/artwork.png" alt="Artwork page design" draggable="false">
-  <nav class="links" aria-label="Main navigation">
-   <a class="hotspot brand" href="../index.html" aria-label="Home"></a>
-   <a class="hotspot fundraiser" href="../fundraiser/" aria-label="Fundraiser"></a>
-   <a class="hotspot reviews" href="../reviews/" aria-label="Reviews"></a>
-   <a class="hotspot records" href="../records/" aria-label="Records"></a>
-   <a class="hotspot artwork-link" href="../artwork/" aria-label="Artwork"></a>
-   <a class="hotspot email" href="mailto:hello@daniaschen.com" aria-label="Email hello@daniaschen.com"></a>
-  </nav>
- </div>
-</main>
-</body>
-</html>
+:root{--bg:#1d1a19;--white:#f5f2ef;--soft:#aaa4a0;--line:rgba(245,242,239,.2)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--white);font-family:'DM Sans',Arial,sans-serif}
+a{color:inherit}
+.site-nav{position:sticky;top:0;z-index:1000;width:100%;height:78px;display:flex;align-items:center;justify-content:center;background:rgba(29,26,25,.96);border:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.site-nav-inner{width:min(1180px,91vw);display:flex;align-items:center;justify-content:space-between;gap:24px;transform:translateY(9px)}
+.site-nav-brand img{display:block;width:145px;height:auto}
+.site-nav-links{display:flex;align-items:center;justify-content:flex-end;gap:clamp(17px,3.2vw,42px)}
+.site-nav-links a{color:var(--white);text-decoration:none;font:500 10px/1 'DM Sans',Arial,sans-serif;letter-spacing:.17em;text-transform:uppercase;opacity:.82;transition:opacity .2s}
+.site-nav-links a:hover,.site-nav-links a[aria-current="page"]{opacity:1}
+.site-nav-links a[aria-current="page"]{text-decoration:underline;text-underline-offset:7px}
+.page-shell{width:min(1120px,88vw);margin:0 auto;padding:clamp(64px,10vw,126px) 0 110px}
+.eyebrow{margin:0 0 22px;color:var(--soft);font-size:10px;letter-spacing:.23em;text-transform:uppercase}
+h1{font:700 clamp(22px,3vw,34px)/1.2 'DM Sans',Arial,sans-serif;letter-spacing:.08em;line-height:1.2;margin:0}
+.page-intro{color:#c5bfbb;font-size:14px;line-height:1.8;font-weight:300;letter-spacing:.025em}
+footer{border:0;padding:30px 6vw 34px;text-align:center}.subpage-footer-logo{display:block;width:145px;height:auto;margin:0 auto;opacity:.9}
+@media(max-width:520px){.site-nav{height:70px}.site-nav-inner{width:94vw;gap:10px;transform:translateY(7px)}.site-nav-brand img{width:104px}.site-nav-links{gap:clamp(10px,3vw,17px)}.site-nav-links a{font-size:8px;letter-spacing:.1em}.page-shell{width:88vw;padding-top:64px}}
+
+.artwork-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(280px,.88fr);gap:clamp(38px,7vw,100px);align-items:center;margin-top:58px}
+.artwork-image{width:100%;display:block;aspect-ratio:1/1;object-fit:cover;filter:saturate(.86)}
+.credits{border-top:1px solid var(--line);padding:25px 0 28px}
+.credits:first-child{border-top:0;padding-top:0}
+.credits h2{font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin:0 0 17px}
+.credits p{font-size:clamp(14px,1.25vw,16px);font-weight:300;line-height:1.9;letter-spacing:.015em;color:#e4dfdb;margin:0;max-width:470px}
+.credits strong{font-weight:600;color:#f5f2ef}.acknowledgements{margin-top:28px;border-top:0;padding-top:0}.acknowledgements h2{font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin:0 0 17px}.acknowledgements p{font-size:14px;line-height:1.85;font-weight:300;color:#c5bfbb;max-width:600px}.acknowledgements ul{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:1fr;gap:10px 0}.acknowledgements li{font-size:12px;font-weight:300;color:#e4dfdb;letter-spacing:.02em}@media(max-width:720px){.artwork-layout{grid-template-columns:1fr;gap:42px;margin-top:42px}.artwork-image{aspect-ratio:1/1}.credits p{font-size:14px}.acknowledgements ul{grid-template-columns:1fr;gap:10px 0}}
+</style></head><body><nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../#story">Story</a><a href="../#order">Order</a><a href="../artwork/" aria-current="page">Artwork</a><a href="../faq/">FAQ</a></div></div></nav>
+<main class="page-shell"><h1>Artwork</h1>
+<div class="artwork-layout">
+<img class="artwork-image" src="../assets/game-table.png" alt="Napoleon's Game being played around a table, with illustrated cards and game pieces">
+<div>
+<section class="credits"><p>Design by <strong>Daniel Aschenbrenner</strong>, a Spanish-Austrian architecture student at the AA in London. Previously studied at the University of Bath and the Technical University Munich.</p></section>
+<section class="credits"><p>Illustrations by <strong>Harmonia Green</strong>, an artist and illustrator specializing in floral and botanical art, as well as black-and-white line drawing. She lives a nomadic lifestyle between different countries.</p></section>
+</div></div><section class="acknowledgements"><p>Thank you to everyone who has played the game, tested it, shared their thoughts, and helped make it better.</p><ul><li>Adrian</li><li>Alberto</li><li>Alexia</li><li>Alexis</li><li>Alice</li><li>Alvaro</li><li>Álvaro</li><li>Amelia</li><li>Arthur</li><li>Aurora</li><li>Bushra</li><li>Charlotte</li><li>Cici</li><li>Diego</li><li>Emily</li><li>Ethan</li><li>Evan</li><li>George</li><li>Giorgio</li><li>Guille</li><li>Inés</li><li>Isabel</li><li>Jacob</li><li>Jeroen</li><li>Jesús</li><li>John</li><li>Joshua</li><li>Josie</li><li>Koong</li><li>Laura</li><li>Lorinc</li><li>Maggie</li><li>Marcel</li><li>Matthew</li><li>Nico</li><li>Raphael</li><li>Riya</li><li>Romane</li><li>Rosina</li><li>Sanyam</li><li>Sean</li><li>Sofia</li><li>Steven</li><li>Theo</li><li>Toni</li><li>Tyler</li></ul></section></main><footer><img class="subpage-footer-logo" src="../assets/logo.png" alt="Napoleon's Game"></footer></body></html>
