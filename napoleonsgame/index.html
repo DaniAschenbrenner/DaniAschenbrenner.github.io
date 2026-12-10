@@ -578,6 +578,25 @@ footer{padding:45px 0 40px}
 html{scroll-padding-top:78px}
 @media(max-width:520px){.site-nav{height:70px}.site-nav-inner{width:94vw;gap:10px;transform:translateY(26px)}.site-nav-brand img{width:104px}.site-nav-links{gap:clamp(10px,3vw,17px)}.site-nav-links a{font-size:10px;letter-spacing:0}}
 </style>
+
+<style>
+/* Version 15: mobile header and first-screen spacing */
+@media (max-width:720px){
+  .site-nav{position:relative!important;top:auto!important;height:190px!important;min-height:190px!important;overflow:visible!important}
+  .site-nav-inner{position:relative!important;width:100%!important;height:190px!important;display:block!important;margin:0 auto!important;transform:none!important}
+  .site-nav-brand{position:absolute!important;top:92px!important;left:50%!important;transform:translateX(-50%)!important;margin:0!important;justify-content:center!important}
+  .site-nav-brand img{display:block!important;width:160px!important;height:auto!important}
+  .site-nav-links{position:absolute!important;top:169px!important;left:0!important;right:0!important;width:auto!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(17px,5vw,25px)!important;margin:0 auto!important}
+  .site-nav-links a{font-size:12px!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important}
+  .mobile-menu-toggle,.mobile-menu-panel{display:none!important}
+}
+</style>
+
+<style>
+@media(max-width:700px){
+  .carousel,.tagline,.tagline-copy,.carousel-controls{top:calc(6px + 5.2vw - 78px)!important}
+}
+</style>
 </head>
 <body>
 
