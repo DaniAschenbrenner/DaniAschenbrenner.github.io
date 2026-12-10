@@ -71,6 +71,22 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}
 }
 
 .artwork-caption{margin:9px 0 0;text-align:right;font:400 11px/1.4 'DM Sans',Arial,sans-serif;color:rgba(245,242,239,.48);letter-spacing:0;text-transform:none}
+
+/* Mobile navigation refinement */
+@media(max-width:720px){
+ .site-nav{height:169px!important;align-items:flex-start!important;padding:0!important;box-sizing:border-box}
+ .site-nav-inner{position:relative!important;width:100%!important;height:169px!important;display:block!important;margin:0 auto!important;transform:none!important}
+ .site-nav-links{position:absolute!important;top:20px!important;left:0!important;right:0!important;width:auto!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(15px,4.5vw,23px)!important;margin:0 auto!important}
+ .site-nav-links a{font-size:12px!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important}
+ .site-nav-brand{position:absolute!important;top:105px!important;left:50%!important;transform:translateX(-50%)!important;margin:0!important;justify-content:center!important}
+ .site-nav-brand img{display:block!important;width:138px!important;height:auto!important}
+ .mobile-menu-toggle,.mobile-menu-panel{display:none!important}
+}
+
+@media(max-width:720px){
+ .artwork-image{position:relative!important}
+ .artwork-caption{position:absolute!important;right:12px!important;bottom:10px!important;margin:0!important;text-align:right!important}
+}
 </style>
 </head>
 <body>
