@@ -73,7 +73,20 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}.subpage-footer-logo{dis
  .site-nav-brand img{display:block!important;width:138px!important;height:auto!important}
  .mobile-menu-toggle,.mobile-menu-panel{display:none!important}
 }
-</style></head><body><nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../#story">Story</a><a href="../#order">Order</a><a href="../artwork/">Artwork</a><a href="../faq/" aria-current="page">FAQ</a></div></div><button class="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><span></span><span></span><span></span></button></nav>
+</style>
+<style>
+/* Version 15: mobile header and first-screen spacing */
+@media (max-width:720px){
+  .site-nav{position:relative!important;top:auto!important;height:190px!important;min-height:190px!important;overflow:visible!important}
+  .site-nav-inner{position:relative!important;width:100%!important;height:190px!important;display:block!important;margin:0 auto!important;transform:none!important}
+  .site-nav-brand{position:absolute!important;top:92px!important;left:50%!important;transform:translateX(-50%)!important;margin:0!important;justify-content:center!important}
+  .site-nav-brand img{display:block!important;width:160px!important;height:auto!important}
+  .site-nav-links{position:absolute!important;top:169px!important;left:0!important;right:0!important;width:auto!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(17px,5vw,25px)!important;margin:0 auto!important}
+  .site-nav-links a{font-size:12px!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important}
+  .mobile-menu-toggle,.mobile-menu-panel{display:none!important}
+}
+</style>
+</head><body><nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../#story">Story</a><a href="../#order">Order</a><a href="../artwork/">Artwork</a><a href="../faq/" aria-current="page">FAQ</a></div></div><button class="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu-panel" id="mobileMenuPanel">
 <a href="../#story">Story</a><a href="../#order" data-order-link>Order</a><a href="../artwork/">Artwork</a><a href="../faq/">FAQ</a>
 </div>
