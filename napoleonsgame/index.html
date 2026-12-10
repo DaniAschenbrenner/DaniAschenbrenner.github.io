@@ -609,6 +609,14 @@ html{scroll-padding-top:78px}
 }
 </style>
 
+
+<style>
+/* Version 18: raise the phone header logo by 0.5 cm on every page. */
+@media (max-width:720px){
+  .site-nav-brand{transform:translate(-50%,-19px)!important}
+}
+</style>
+
 </head>
 <body>
 
@@ -1165,6 +1173,19 @@ p.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.a
   /* Move the three price rows another 1 mm to the right. */
   .mobile-launch-prices{
     left:calc(30.8% - 10vw + 7mm)!important;
+  }
+}
+</style>
+
+<style>
+/* Definitive phone carousel position: override all earlier legacy offsets. */
+@media (max-width:700px){
+  .carousel,
+  .tagline,
+  .tagline-copy,
+  .carousel-controls{
+    position:relative!important;
+    top:calc(6px + 5.2vw - 56.7px)!important;
   }
 }
 </style>
