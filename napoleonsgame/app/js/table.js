@@ -73,7 +73,7 @@ const reducedMotion = () =>
   Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
 
 /**
- * Your own notes on other people's pieces: good, bad, or not sure. Nobody else
+ * Your own notes on other people's pieces: good, bad, or so-so. Nobody else
  * ever sees them. Kept by piece name -- there is one of each -- for this tab
  * only, so a reload keeps them and a new game, opened from the pack, starts
  * clean.
@@ -82,7 +82,8 @@ const MARKS_KEY = "dani_marks";
 const MARKS = {
   up: { label: "Looks good", path: "M7 10.5V20H4v-9.5zM7 10.5 10.8 3.6c1.5 0 2.4 1.1 2.1 2.5L12.3 9.5H18a2 2 0 0 1 2 2.3l-1.1 6.4A2.2 2.2 0 0 1 16.7 20H7" },
   down: { label: "Looks bad", path: "M7 10.5V20H4v-9.5zM7 10.5 10.8 3.6c1.5 0 2.4 1.1 2.1 2.5L12.3 9.5H18a2 2 0 0 1 2 2.3l-1.1 6.4A2.2 2.2 0 0 1 16.7 20H7", turn: true },
-  maybe: { label: "Not sure", path: "M9 9a3 3 0 1 1 4.3 2.7c-.9.4-1.3 1.1-1.3 2v1.1M12 18.3v.2" },
+  // So-so: a wavy line, neither up nor down.
+  maybe: { label: "So-so", path: "M3 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0" },
 };
 
 function loadMarks() {
@@ -248,9 +249,16 @@ export class Table {
     this.onLeave = null;
     this.leaveNote = "";
 
-    $("btn-close-help")?.addEventListener("click", () => {
+    const closeHelp = () => {
       $("help-overlay")?.classList.add("hidden");
       this.activeClock?.reset();               // held while you looked: a full clock again
+    };
+    $("btn-close-help")?.addEventListener("click", closeHelp);
+    // Or tap anywhere in the dark round the card: anything but the card
+    // itself (which turns over), the marks and the buttons.
+    $("help-overlay")?.addEventListener("click", (ev) => {
+      if (ev?.target?.closest?.(".card, .cash, .mark-pick, button")) return;
+      closeHelp();
     });
 
     // Any card on the table, tapped, comes up full screen with what it is.
@@ -1783,6 +1791,9 @@ export class Table {
       }
       seat.style.transform =
         `translate(${(cx - w / 2).toFixed(1)}px, ${(cy - h / 2).toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`;
+      // So your marks on their pieces can turn back upright: a thumbs up at
+      // the far side of the table must not read as a thumbs down.
+      seat.style.setProperty?.("--seat-rot", `${rot.toFixed(1)}deg`);
       seatBoxes.push(boxOf(cornersOf(cx, cy, w, h, rot)));
     });
 
@@ -2050,9 +2061,12 @@ export class Table {
     // off these, whenever the controls are marked as bidding.
     const bowlTop = H - ring;                      // where the straight part ends
     const rLine = W * 0.3;                         // the line's own radius
-    const DROP = 6;                                // the first row starts this far into the bowl
+    // The first row starts this far into the bowl: less than nothing, so the
+    // slider sits up on the straight part, a button's height above the bowl,
+    // where a thumb finds it without reaching for the foot of the screen.
+    const DROP = -80;
     const chord = (d) => 2 * Math.sqrt(Math.max(0, rLine * rLine - d * d));
-    const bowlW = Math.min(3 * wCard + 2 * GAP, chord(DROP + 30) - 2 * AIR);
+    const bowlW = Math.min(3 * wCard + 2 * GAP, chord(Math.max(0, DROP + 80)) - 2 * AIR);
     set("--bowl-top", bowlTop);
     set("--bowl-ctl-top", bowlTop + DROP - top);
     set("--bowl-ctl-left", W / 2 - bowlW / 2 - sideL);
@@ -2213,16 +2227,21 @@ export class Table {
 
     const ctlH = controls.offsetHeight || 0;
     const ctlMax = this.bowl.floor - ctlH;         // the lowest the bidding may start
-    // Bid row: top at values' foot plus the gap above them; foot a card lower.
-    const bidTop = (s) => (row ? 2 * (s + vT) + vH - D : s);
-    const sMax = row ? (ctlMax - 8 - cardH - vH + D) / 2 - vT : ctlMax - 8 - cardH;
+    // The bid standing is a speech bubble and a name: it needs a little over
+    // half a card's height, and every pixel it doesn't take lets the slider,
+    // Bid and Pass sit higher and wider up the felt.
+    const rowH = Math.round(cardH * 0.6);
+    // Bid row: top at values' foot plus half the gap above them, so the
+    // bidding comes up the felt towards the lot; foot rowH lower.
+    const bidTop = (s) => (row ? 1.5 * (s + vT) + vH - D / 2 : s);
+    const sMax = row ? (ctlMax - 8 - rowH - vH + D / 2) / 1.5 - vT : ctlMax - 8 - rowH;
     const s = Math.max(lo, Math.min(want, sMax));
     stage.style.top = `${Math.round(s)}px`;
 
     const top = bidTop(s);
-    const ctlTop = Math.min(Math.max(this.bowl.top, top + cardH + 8), Math.max(top + 8, ctlMax));
+    const ctlTop = Math.min(Math.max(this.bowl.top, top + rowH + 8), Math.max(top + 8, ctlMax));
     // Squeezed on a short screen, the bid row gives first, never the bidding.
-    const h = Math.max(30, Math.min(cardH, ctlTop - 8 - top));
+    const h = Math.max(30, Math.min(rowH, ctlTop - 8 - top));
     const set = (k, v) => this.els.table?.style.setProperty?.(k, `${Math.round(v)}px`);
     set("--standing-top", centre.offsetTop + top);
     set("--standing-h", h);
@@ -2645,37 +2664,40 @@ export class Table {
 
     const quick = reducedMotion();
     const layer = div("hammer spy-look");
-    const w = this.els.bankPool?.getBoundingClientRect?.().width || 60;
+    // Held up the way a card in play is: large, in the middle of the felt,
+    // with who did it lettered over it -- no box of its own. The two cards
+    // side by side take the width the card in play would.
+    const deckW = this.els.bankPool?.getBoundingClientRect?.().width || 60;
+    const w = Math.max(deckW, Math.min(room.width * 0.38, deckW * 1.6));
     const h = w * 1.397;
     const mid = { x: room.left + room.width / 2, y: room.top + room.height / 2 };
 
-    // Its own patch of felt, so it reads as one thing held up rather than as
-    // two more cards on whatever the table has moved on to underneath.
-    const panel = div("spy-panel");
-    panel.style.left = `${Math.round(mid.x)}px`;
-    panel.style.top = `${Math.round(mid.y)}px`;
-    panel.style.width = `${Math.round(Math.max(w * 2.5 + 28, 230))}px`;
-    panel.style.height = `${Math.round(h + 58)}px`;
-    layer.append(panel);
-
     const who = mine ? "You" : this.#nameOf(e.who);
     const owner = e.from === this.view?.youId ? "your" : `${this.#nameOf(e.from)}'s`;
-    const caption = el("p", "in-play-who spy-caption", `${who} ${mine ? "look" : "looks"} under ${owner} piece`);
+    const caption = el("p", "in-play-who spy-caption" + (mine ? " mine" : ""),
+      `${who} ${mine ? "look" : "looks"} under ${owner} piece`);
     caption.style.left = `${Math.round(mid.x)}px`;
-    caption.style.top = `${Math.round(mid.y - h / 2 - 8)}px`;
+    caption.style.top = `${Math.round(mid.y - h / 2 - 14)}px`;
     layer.append(caption);
 
     // The piece and its value card side by side, the value card just under
     // the piece's edge, as if slid out from beneath it.
+    this.#sized(layer);
+    for (const k of ["--w-lot", "--w-value", "--w-piece"]) layer.style.setProperty?.(k, `${Math.round(w)}px`);
     const value = this.#lay(layer,
       look ? valueCard(look.value, { down: true }) : faceDownCard("card-value"),
-      { x: mid.x + w * 0.6, y: mid.y + 16 });
-    const piece = this.#lay(layer, pieceCard(e.pieceName, { size: "card-lot" }), { x: mid.x - w * 0.6, y: mid.y + 12 });
+      { x: mid.x + w * 0.55, y: mid.y + 6 });
+    const piece = this.#lay(layer, pieceCard(e.pieceName, { size: "card-lot" }), { x: mid.x - w * 0.55, y: mid.y });
     piece.style.zIndex = "2";
-    this.#sized(layer);
     document.body.append(layer);
 
-    layer.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: quick ? 80 : 260, fill: "backwards" });
+    // Whatever is held up in the middle steps aside while the look is up, so
+    // it reads as the one thing on the table rather than two more cards on top.
+    const stage = this.els.stage;
+    const fade = quick ? 80 : 260;
+    const hide = stage?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: "forwards" });
+
+    layer.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: fade, fill: "backwards" });
     setTimeout(() => sound.lifted(), quick ? 60 : 180);
     const shown = (look ? 2500 : 1600) * pace.factor("showing");
     const up = quick ? 100 : Math.round(650 * motion());
@@ -2686,6 +2708,9 @@ export class Table {
     const gone = up + shown + (look ? 650 : 0);
     setTimeout(() => {
       layer.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+      // Back in, and nothing left holding it down once it is.
+      stage?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+      hide?.cancel?.();
       setTimeout(() => layer.remove?.(), 320);
     }, gone);
   }
@@ -2781,7 +2806,7 @@ export class Table {
   }
 
   /**
-   * Thumbs up, thumbs down, a question mark: your note on somebody else's
+   * Thumbs up, thumbs down, a wavy line (so-so): your note on somebody else's
    * piece, under it in the close-up. The one you have chosen is lit; tapping
    * it again takes the mark off.
    */
@@ -3137,7 +3162,7 @@ export class Table {
       const at = (x) => {
         const r = range.getBoundingClientRect?.();
         if (!r?.width) return;
-        const knob = 22;                            // the thumb's width, in app.css
+        const knob = 30;                            // the thumb's width, in app.css
         const t = Math.min(1, Math.max(0, (x - r.left - knob / 2) / Math.max(1, r.width - knob)));
         const before = amount;
         show(low + t * (high - low));

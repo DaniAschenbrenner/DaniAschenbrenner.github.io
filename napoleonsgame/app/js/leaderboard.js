@@ -13,6 +13,10 @@
  * the person goes on it, never the bots. Room codes are made from an alphabet
  * with no letter O in it, so no room can ever take one of these codes.
  *
+ * Against the hard computer players the boards are kept apart again: HARD2,
+ * HARD3 and HARD4. (Room codes are four letters, so HARD itself never clashes
+ * with these five-letter ones.)
+ *
  * Every board can be seen two ways: this month's games, which is what it
  * opens on, so a newcomer has a board they can get onto; and all time. The
  * month is the calendar month by this phone's clock.
@@ -26,11 +30,15 @@ import { money } from "./engine/cards.js";
 
 export const BOTS = "BOTS";
 
-/** The board for a game against `n` computer players. */
-export const botsCode = (n) => (n === 3 ? BOTS : `BOT${n}`);
+/** The board for a game against `n` computer players, the hard ones if `hard`. */
+export const botsCode = (n, hard = false) => (hard ? `HARD${n}` : n === 3 ? BOTS : `BOT${n}`);
 
 /** How many computer players a board is for, or null for a room's board. */
-export const botsIn = (code) => (code === BOTS ? 3 : /^BOT[2-4]$/.test(code ?? "") ? Number(code[3]) : null);
+export const botsIn = (code) => (code === BOTS ? 3
+  : /^(BOT|HARD)[2-4]$/.test(code ?? "") ? Number(code.at(-1)) : null);
+
+/** Whether a board is for games against the hard computer players. */
+export const isHard = (code) => /^HARD[2-4]$/.test(code ?? "");
 
 const SHOWN = 10;
 
@@ -113,7 +121,7 @@ function drawBoard(host, rows, { code, fresh, period: shown, onPeriod }) {
   host.innerHTML = "";
   const h = document.createElement("h3");
   const bots = botsIn(code);
-  h.textContent = bots ? `Against ${bots} computer players` : `With friends · room ${code}`;
+  h.textContent = bots ? `Against ${bots} ${isHard(code) ? "hard " : ""}computer players` : `With friends · room ${code}`;
   host.append(h);
 
   if (!rows) {

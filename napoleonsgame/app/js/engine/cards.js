@@ -68,6 +68,9 @@ export const OVERDRAFT = 1_000_000;
 
 export const INTEREST = 50_000;
 
+/** The most anybody may bid for one lot: the dearest value card there is. */
+export const MAX_BID = 1_000_000;
+
 /* ---------------- Action cards (24) ---------------- */
 
 /**

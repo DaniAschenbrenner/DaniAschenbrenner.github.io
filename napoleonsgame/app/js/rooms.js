@@ -3,34 +3,30 @@
 import { getSupabase } from "./supabaseClient.js";
 import { T_ROOMS, T_PLAYERS } from "./config.js";
 
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no 0/O/1/I to mistype
-
-function newCode() {
-  let out = "";
-  const r = crypto.getRandomValues(new Uint8Array(4));
-  for (const n of r) out += ALPHABET[n % ALPHABET.length];
-  return out;
-}
-
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 5;
 
 /* ---------------- rooms ---------------- */
 
-export async function createRoom() {
+/** Thrown when the pack code is wrong or switched off, so the lobby can forget it. */
+export class BadPackCode extends Error {}
+
+/**
+ * Starting a room needs a pack code from Dani (it comes with the cards).
+ * The database checks it and picks the room code (supabase/pack-codes.sql);
+ * phones are not allowed to make rooms any other way.
+ */
+export async function createRoom(packCode) {
   const sb = await getSupabase();
-  // Codes are short, so retry on the rare clash.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const code = newCode();
-    const { data, error } = await sb
-      .from(T_ROOMS)
-      .insert({ code, status: "lobby", state: {} })
-      .select()
-      .single();
-    if (!error) return data;
-    if (error.code !== "23505") throw new Error(error.message);   // 23505 = code taken
+  const { data, error } = await sb.rpc("dani_create_room", { p_pack_code: packCode ?? "" });
+  if (!error && data?.id) return data;
+  if (error && /pack code/i.test(error.message)) {
+    throw new BadPackCode("That pack code isn't right. Check the card that came with your pack.");
   }
-  throw new Error("Could not make a room code. Please try again.");
+  if (error?.code === "PGRST202") {   // the function isn't there: supabase/pack-codes.sql not run yet
+    throw new Error("Rooms can't be made yet: the pack code setup hasn't been run. See SETUP-PACK-CODES-THEO.md.");
+  }
+  throw new Error(error?.message ?? "Could not make a room. Please try again.");
 }
 
 export async function findRoom(code) {

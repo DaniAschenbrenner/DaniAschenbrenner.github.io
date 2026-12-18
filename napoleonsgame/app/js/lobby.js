@@ -2,7 +2,7 @@
 
 import {
   createRoom, findRoom, joinRoom, listSeats, setReady, leaveRoom,
-  watchRoom, setRoomStatus, MIN_PLAYERS, MAX_PLAYERS,
+  watchRoom, setRoomStatus, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
 } from "./rooms.js";
 import { saveSession, clearSession, loadSession } from "./session.js";
 import { fillBoard, botsCode } from "./leaderboard.js";
@@ -50,9 +50,21 @@ const lastBots = () => {
 };
 let bots = lastBots();
 
+/**
+ * The pack code from Dani, needed only to start a room. Kept on this phone
+ * once it has worked, so you type it once; forgotten if it stops working.
+ */
+const PACK_KEY = "dani_pack";
+const lastPack = () => { try { return localStorage.getItem(PACK_KEY) ?? ""; } catch { return ""; } };
+const keepPack = (c) => { try { localStorage.setItem(PACK_KEY, c); } catch { /* private window */ } };
+const forgetPack = () => { try { localStorage.removeItem(PACK_KEY); } catch { /* private window */ } };
+
 function askName(heading) {
   $("name-heading").textContent = heading;
   if (!$("player-name").value) $("player-name").value = lastName();
+  const starting = intent === "create";
+  $("pack-code").classList.toggle("hidden", !starting);
+  if (starting && !$("pack-code").value) $("pack-code").value = lastPack();
   show("name");
   $("player-name").focus();
 }
@@ -123,14 +135,25 @@ $("btn-name-go").addEventListener("click", async () => {
   say($("name-msg"), "");
   keepName(name);
   if (intent === "solo") {
-    saveSession({ mode: "solo", name, bots });
+    saveSession({ mode: "solo", name, bots, hard: level === "hard" });
     location.href = "game.html";
     return;
+  }
+  const pack = $("pack-code").value.trim();
+  if (intent === "create" && !pack) {
+    noise(sound.turnedAway);
+    return say($("name-msg"), "Starting a room needs the pack code that came with the cards. Or join a friend's room with their room code.");
   }
   $("btn-name-go").disabled = true;
   try {
     if (intent === "create") {
-      room = await createRoom();
+      try {
+        room = await createRoom(pack);
+      } catch (e) {
+        if (e instanceof BadPackCode) { forgetPack(); noise(sound.turnedAway); }
+        throw e;
+      }
+      keepPack(pack);
       me = await joinRoom(room, name, true);
     } else {
       room = intent.room;
@@ -280,6 +303,28 @@ function showBots() {
   $("btn-solo").setAttribute("aria-label", `Play against ${bots} computer players`);
 }
 
+/** Normal or Hard computer players, kept on this phone like how many. */
+const LEVEL_KEY = "dani_level";
+let level = (() => { try { return localStorage.getItem(LEVEL_KEY) === "hard" ? "hard" : "normal"; } catch { return "normal"; } })();
+
+function showLevel() {
+  for (const b of $("level-pick")?.querySelectorAll("[data-level]") ?? []) {
+    const on = b.dataset.level === level;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+}
+
+$("level-pick")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-level]");
+  if (!b || b.dataset.level === level) return;
+  noise(sound.page);
+  level = b.dataset.level;
+  try { localStorage.setItem(LEVEL_KEY, level); } catch { /* private window */ }
+  showLevel();
+});
+showLevel();
+
 $("bots-pick")?.addEventListener("click", (e) => {
   const b = e.target.closest("[data-bots]");
   if (!b) return;
@@ -297,10 +342,16 @@ showBots();
 // between two, three and four; with friends, it shows the board for the code
 // typed in, if a whole one is.
 let boardBots = bots;
+let boardHard = level === "hard";
 
 function drawBoards() {
   for (const b of $("board-pick")?.querySelectorAll("[data-board-bots]") ?? []) {
     const on = Number(b.dataset.boardBots) === boardBots;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  for (const b of $("board-level-pick")?.querySelectorAll("[data-board-level]") ?? []) {
+    const on = (b.dataset.boardLevel === "hard") === boardHard;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   }
@@ -313,16 +364,24 @@ function drawBoards() {
     return;
   }
   botsHost.innerHTML = '<p class="board-empty">Fetching the scores…</p>';
-  fillBoard(botsHost, botsCode(boardBots));
+  fillBoard(botsHost, botsCode(boardBots, boardHard));
 }
 
 $("btn-boards")?.addEventListener("click", () => {
   noise(sound.page);
   boardBots = bots;
+  boardHard = level === "hard";
   drawBoards();
   $("boards-overlay").classList.remove("hidden");
 });
 $("btn-close-boards")?.addEventListener("click", () => $("boards-overlay").classList.add("hidden"));
+$("board-level-pick")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-board-level]");
+  if (!b || (b.dataset.boardLevel === "hard") === boardHard) return;
+  noise(sound.page);
+  boardHard = b.dataset.boardLevel === "hard";
+  drawBoards();
+});
 $("board-pick")?.addEventListener("click", (e) => {
   const b = e.target.closest("[data-board-bots]");
   if (!b || Number(b.dataset.boardBots) === boardBots) return;

@@ -136,6 +136,9 @@ button, input { font: inherit; color: inherit; }
 
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
+/* A way back that needn't shout: the dark round a close-up is a way back too. */
+.btn-small { min-height: 28px; padding: 0 12px; font-size: 0.6rem; font-weight: 500; }
+
 .field {
   width: 100%;
   min-height: var(--tap);
@@ -1089,12 +1092,12 @@ button, input { font: inherit; color: inherit; }
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   margin-top: 2px;
 }
 
-.controls .bid-row .btn { min-height: 26px; padding: 0 6px; font-size: 0.62rem; }
+.controls .bid-row .btn { min-height: 38px; padding: 0 8px; font-size: 0.78rem; }
 
 /* What to do with the card you drew: two to a row, as flat as the bid. */
 .card-row {
@@ -1110,7 +1113,7 @@ button, input { font: inherit; color: inherit; }
 /* What the slider is set to: the number you are about to commit to, at
    about the size the money cards letter theirs. */
 .bid-amount {
-  font-size: 0.95rem;
+  font-size: 1.2rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -1121,7 +1124,7 @@ button, input { font: inherit; color: inherit; }
   flex: 0 0 auto;
   width: 100%;
   min-width: 0;
-  height: 26px;
+  height: 34px;
   touch-action: none;
   margin: 0;
   background: none;
@@ -1133,27 +1136,27 @@ button, input { font: inherit; color: inherit; }
 .bid-range:focus { outline: none; }
 
 .bid-range::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: 2px;
+  height: 5px;
+  border-radius: 3px;
   background: linear-gradient(to right, var(--white) var(--fill, 0%), rgba(245, 242, 239, 0.25) var(--fill, 0%));
 }
 
 .bid-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 22px;
-  height: 22px;
-  margin-top: -9.5px;
+  width: 30px;
+  height: 30px;
+  margin-top: -12.5px;
   border-radius: 50%;
   background: var(--white);
   border: 0;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
-.bid-range::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(245, 242, 239, 0.25); }
-.bid-range::-moz-range-progress { height: 3px; border-radius: 2px; background: var(--white); }
+.bid-range::-moz-range-track { height: 5px; border-radius: 3px; background: rgba(245, 242, 239, 0.25); }
+.bid-range::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--white); }
 .bid-range::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: var(--white);
   border: 0;
@@ -1747,6 +1750,17 @@ button, input { font: inherit; color: inherit; }
   text-align: center;
 }
 
+/* Centred on the screen, not hung from the top. Two springs, above and below,
+   rather than centring the column: a tall close-up still scrolls from its top
+   instead of being cut off above the screen. */
+.help-body::before,
+.help-body::after { content: ""; flex: 1 0 0; }
+
+#help-overlay { cursor: pointer; }
+#help-overlay .card-help:not(.turnable),
+#help-overlay .help-text,
+#help-overlay #help-title { cursor: default; }
+
 /* The card's name is what you came to read; what to do with it is a note. */
 .help-body #help-title {
   font-size: 1.15rem;
@@ -1825,7 +1839,12 @@ button, input { font: inherit; color: inherit; }
   pointer-events: none;
 }
 
-.your-mark svg { stroke-width: 2.6; }
+.your-mark svg { stroke-width: 2.6; transform: rotate(calc(-1 * var(--seat-rot, 0deg))); }
+
+/* Up and down told apart at a glance: thumbs up a white disc, thumbs down a
+   black one. So-so keeps the felt. */
+.your-mark.mark-up { background: var(--white); color: #0d0d0d; border-color: var(--white); }
+.your-mark.mark-down { background: #0d0d0d; color: var(--white); border-color: var(--white); }
 
 /* ---------- how fast the table goes ---------- */
 
@@ -2154,6 +2173,11 @@ body.page-lobby { height: auto; min-height: 100%; }
 .solo-row .bots-pick { flex: 1 1 auto; margin-top: 0; }
 .bots-pick .pace-btn { min-height: 34px; font-size: 0.8rem; }
 .solo-row .btn-square { min-height: 36px; height: 36px; width: 46px; }
+/* Normal or Hard, under how many: lined up with the row above, Play's room kept. */
+.level-row { margin-top: 10px; }
+.level-row .level-pick { flex: 1 1 auto; margin-top: 0; }
+.level-pick .pace-btn { min-height: 34px; font-size: 0.72rem; }
+.btn-square-space { flex: 0 0 auto; width: 46px; }
 
 /* No boxes -- a hairline parts one thing from the next. */
 .panel { padding: 0 0 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
@@ -2339,22 +2363,10 @@ body.page-lobby { height: auto; min-height: 100%; }
   .seat.bidding::before { animation: none; }
 }
 
-/* The words over a Spy's look. */
+/* The words over a Spy's look: lettered like who played the card in play. */
 .hammer > .spy-caption {
   position: absolute;
-  margin: 0;
+  z-index: 3;
   transform: translate(-50%, -50%);
   white-space: nowrap;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
-
-.hammer > .spy-panel {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  border-radius: 14px;
-  background: rgba(9, 40, 27, 0.96);
-  border: 1px solid rgba(245, 242, 239, 0.18);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-}
-
-.hammer > .spy-caption { z-index: 3; }

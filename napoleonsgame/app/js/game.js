@@ -10,7 +10,7 @@
  */
 
 import { createGame, runOpening, takeTurn, viewFor, makeRng } from "./engine/engine.js";
-import { basicAgent } from "./engine/agents.js";
+import { basicAgent, hardAgent } from "./engine/agents.js";
 import { Table } from "./table.js";
 import { loadSession, clearSession } from "./session.js";
 import {
@@ -56,14 +56,21 @@ again.addEventListener("click", async () => {
   location.href = "index.html";
 });
 
-// With friends, the room's board is a tap away at the end -- not in the way
-// of the reckoning, but there for "who's won the most this year".
+// The board is a tap away at the end -- the room's with friends, the one for
+// this many computer players on your own -- not in the way of the reckoning,
+// but there for "who's won the most this year".
 const boardBtn = document.getElementById("btn-board");
-if (session?.mode === "online") boardBtn?.classList.remove("hidden");
 boardBtn?.addEventListener("click", () => {
   const host = document.getElementById("leaderboard");
   const open = host?.classList.toggle("hidden") === false;
-  boardBtn.textContent = open ? "Hide board" : "Room board";
+  boardBtn.textContent = open ? "Hide leaderboard" : "Leaderboard";
+});
+
+// Back to the front page, tidying up on the way exactly as leaving does
+// (wireLeave, below, says what that means for this seat).
+document.getElementById("btn-menu")?.addEventListener("click", async () => {
+  if (ui.onLeave) await ui.onLeave();
+  else { clearSession(); location.href = "index.html"; }
 });
 
 /** The board for this room's code, a tap away at the end. */
@@ -147,8 +154,8 @@ const PACE = {
 const LONG_THINK = 0.15;
 const LONG_THINK_MS = [1000, 2600];
 
-function pacedAgent(seed) {
-  const inner = basicAgent(seed);
+function pacedAgent(seed, hard = false) {
+  const inner = hard ? hardAgent(seed) : basicAgent(seed);
   const rng = makeRng(seed ^ 0x5bd1);
 
   /**
@@ -208,12 +215,13 @@ async function runSolo() {
   // names that aren't yours.
   const me = (session.name ?? "").trim().slice(0, 14) || "You";
   const nBots = Math.min(4, Math.max(2, Math.round(Number(session.bots) || 3)));
-  const board = botsCode(nBots);
+  const hard = Boolean(session.hard);
+  const board = botsCode(nBots, hard);
   const bots = ["Dani", "Alex", "Sam", "Jo", "Kit"]
     .filter((n) => n.toLowerCase() !== me.toLowerCase()).slice(0, nBots);
   const names = [me, ...bots];
   const seed = Math.floor(Math.random() * 1e9);
-  const agents = [humanAgent(), ...bots.map((_, i) => pacedAgent(seed + (i + 1) * 977))];
+  const agents = [humanAgent(), ...bots.map((_, i) => pacedAgent(seed + (i + 1) * 977, hard))];
 
   const s = createGame({
     names, agents, seed,

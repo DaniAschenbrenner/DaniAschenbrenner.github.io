@@ -100,6 +100,18 @@
           <svg class="ico ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
         </button>
       </div>
+      <!-- How good they are: Hard ones remember every value they have seen and
+           read the bidding. Kept on a leaderboard of their own. -->
+      <div class="solo-row narrow level-row">
+        <svg class="ico ico-bot" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 18.5a8 8 0 0 1 16 0"/><path d="M12 18.5l4.2-5.6"/><circle cx="12" cy="18.5" r="1.1"/>
+        </svg>
+        <div class="pace-pick two level-pick" id="level-pick" role="group" aria-label="How good the computer players are">
+          <button class="pace-btn" type="button" data-level="normal">Normal</button>
+          <button class="pace-btn" type="button" data-level="hard">Hard</button>
+        </div>
+        <span class="btn-square-space" aria-hidden="true"></span>
+      </div>
     </div>
     <div class="btn-row"><button class="btn btn-ghost btn-back" type="button" data-back>Back</button></div>
   </section>
@@ -111,6 +123,9 @@
       <div class="stack">
         <input class="field" id="player-name" placeholder="NAME" maxlength="14"
                autocomplete="off" spellcheck="false">
+        <!-- Only when starting a room: the code from Dani that comes with the cards. -->
+        <input class="field hidden" id="pack-code" placeholder="PACK CODE" maxlength="32"
+               autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Pack code">
         <button class="btn" id="btn-name-go">Take a seat</button>
         <button class="btn btn-ghost" id="btn-name-back">Back</button>
       </div>
@@ -145,6 +160,10 @@
 <div class="overlay hidden" id="boards-overlay" role="dialog" aria-modal="true" aria-labelledby="boards-title">
   <div class="overlay-body boards-body">
     <h2 class="boards-title" id="boards-title">Leaderboard</h2>
+    <div class="pace-pick two board-pick" id="board-level-pick" role="group" aria-label="Against normal or hard computer players">
+      <button class="pace-btn" type="button" data-board-level="normal">Normal</button>
+      <button class="pace-btn" type="button" data-board-level="hard">Hard</button>
+    </div>
     <div class="pace-pick board-pick" id="board-pick" role="group" aria-label="Against how many computer players">
       <button class="pace-btn" type="button" data-board-bots="2">2 bots</button>
       <button class="pace-btn" type="button" data-board-bots="3">3 bots</button>

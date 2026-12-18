@@ -12,7 +12,7 @@
 
 import {
   PIECES, VALUES, FAKE, valueLabel, money,
-  UNIT, STARTING_CASH, OVERDRAFT, INTEREST,
+  UNIT, STARTING_CASH, OVERDRAFT, INTEREST, MAX_BID,
   buildActionDeck, NEVER_RESHUFFLED,
 } from "./cards.js";
 
@@ -303,11 +303,11 @@ function lockFollows(s, pc, backToId) {
 
 /**
  * Whether the Eye shows this player the face-down values of the lot: bank
- * auctions only, and never the very last value, which nobody sees.
+ * auctions only, and all of them -- the very last value included, which
+ * nobody else ever sees.
  */
 function eyeSees(s, lot, playerId) {
-  if (!lot || lot.kind !== "bank" || s.eye.ownerId !== playerId) return false;
-  return lot.shown.length + lot.hidden.length > 1;
+  return Boolean(lot && lot.kind === "bank" && s.eye.ownerId === playerId);
 }
 
 /**
@@ -445,7 +445,8 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
       }
 
       const minBid = high === 0 ? UNIT : high + UNIT;
-      const ceiling = spendCeiling(p);
+      // What you can spend, and never more than £1,000,000 for one lot.
+      const ceiling = Math.min(spendCeiling(p), MAX_BID);
       let amount = null;
 
       // Say whose turn it is before asking them, so the other screens show it
@@ -506,7 +507,8 @@ async function bankAuction(s, open, carriedLayout = null, at = 2, carries = fals
   const pc = pick(s.rng, bankList);
   const layout = carriedLayout ?? layOut(s);
   const laidOut = layout.slice();
-  // The last value of all is never shown, whatever the card says.
+  // The last value of all is never turned up, whatever the card says (though
+  // the Eye still sees it).
   const faceUpCount = layout.length === 1 ? 0 : Math.min(open, layout.length);
   const shown = layout.slice(0, faceUpCount);
   const hidden = layout.slice(faceUpCount);
@@ -858,6 +860,9 @@ export async function takeTurn(s) {
   p.spied = null;                           // the look a Spy gave is over
   s.inPlayCard = null;
   log(s, `Round ${s.round}: ${p.name} (${money(p.money)})`);
+  // Interest is only for a debt you began the turn with: the turn you go
+  // under is not charged.
+  const owedAtStart = p.money < 0;
 
   const first = deal(s, p);
   let chosen = first;
@@ -902,7 +907,7 @@ export async function takeTurn(s) {
   // The game stops the moment the bank empties -- no interest on that turn.
   if (!bankPieces(s).length) { finish(s, "the bank's last piece has gone"); return; }
 
-  if (p.money < 0) {
+  if (owedAtStart && p.money < 0) {
     move(s, p.id, BANK, INTEREST, "interest");
     emit(s, "interest", { who: p.id, amount: INTEREST });
     log(s, `  interest: ${p.name} is now ${money(p.money)}`);
