@@ -1,0 +1,518 @@
+/**
+ * Boots the table, in one of three roles:
+ *
+ *   solo   -- you and two to four computer players, entirely in this browser
+ *   host   -- you run the game and publish the board for everyone else
+ *   guest  -- you read the board the host publishes and answer when asked
+ *
+ * The host runs the engine because there is no server to run it on. That is the
+ * same arrangement Pay Up uses, and it means the host has to stay connected.
+ */
+
+import { createGame, runOpening, takeTurn, viewFor, makeRng } from "./engine/engine.js";
+import { basicAgent } from "./engine/agents.js";
+import { Table } from "./table.js";
+import { loadSession, clearSession } from "./session.js";
+import {
+  listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
+  reopenRoom, setReady,
+} from "./rooms.js";
+import { botsCode, saveScores, fillBoard } from "./leaderboard.js";
+import * as pace from "./pace.js";
+import * as music from "./music.js";
+import * as room from "./room.js";
+
+const ui = new Table();
+const session = loadSession();
+
+if (!session) location.href = "index.html";
+
+// Playing alone, nobody is kept waiting: no bidding clock.
+ui.solo = session?.mode === "solo";
+
+// The music starts on for whoever is playing alone, and in a room for the
+// host's phone only: several phones on one table would play it out of step.
+music.setup({ track: "game", on: session?.mode === "solo" || Boolean(session?.isHost) });
+
+// And the club through the wall, on every phone with the noises on.
+room.setup({ solo: session?.mode === "solo" });
+
+/**
+ * Play again. On your own that is a fresh game. Online it is the same room,
+ * under the same code -- the code is what the leaderboard is kept under -- so
+ * everybody goes back to its lobby and presses Ready again.
+ */
+const again = document.getElementById("btn-again");
+if (session?.mode === "online" && session.code) again.textContent = `Back to room ${session.code}`;
+again.addEventListener("click", async () => {
+  if (session?.mode === "solo") {
+    location.href = "game.html";
+    return;
+  }
+  try {
+    if (session?.isHost) await reopenRoom(session.roomId);
+    await setReady(session.playerId, false);
+  } catch { /* the lobby will sort itself out */ }
+  location.href = "index.html";
+});
+
+// With friends, the room's board is a tap away at the end -- not in the way
+// of the reckoning, but there for "who's won the most this year".
+const boardBtn = document.getElementById("btn-board");
+if (session?.mode === "online") boardBtn?.classList.remove("hidden");
+boardBtn?.addEventListener("click", () => {
+  const host = document.getElementById("leaderboard");
+  const open = host?.classList.toggle("hidden") === false;
+  boardBtn.textContent = open ? "Hide board" : "Room board";
+});
+
+/** The board for this room's code, a tap away at the end. */
+async function showBoard(code, fresh) {
+  await fillBoard(document.getElementById("leaderboard"), code, { fresh });
+}
+
+/* ---------------- the way out ---------------- */
+
+/**
+ * Leaving the table.
+ *
+ * The table asks before it calls this -- it cannot be undone -- but what it
+ * means depends entirely on which seat you are in, and the table has no idea
+ * which that is. So each of the three modes below says what leaving costs and
+ * what has to be tidied up on the way, and this hands both to the table.
+ */
+function wireLeave({ note, before }) {
+  ui.leaveNote = note;
+  ui.onLeave = async () => {
+    try { await before?.(); } catch { /* going anyway */ }
+    clearSession();
+    location.href = "index.html";
+  };
+}
+
+// Works from the moment the table is on screen, whatever else is still loading.
+wireLeave({ note: "You can start again from the front page." });
+
+/* ---------------- the human at this phone ---------------- */
+
+/** Wraps the Table's questions up as an agent the engine can call. */
+function humanAgent() {
+  const wrap = (fn) => async (req) => {
+    ui.setView(req.view);
+    ui.awaiting = true;
+    try { return await fn(req); } finally { ui.awaiting = false; }
+  };
+  return {
+    bid: wrap((req) => ui.askBid(req)),
+    chooseCard: wrap((req) => ui.askCard(req)),
+    chooseOption: wrap((req) => ui.askOption(req)),
+    placeLock: wrap((req) => ui.askLock(req)),
+  };
+}
+
+/**
+ * Bots take a moment, like somebody at the table would. It is not only
+ * politeness: every bid is now shown as it is made, and an answer that lands
+ * instantly is an answer nobody can read. The wait varies so a round of
+ * bidding doesn't tick like a metronome, and a bid is held a good deal longer
+ * than a pass so you can see what they went to.
+ *
+ * Tests turn the whole thing off.
+ */
+const SLOW = !globalThis.__DANI_FAST__;
+
+/**
+ * How long each kind of answer is sat on, in milliseconds, before and after
+ * the player's own tempo is applied. Every number the table's speed depends on
+ * is here, so it can be tuned in one place rather than hunted for.
+ *
+ * They are not all the same, because the decisions aren't. A pass is a shake
+ * of the head. An opening bid is somebody sizing up a piece they have only
+ * just seen. A raise is that again, against a number somebody else has just
+ * put on it, which is the longest anyone takes over anything.
+ */
+const PACE = {
+  // Bids about 40% quicker than they were: Dani found waiting on the bots
+  // the slow part of an auction.
+  bidOpen:  [1300, 2300],
+  bidRaise: [1500, 2700],
+  bidPass:  [550, 1100],
+  card:     [2000, 3400],
+  option:   [1800, 3200],
+  lock:     [1500, 2600],
+  lockPass: [800, 1500],
+};
+
+/** Now and then somebody stops and actually thinks about it. */
+const LONG_THINK = 0.15;
+const LONG_THINK_MS = [1000, 2600];
+
+function pacedAgent(seed) {
+  const inner = basicAgent(seed);
+  const rng = makeRng(seed ^ 0x5bd1);
+
+  /**
+   * Nobody at a table plays at the same speed as everybody else, and whoever
+   * dawdles over one bid dawdles over the next. So each player draws a tempo
+   * of their own and keeps it all game: it is what makes three bots read as
+   * three people rather than as one engine answering three times.
+   */
+  const tempo = 0.8 + rng() * 0.5;
+
+  const between = ([low, high]) => low + rng() * (high - low);
+
+  /**
+   * Decide first, then take as long over it as a person would.
+   *
+   * A flat pause doesn't work here, in either direction. The engine asks every
+   * bidder every time round, so even a short auction is nine or ten answers;
+   * at a long pause each that is minutes of watching other people, and most of
+   * it spent on players who only said no. But a pause that is always the same
+   * length stops reading as thought at all -- it reads as a timer. Hence the
+   * tempo above, the spread below, and the occasional proper think.
+   */
+  // `dial` is the speed setting it answers to: everything a computer player
+  // does, bids and cards alike, goes with the one dial for them.
+  const think = (range, dial) => {
+    if (!SLOW) return Promise.resolve();
+    let ms = between(range) * tempo * pace.factor(dial);
+    if (rng() < LONG_THINK) ms += between(LONG_THINK_MS);
+    return new Promise((r) => setTimeout(r, ms));
+  };
+
+  // `range` may look at the question and at the answer, because how long an
+  // answer is worth sitting on depends on what the answer turned out to be.
+  const paced = (fn, range, dial = "cards") => async (req) => {
+    const answer = fn(req);
+    await think(typeof range === "function" ? range(req, answer) : range, dial);
+    return answer;
+  };
+
+  return {
+    bid: paced((r) => inner.bid(r), (req, answer) =>
+      answer == null ? PACE.bidPass : req.currentHigh ? PACE.bidRaise : PACE.bidOpen),
+    chooseCard: paced((r) => inner.chooseCard(r), PACE.card),
+    chooseOption: paced((r) => inner.chooseOption(r), PACE.option),
+    placeLock: paced((r) => inner.placeLock(r), (_req, answer) =>
+      answer == null ? PACE.lockPass : PACE.lock),
+  };
+}
+
+/* ---------------- solo ---------------- */
+
+async function runSolo() {
+  wireLeave({ note: "This game won't go on the board. The next one starts from scratch." });
+
+  // Your own name, so the board against the computer says who played. The
+  // bots -- two, three or four of them, as picked on the front page -- take
+  // names that aren't yours.
+  const me = (session.name ?? "").trim().slice(0, 14) || "You";
+  const nBots = Math.min(4, Math.max(2, Math.round(Number(session.bots) || 3)));
+  const board = botsCode(nBots);
+  const bots = ["Dani", "Alex", "Sam", "Jo", "Kit"]
+    .filter((n) => n.toLowerCase() !== me.toLowerCase()).slice(0, nBots);
+  const names = [me, ...bots];
+  const seed = Math.floor(Math.random() * 1e9);
+  const agents = [humanAgent(), ...bots.map((_, i) => pacedAgent(seed + (i + 1) * 977))];
+
+  const s = createGame({
+    names, agents, seed,
+    hooks: {
+      onLog: () => {
+        ui.setView(viewFor(s, "p0"));
+        ui.drawLog(s.log);
+        if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s));
+      },
+      // A chapter of the evening: the game waits until it has been said.
+      onStory: (e) => ui.tell(e),
+    },
+  });
+
+  await play(s, () => viewFor(s, "p0"));
+  // Only you go on the board, never the bots. The tests play with `test` set,
+  // so they never write to the real one.
+  let when = null;
+  if (!session.test) {
+    when = await saveScores(board, s.scores.filter((sc) => sc.name === me)).catch((e) => {
+      console.error(e);
+      return null;
+    });
+  }
+  await showBoard(board, when);
+}
+
+/**
+ * Whose go it is, under the table. Nobody's, during the opening: the pack is
+ * being opened, or a lot is up and everybody is bidding -- and the first seat
+ * is only sitting there waiting for the first round.
+ */
+function playingLine(s) {
+  return s.phase === "opening" ? "" : `${s.players[s.turnIndex].name} is playing…`;
+}
+
+/** Shared end-to-end loop for solo and host. */
+async function play(s, myView) {
+  ui.setView(myView());
+  await runOpening(s);
+  while (!s.over) await takeTurn(s);
+  ui.setView(myView());
+  ui.drawLog(s.log);
+  ui.showScores(s.scores, s.winners);
+}
+
+/* ---------------- host ---------------- */
+
+async function runHost() {
+  const seats = await listSeats(session.roomId);
+  if (seats.length < 3) {
+    ui.showWaiting("Not enough players left to start. Go back and try again.");
+    return;
+  }
+
+  const myIndex = seats.findIndex((x) => x.id === session.playerId);
+  const seed = Math.floor(Math.random() * 1e9);
+
+  // What the host is waiting on from a guest, and what to publish.
+  const link = { pending: null, waiting: null, publish: null, over: false };
+
+  // There is no server: this tab is the game. So the host's way out is also
+  // everybody's, and it says so rather than quietly ending their evening.
+  wireLeave({
+    note: "You are running this game. Leaving it ends the evening for everybody at the table.",
+    before: async () => {
+      link.over = true;                    // the browser needn't ask as well
+      await setRoomStatus(session.roomId, "finished");
+      await leaveRoom(session.playerId);
+    },
+  });
+
+  const remoteAgent = (enginePlayerId) => {
+    const ask = (type, req) =>
+      new Promise((resolve) => {
+        const nonce = crypto.randomUUID();
+        link.pending = { playerId: enginePlayerId, type, req, nonce };
+        link.waiting = { nonce, resolve };
+        link.publish();
+      });
+    return {
+      bid: (req) => ask("bid", req),
+      chooseCard: (req) => ask("card", req),
+      chooseOption: (req) => ask("option", req),
+      placeLock: (req) => ask("lock", req),
+    };
+  };
+
+  // There is no server, so this tab IS the game. Closing it ends everybody's
+  // evening, and the browser's own warning is the only thing that can say so.
+  globalThis.addEventListener?.("beforeunload", (e) => {
+    if (link.over) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+
+  const agents = seats.map((_, i) => (i === myIndex ? humanAgent() : remoteAgent(`p${i}`)));
+  const myEngineId = `p${myIndex}`;
+
+  const s = createGame({
+    names: seats.map((x) => x.name),
+    agents,
+    seed,
+    hooks: {
+      onLog: () => { draw(); schedulePublish(); },
+      // Published first, so every phone says it at about the same moment the
+      // host does; the game waits for the host's own telling to finish.
+      onStory: (e) => { link.publish(); return ui.tell(e); },
+    },
+  });
+
+  // Seat n in the lobby is player pn in the engine, so guests can find themselves.
+  const seatMap = Object.fromEntries(seats.map((x, i) => [x.id, `p${i}`]));
+
+  function draw() {
+    ui.setView(viewFor(s, myEngineId));
+    ui.drawLog(s.log);
+    if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s));
+  }
+
+  function snapshot() {
+    const views = {};
+    for (const p of s.players) views[p.id] = viewFor(s, p.id);
+    return {
+      seatMap,
+      views,
+      log: s.log,
+      pending: link.pending,
+      over: s.over,
+      scores: s.scores ?? null,
+      winners: s.winners ?? null,
+      // Set once the host has written the scores, so guests know to look.
+      boardAt: link.boardAt ?? null,
+      // How long everybody gets to bid. The host's setting, so the whole
+      // table plays to one countdown rather than each to their own.
+      bidSeconds: pace.bidSeconds(),
+    };
+  }
+
+  // Publishing on every single log line would hammer the database.
+  let timer = null;
+  function schedulePublish() {
+    if (timer) return;
+    timer = setTimeout(async () => {
+      timer = null;
+      try { await publishState(session.roomId, snapshot()); } catch (e) { console.error(e); }
+    }, 120);
+  }
+  link.publish = () => { clearTimeout(timer); timer = null; publishState(session.roomId, snapshot()).catch(console.error); };
+
+  // Listen for guests' answers.
+  await watchRoom(session.roomId, (what, row) => {
+    if (what !== "room" || !row?.answer || !link.waiting) return;
+    if (row.answer.nonce !== link.waiting.nonce) return;
+    const { resolve } = link.waiting;
+    link.waiting = null;
+    link.pending = null;
+    resolve(row.answer.value);
+    schedulePublish();
+  });
+
+  await play(s, () => viewFor(s, myEngineId));
+  link.over = true;                      // the tab may be closed freely now
+
+  // The host writes the game onto the room's leaderboard, once, for everybody.
+  let when = null;
+  try { when = await saveScores(session.code, s.scores); } catch (e) { console.error(e); }
+  link.boardAt = when ?? "none";
+  link.publish();
+  try { await setRoomStatus(session.roomId, "finished"); } catch { /* not important */ }
+  await showBoard(session.code, when);
+}
+
+/* ---------------- guest ---------------- */
+
+async function runGuest() {
+  // The host's engine still has a seat for you and will wait at it, which is
+  // worth knowing before you go rather than after.
+  wireLeave({
+    note: "The game carries on without you, and the table will be left waiting"
+        + " whenever your go comes round. You can't take this seat back.",
+    before: () => leaveRoom(session.playerId),
+  });
+
+  let myEngineId = null;
+  let answered = null;          // nonce we have already replied to
+  let ended = false;
+
+  const apply = async (row) => {
+    const st = row?.state;
+    if (!st || !st.views) return;
+
+    if (!myEngineId) myEngineId = st.seatMap?.[session.playerId] ?? null;
+    if (!myEngineId) return;
+
+    // The host decides the bidding countdown for everybody.
+    ui.bidSeconds = Number(st.bidSeconds) || null;
+
+    const view = st.views[myEngineId];
+    if (view) ui.setView(view);
+    ui.drawLog(st.log);
+
+    if (st.over && !ended) {
+      ended = true;
+      ui.showScores(st.scores ?? [], st.winners ?? []);
+      waitForBoard();
+      return;
+    }
+
+    const p = st.pending;
+    if (!p || p.playerId !== myEngineId || p.nonce === answered) {
+      if (!ui.awaiting && !st.over) {
+        // Nobody's go during the opening, and the table says so rather than
+        // naming whoever happens to be sitting in the first seat.
+        ui.showWaiting(view?.activeName ? `${view.activeName} is playing…` : "");
+      }
+      return;
+    }
+
+    // Our turn to answer something.
+    answered = p.nonce;
+    ui.awaiting = true;
+    let value = null;
+    try {
+      if (p.type === "bid") value = await ui.askBid(p.req);
+      else if (p.type === "card") value = await ui.askCard(p.req);
+      else if (p.type === "option") value = await ui.askOption(p.req);
+      else if (p.type === "lock") value = await ui.askLock(p.req);
+    } finally {
+      ui.awaiting = false;
+    }
+
+    // If the answer doesn't get through, forget that we answered, so the next
+    // look at the board asks again rather than leaving the table waiting on a
+    // reply that never left the phone.
+    try {
+      await sendAnswer(session.roomId, { nonce: p.nonce, value });
+      ui.showWaiting("Sent. Waiting for the table…");
+    } catch (e) {
+      answered = null;
+      ui.showWaiting("That didn't send. Trying again…");
+      refresh();
+    }
+  };
+
+  /**
+   * Look at the board directly rather than waiting to be told about it.
+   *
+   * Realtime only pushes changes as they happen, so anything that happened
+   * while the phone was asleep or off the network is simply missed -- and if
+   * what was missed was your turn, the game stops: the host published the
+   * question once and is waiting for an answer that will never come. So we
+   * also look whenever the phone wakes up, comes back online, or every so
+   * often while the screen is on.
+   */
+  // The host writes the scores just after the game ends. Look until they say
+  // they have, or give up after a while and show whatever is there.
+  const waitForBoard = async () => {
+    for (let i = 0; i < 8; i++) {
+      try {
+        const row = await getRoom(session.roomId);
+        if (row?.state?.boardAt) {
+          return showBoard(session.code, row.state.boardAt === "none" ? null : row.state.boardAt);
+        }
+      } catch { /* offline for a moment */ }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    showBoard(session.code, null);
+  };
+
+  let looking = false;
+  const refresh = async () => {
+    if (looking || ended) return;
+    looking = true;
+    try { await apply(await getRoom(session.roomId)); }
+    catch { /* offline; the next look will do */ }
+    finally { looking = false; }
+  };
+
+  const wake = () => { if (document.visibilityState === "visible") refresh(); };
+  document.addEventListener("visibilitychange", wake);
+  globalThis.addEventListener?.("online", refresh);
+  globalThis.addEventListener?.("focus", wake);
+  setInterval(wake, 15_000);
+
+  ui.showWaiting("Waiting for the game to start…");
+  await watchRoom(session.roomId, (what, row) => { if (what === "room") apply(row); });
+  await refresh();
+}
+
+/* ---------------- go ---------------- */
+
+(async () => {
+  try {
+    if (session.mode === "solo") await runSolo();
+    else if (session.isHost) await runHost();
+    else await runGuest();
+  } catch (e) {
+    console.error(e);
+    ui.showWaiting(e.message ?? "Something went wrong. Go back and start again.");
+  }
+})();

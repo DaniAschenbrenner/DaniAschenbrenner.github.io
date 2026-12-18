@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1a19">
+<title>Dani's Game</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="page-lobby">
+<main class="sheet">
+  <!-- The music and the noises, each on or off. Struck through when off, as
+       at the table. -->
+  <div class="corner corner-right">
+    <button class="tab tab-icon" id="btn-music" type="button" aria-label="Music">
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <ellipse cx="9" cy="17.6" rx="3.7" ry="2.7" transform="rotate(-22 9 17.6)" class="fill"/>
+        <path d="M12.2 17V3.8c0 2.6 4.6 3.6 4.6 7.6"/>
+      </svg>
+    </button>
+    <button class="tab tab-icon" id="btn-sound" type="button" aria-label="Sound effects">
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3.5 9.3h3.6L12 5.2v13.6l-4.9-4.1H3.5z" class="fill"/>
+        <path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- The leaderboards, a tap away rather than down the bottom of the page. -->
+  <div class="corner corner-left">
+    <button class="tab tab-icon" id="btn-boards" type="button" aria-label="Leaderboard">
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z" class="fill"/>
+        <path d="M7.5 6H4.8v1.2a3.3 3.3 0 0 0 3.2 3.3M16.5 6h2.7v1.2a3.3 3.3 0 0 1-3.2 3.3M12 14v4M8.5 20h7"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- The game's own mark, the sword behind the name. -->
+  <header class="brand">
+    <h1 class="sr-only">Napoleon&rsquo;s Game</h1>
+    <img class="brand-logo" src="assets/brand/logo.png" alt="Napoleon's Game" width="704" height="321">
+  </header>
+
+  <!-- The pieces up for auction, fanned out: flick through them. Tap the one
+       in the middle to turn it over to its story. Filled in by lobby.js from
+       the deck itself. -->
+  <section class="carousel" aria-label="The pieces up for auction">
+    <div class="car-track" id="car-track"></div>
+    <p class="car-name" id="car-name" aria-live="polite">&nbsp;</p>
+    <div class="car-dots" id="car-dots" aria-hidden="true"></div>
+  </section>
+
+  <!-- start: two ways in, and nothing else -->
+  <section id="view-start">
+    <div class="ways">
+      <button class="btn btn-ghost btn-way" id="btn-friends" type="button">Play with friends</button>
+      <button class="btn btn-ghost btn-way" id="btn-single" type="button">Single player</button>
+    </div>
+  </section>
+
+  <!-- with friends: a new room, or the code of one -->
+  <section id="view-friends" class="hidden">
+    <div class="panel">
+      <h2>Play with friends</h2>
+      <div class="stack narrow">
+        <button class="btn btn-icon" id="btn-create">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New room</span>
+        </button>
+        <div class="join-row">
+          <input class="field" id="join-code" placeholder="CODE" maxlength="4"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
+          <button class="btn btn-ghost btn-square" id="btn-join" aria-label="Join that room">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <p class="msg" id="start-msg"></p>
+    <div class="btn-row"><button class="btn btn-ghost btn-back" type="button" data-back>Back</button></div>
+  </section>
+
+  <!-- single player: how many computer players, and play -->
+  <section id="view-solo" class="hidden">
+    <div class="panel">
+      <h2>Single player</h2>
+      <div class="solo-row narrow">
+        <!-- How many computer players: the game is for three to five. -->
+        <svg class="ico ico-bot" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 8V4.5"/><circle cx="12" cy="3.5" r="1"/>
+          <circle cx="9.3" cy="13" r="1.2"/><circle cx="14.7" cy="13" r="1.2"/><path d="M3 12.5v3M21 12.5v3"/>
+        </svg>
+        <div class="pace-pick bots-pick" id="bots-pick" role="group" aria-label="How many computer players">
+          <button class="pace-btn" type="button" data-bots="2" aria-label="2 computer players">2</button>
+          <button class="pace-btn" type="button" data-bots="3" aria-label="3 computer players">3</button>
+          <button class="pace-btn" type="button" data-bots="4" aria-label="4 computer players">4</button>
+        </div>
+        <button class="btn btn-square" id="btn-solo" aria-label="Play against 3 computer players">
+          <svg class="ico ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="btn-row"><button class="btn btn-ghost btn-back" type="button" data-back>Back</button></div>
+  </section>
+
+  <!-- name -->
+  <section id="view-name" class="hidden">
+    <div class="panel">
+      <h2 id="name-heading">Your name</h2>
+      <div class="stack">
+        <input class="field" id="player-name" placeholder="NAME" maxlength="14"
+               autocomplete="off" spellcheck="false">
+        <button class="btn" id="btn-name-go">Take a seat</button>
+        <button class="btn btn-ghost" id="btn-name-back">Back</button>
+      </div>
+    </div>
+    <p class="msg" id="name-msg"></p>
+  </section>
+
+  <!-- lobby -->
+  <section id="view-lobby" class="hidden">
+    <div class="panel">
+      <h2>Room code</h2>
+      <p class="code-display" id="lobby-code">&mdash;</p>
+    </div>
+
+    <div class="panel">
+      <h2>At the table</h2>
+      <ul class="seat-list" id="lobby-seats"></ul>
+      <hr class="rule">
+      <p class="subtitle" style="margin:0 0 14px" id="lobby-status"></p>
+      <div class="btn-row">
+        <button class="btn" id="btn-ready">I&rsquo;m ready</button>
+        <button class="btn btn-ghost" id="btn-leave">Leave</button>
+      </div>
+    </div>
+    <p class="msg" id="lobby-msg"></p>
+    <div class="board" id="lobby-board"></div>
+  </section>
+</main>
+
+<!-- The leaderboards, opened from the corner: against the computer, by how
+     many, and with friends, for the room code typed in (if there is one). -->
+<div class="overlay hidden" id="boards-overlay" role="dialog" aria-modal="true" aria-labelledby="boards-title">
+  <div class="overlay-body boards-body">
+    <h2 class="boards-title" id="boards-title">Leaderboard</h2>
+    <div class="pace-pick board-pick" id="board-pick" role="group" aria-label="Against how many computer players">
+      <button class="pace-btn" type="button" data-board-bots="2">2 bots</button>
+      <button class="pace-btn" type="button" data-board-bots="3">3 bots</button>
+      <button class="pace-btn" type="button" data-board-bots="4">4 bots</button>
+    </div>
+    <div class="board" id="board-bots"></div>
+    <div class="board" id="board-room"></div>
+  </div>
+  <div class="overlay-foot btn-row">
+    <button class="btn btn-ghost" id="btn-close-boards" type="button">Back</button>
+  </div>
+</div>
+
+<script type="module" src="js/lobby.js"></script>
+</body>
+</html>

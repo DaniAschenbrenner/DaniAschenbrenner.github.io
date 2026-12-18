@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 714 998" width="714" height="998">
+  <!-- The back of an action card: the printed back's frame, with its corner
+       play mark moved to the middle and drawn large. -->
+  <rect width="714" height="998" fill="#303030"/>
+  <rect x="38.5" y="36.5" width="637" height="925" rx="5" fill="none" stroke="#fff" stroke-width="7"/>
+  <circle cx="357" cy="499" r="132" fill="#fff"/>
+  <!-- The triangle as printed: a third of the circle across, a little over a
+       third of it high, set right of centre so it looks centred. -->
+  <path d="M325 459 Q325 448 335 454 L403 492 Q412 499 403 506 L335 544 Q325 550 325 539 Z" fill="#303030"/>
+</svg>

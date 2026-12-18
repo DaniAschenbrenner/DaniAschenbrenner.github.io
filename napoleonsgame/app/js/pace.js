@@ -1,0 +1,100 @@
+/**
+ * How fast the table goes: four sliders, each a time in seconds. Inside, each
+ * is a factor on the game's own timings, where 1 is the game as it always was,
+ * so anybody who never opens the settings plays exactly the table they had.
+ * The factor scales the same numbers rather than replacing them, so every
+ * timing keeps its proportion to the rest -- a slow hammer is still a hammer,
+ * only easier to follow.
+ *
+ * Read live every time, never cached: a change in the middle of a game applies
+ * to the next thing that happens, which is what somebody dragging the slider
+ * is trying to see.
+ */
+
+const KEY = "dani_pace";
+
+/**
+ * What each slider is, in the words the settings panel uses. `base` is the
+ * time at a factor of 1, in seconds, and the slider runs from `min` to `max`
+ * seconds in steps of `step`; the panel shows the time, because a factor
+ * means nothing until you have sat through it. The computer players' times
+ * are averages -- every bot has its own tempo and never takes the same time
+ * twice -- so they carry a "~".
+ */
+export const DIALS = {
+  auction: {
+    label: "Time to bid",
+    hint: "How long you have before your go passes. Playing on your own there is no clock",
+    base: 15, min: 8, max: 30, step: 1,
+  },
+  cards: {
+    label: "Computer players",
+    hint: "How long they take over a bid or a card",
+    base: 3, min: 1, max: 6, step: 0.5, about: true,
+  },
+  showing: {
+    label: "Cards on show",
+    hint: "How long a card stays up in the middle to be read",
+    base: 2, min: 1, max: 4, step: 0.5,
+  },
+  motion: {
+    label: "Animations",
+    hint: "Dealing, turning cards over, the hammer",
+    // A shade slower than the game's own timings until somebody moves it:
+    // the factor is still measured from `base`.
+    base: 0.5, start: 0.65, min: 0.2, max: 1, step: 0.05,
+  },
+};
+
+// What the old three-way buttons were saved as, so a setting made before the
+// sliders carries over rather than jumping back to the middle.
+const OLD = {
+  fast: { auction: 10, cards: 1.8, showing: 1.2, motion: 0.3 },
+  slow: { auction: 25, cards: 4.5, showing: 3.2, motion: 0.75 },
+};
+
+function load() {
+  try {
+    const got = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? "{}");
+    return got && typeof got === "object" ? got : {};
+  } catch {
+    return {};                                 // private window, or junk
+  }
+}
+
+const clamp = (d, s) => Math.min(d.max, Math.max(d.min, s));
+
+/** What a slider is set to, in seconds. */
+export function seconds(dial) {
+  const d = DIALS[dial];
+  if (!d) return 0;
+  const v = load()[dial];
+  if (typeof v === "number" && Number.isFinite(v)) return clamp(d, v);
+  return OLD[v]?.[dial] ?? d.start ?? d.base;
+}
+
+export function setSeconds(dial, s) {
+  const d = DIALS[dial];
+  if (!d || !Number.isFinite(s)) return;
+  const all = load();
+  all[dial] = clamp(d, s);
+  try { globalThis.localStorage?.setItem(KEY, JSON.stringify(all)); } catch { /* private window */ }
+}
+
+/** A time the way the panel says it: 15 sec, ~3 sec, 0.45 sec. */
+export function shown(dial, s = seconds(dial)) {
+  const d = DIALS[dial];
+  const n = Number(s.toFixed(2));
+  return `${d?.about ? "~" : ""}${n} sec`;
+}
+
+/** How much longer (or shorter) than the game's own timing a slider makes things. */
+export function factor(dial) {
+  const d = DIALS[dial];
+  return d ? seconds(dial) / d.base : 1;
+}
+
+/** The bid countdown, in whole seconds, as this phone has it set. */
+export function bidSeconds() {
+  return Math.round(seconds("auction"));
+}

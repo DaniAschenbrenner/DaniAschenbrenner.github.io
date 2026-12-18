@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 714 998" width="714" height="998">
+  <!-- The back of a value card: the printed back's frame, with its corner
+       price tag moved to the middle and drawn large. -->
+  <rect width="714" height="998" fill="#303030"/>
+  <rect x="38.5" y="36.5" width="637" height="925" rx="5" fill="none" stroke="#fff" stroke-width="7"/>
+  <g transform="translate(357 499) rotate(-38)">
+    <!-- the tag: a card with a pointed end, a hole, and a loop of string -->
+    <path d="M-150 -62 Q-150 -76 -136 -76 L58 -76 L138 -8 Q146 0 138 8 L58 76 L-136 76 Q-150 76 -150 62 Z" fill="#fff"/>
+    <circle cx="86" cy="0" r="17" fill="#303030"/>
+    <path d="M86 0 C 120 -6, 170 -40, 150 -78 C 132 -110, 92 -92, 100 -60" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+  </g>
+</svg>

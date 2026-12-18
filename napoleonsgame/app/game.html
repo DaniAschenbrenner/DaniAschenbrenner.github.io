@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1a19">
+<title>Dani's Game</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="page-table">
+<div class="table" id="table">
+
+  <!-- The way out, and the settings, the music and the noises, in the two dark corners above the curve of
+       the table. Whose go it is is a dot beside the player it is about, and
+       said in words here for anything that cannot see a dot. -->
+  <header class="topbar">
+    <button class="tab" id="btn-leave" type="button">Leave</button>
+    <p class="whose-said" id="whose-text" aria-live="polite" role="status"></p>
+    <div class="tab-pair">
+      <button class="tab tab-icon" id="btn-settings" type="button" aria-label="Settings">
+        <span class="dial-mark" aria-hidden="true"></span>
+      </button>
+      <button class="tab tab-icon" id="btn-music" type="button" aria-label="Music">
+        <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="9" cy="17.6" rx="3.7" ry="2.7" transform="rotate(-22 9 17.6)" class="fill"/>
+          <path d="M12.2 17V3.8c0 2.6 4.6 3.6 4.6 7.6"/>
+        </svg>
+      </button>
+      <button class="tab tab-icon" id="btn-mute" type="button" aria-label="Sound effects">
+        <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3.5 9.3h3.6L12 5.2v13.6l-4.9-4.1H3.5z" class="fill"/>
+          <path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- The table: a black rim round light grey felt, the shape of a casino table,
+       sized to the screen. Every card in the game is somewhere on the felt. -->
+  <div class="felt" id="felt">
+    <div class="felt-line" aria-hidden="true"></div>
+
+    <!-- The sword and its scabbard, from the box, printed faintly in the middle
+         of the felt: whose table this is. -->
+    <div class="felt-mark" aria-hidden="true"></div>
+
+    <!-- Everybody else, round the curve of the table. Placed by table.js. -->
+    <div class="seats" id="seats"></div>
+
+    <!-- The middle of the table: the banker's three decks, whatever is under
+         the hammer, and whatever you are being asked. -->
+    <div class="centre" id="centre">
+      <!-- The banker is his three decks. Tapping them is how you ask what has
+           happened. The piece up for auction sits on top of its own deck. -->
+      <button class="banker" id="banker" type="button" title="What has happened">
+        <div class="bank-slot">
+          <div class="deck-stack" id="bank-deck"></div>
+          <span class="stack-n" id="bank-deck-n">24</span>
+        </div>
+        <div class="bank-slot">
+          <div class="deck-stack" id="bank-pieces"></div>
+          <div class="deck-top" id="deck-top"></div>
+          <span class="stack-n" id="bank-pieces-n">8</span>
+        </div>
+        <div class="bank-slot">
+          <div class="deck-stack" id="bank-pool"></div>
+          <span class="stack-n">&nbsp;</span>
+        </div>
+      </button>
+
+      <!-- Whatever is under the hammer, or the card somebody is playing. -->
+      <div class="stage" id="stage"></div>
+
+      <!-- Whatever you are being asked. -->
+      <section class="controls" id="controls"></section>
+    </div>
+
+    <!-- The bid standing on the lot, at the foot of the straight part of the
+         line, just above the bowl where the bidding is done. -->
+    <div class="standing" id="standing"></div>
+
+    <!-- Your place, round the near curve: your name and money, and your
+         pieces fanned along the edge of the table. -->
+    <section class="you" id="you">
+      <!-- The lamp over your place, on the wood round the near curve. -->
+      <div class="lamp you-lamp" aria-hidden="true"></div>
+      <div class="you-head" id="you-head">
+        <span class="turn-dot"></span>
+        <span class="seat-name" id="you-name">You</span>
+        <span id="you-marks"></span>
+      </div>
+      <div class="you-cash" id="you-cash"></div>
+      <div class="pieces" id="pouches"></div>
+    </section>
+  </div>
+</div>
+
+<!-- The end of the evening, on the table once everybody's pieces have been
+     turned over: who won, and what next. -->
+<div class="end-banner hidden" id="overlay" role="status" aria-live="polite">
+  <div id="scoreboard"></div>
+  <div class="board hidden" id="leaderboard"></div>
+  <div class="btn-row">
+    <button class="btn" id="btn-again">Play again</button>
+    <button class="btn btn-ghost hidden" id="btn-board" type="button">Room board</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="log-overlay">
+  <h2 class="smallcaps" style="text-align:center;margin:0 0 10px">What has happened</h2>
+  <div class="overlay-body full-log" id="log"></div>
+  <div class="overlay-foot btn-row">
+    <button class="btn btn-ghost" id="btn-close-log">Back to the table</button>
+  </div>
+</div>
+
+<!-- Any action card, close up, with what it does. Tap a card to see it. -->
+<div class="overlay hidden" id="help-overlay">
+  <div class="overlay-body help-body">
+    <div id="help-card"></div>
+    <h2 class="smallcaps" id="help-title" style="margin:0">&nbsp;</h2>
+    <!-- One of your own pieces: what is in its pouch, large. -->
+    <p class="help-worth" id="help-worth" hidden></p>
+    <p class="help-text" id="help-text"></p>
+    <!-- Somebody else's piece: your own note on it, for you alone. -->
+    <div class="mark-pick" id="help-marks" role="group" aria-label="Your mark on this piece" hidden></div>
+  </div>
+  <div class="overlay-foot btn-row">
+    <button class="btn btn-ghost" id="btn-close-help" type="button">Back to the table</button>
+  </div>
+</div>
+
+<!-- How fast the table goes (medium is the game as it always was), and the music. -->
+<div class="overlay hidden" id="settings-overlay">
+  <h2 class="smallcaps" style="text-align:center;margin:0 0 10px">Settings</h2>
+  <div class="overlay-body pace-list" id="settings-list"></div>
+  <div class="overlay-foot btn-row">
+    <button class="btn btn-ghost" id="btn-close-settings" type="button">Back to the table</button>
+  </div>
+</div>
+
+<!-- Leaving is the one thing on this screen that cannot be undone, and for a
+     host it ends everybody's evening, so it is asked rather than done. -->
+<div class="overlay hidden" id="leave-overlay">
+  <div class="overlay-body ask">
+    <h2 class="smallcaps">Leave the table?</h2>
+    <p class="stage-note" id="leave-note">&nbsp;</p>
+  </div>
+  <div class="overlay-foot btn-row">
+    <button class="btn" id="btn-stay">Stay</button>
+    <button class="btn btn-ghost" id="btn-go">Leave</button>
+  </div>
+</div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

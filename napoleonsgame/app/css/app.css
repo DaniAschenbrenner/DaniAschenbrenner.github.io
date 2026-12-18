@@ -1,0 +1,2360 @@
+/* Dani's Game -- a wooden casino table with the printed cards on it.
+
+   Around the table everything is the game's own black and white: the dark of
+   its website, its off-white, and the deck's own hand, Mila Script Sans. The
+   table itself is light wood in a black rim, the shape of a casino table,
+   fitted to the screen. Every card in the game lies on it: light enough for
+   the dark card backs to stand out, dark enough to leave the off-white
+   lettering on it legible.
+
+   The rule everywhere: if a card can say it, don't write it out as well. */
+
+:root {
+  /* Black and white, as the game's own site has it. */
+  --bg: #1d1a19;
+  --white: #f5f2ef;
+  --soft: #aaa4a0;
+  --grey: #514b48;
+  --line: rgba(245, 242, 239, 0.16);
+
+  /* The table */
+  --felt-lit: #c9a274;
+  --felt: #b48a5d;
+  --felt-dark: #8d6844;
+  --felt-line: rgba(245, 242, 239, 0.3);
+  --rim: 10px;
+  --rim-colour: #0c0b0b;
+
+  /* The one accent: white. A seat whose go it is, a piece you can tap. */
+  --accent: var(--white);
+
+  --ink: #16140f;
+  --red: #e3948a;
+
+  /* Every word in the game is in the deck's own hand: Mila Script Sans, the
+     face Dani lettered the cards in (Itim, the closest free face, behind it). */
+  --ui: var(--hand);
+
+  /* Every card is the printed card's shape: 1 : 1.397, the PNGs' own. Only a
+     width is ever set; the height comes off it, so nothing is stretched. */
+  --card-ratio: 1.397;
+
+  /* Sizes. On the table these are worked out from the size of the felt by
+     table.js, which sets them on .table; these are for everywhere else. */
+  --w-card:  72px;
+  --w-act:   124px;
+  --w-mini:  40px;
+  --w-lot:   var(--w-card);
+  --w-piece: var(--w-card);
+  --w-value: var(--w-card);
+
+  /* Cash is one landscape card per player: 998 x 714, like the printed one. */
+  --cash-ratio: 0.7154;
+  --cash-w:  132px;
+  --cash-mini-w: 54px;
+
+  /* Every card lifts off the felt. The small ones round the rim get less, so
+     a fan of them doesn't smudge into one shadow. */
+  --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 8px 18px rgba(0, 0, 0, 0.3);
+  --card-shadow-small: 0 1px 3px rgba(0, 0, 0, 0.42), 0 4px 10px rgba(0, 0, 0, 0.26);
+
+  /* The lettering on the printed cards. */
+  --hand: "Mila Script Sans", "Itim", "Trebuchet MS", system-ui, sans-serif;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Tap targets never go below this. */
+  --tap: 44px;
+}
+
+/* The face Dani lettered the deck in. One weight, a bold. */
+@font-face {
+  font-family: "Mila Script Sans";
+  src: url("../assets/fonts/mila-script-sans-bold.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Itim";
+  src: url("../assets/fonts/itim.woff2") format("woff2");
+  font-display: swap;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: var(--ui);
+  color: var(--white);
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* The deck's face comes in one weight, all capitals, with its own wide
+   spacing built in: so nothing here asks for bold or adds letter-spacing. */
+body { overscroll-behavior: none; font-synthesis: none; }
+
+button, input { font: inherit; color: inherit; }
+
+/* ---------- shared ---------- */
+
+.smallcaps {
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.rule { height: 1px; background: var(--line); border: 0; margin: 14px 0; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 18px;
+  background: var(--white);
+  color: var(--bg);
+  border: 1px solid var(--white);
+  border-radius: 3px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: 0.35; cursor: default; }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--white);
+  border-color: rgba(245, 242, 239, 0.45);
+}
+
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+.field {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-bottom: 1px solid rgba(245, 242, 239, 0.6);
+  border-radius: 3px;
+  color: var(--white);
+  font-size: 1rem;                 /* 16px, or iOS zooms the page */
+  text-align: center;
+}
+
+.field:focus { outline: none; border-color: var(--white); }
+.field::placeholder { color: rgba(245, 242, 239, 0.38); }
+.hidden { display: none !important; }
+.msg { color: var(--red); min-height: 1.2em; font-size: 0.88rem; text-align: center; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- every card in the game ---------- */
+
+/* A card is the printed picture, at its own shape, with square corners. It has
+   two sides on a turning inner, so any card can be flipped over: `.down` shows
+   its back. */
+.card {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--cw);
+  aspect-ratio: 1 / var(--card-ratio);
+  perspective: calc(var(--cw) * 7);
+}
+
+.card-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform calc(0.55s * var(--motion, 1)) cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.card.down .card-inner { transform: rotateY(180deg); }
+
+.side {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: #fff;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.side-back { transform: rotateY(180deg); background: #303030; }
+
+.side img,
+.stack-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+/* A piece's name is printed small under its drawing, too small to read at
+   any size a card is on the table; it is said in words when you tap the
+   card instead. So the name is cut off the picture and the drawing brought
+   down to the middle of the card. (The names sit between 80% and 89% of the
+   way down every piece; the drawings all end above 72%.) */
+.card-item .side-face img {
+  clip-path: inset(0 0 22% 0);
+  transform: translateY(7%);
+}
+
+/* Turning over: the card lifts off the felt as it turns, and settles. */
+.card.flip { animation: flip-lift calc(0.55s * var(--motion, 1)) cubic-bezier(0.3, 0.7, 0.3, 1); }
+
+@keyframes flip-lift {
+  45% { transform: translateY(-6px) scale(1.08); }
+}
+
+.card-lot   { --cw: var(--w-lot); }
+.card-piece { --cw: var(--w-piece); }
+.card-mini  { --cw: var(--w-mini); }
+.card-mini .side { box-shadow: var(--card-shadow-small); }
+.card-value { --cw: var(--w-value); }
+.card-action { --cw: var(--w-act); }
+
+/* An action card can be tapped to read what it does. */
+.card-act { cursor: help; }
+
+.card-dead .side { filter: grayscale(1) brightness(0.72); }
+
+/* ---------- a value card's face ---------- */
+
+/* The printed value card is a white card with the amount in small lettering in
+   the middle, which at the size a card is on a phone is fine print. So the
+   face is lettered here instead, in the printed card's hand and as large as
+   the card allows, the short way: £600k, £1m, FAKE. */
+.value-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+  container-type: inline-size;
+  font-family: var(--hand);
+  color: #1c1c1c;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.vf-amount,
+.vf-fake   { font-size: 18.4cqw; }
+
+/* FAKE is a word, not a number, but the deck's wide spacing still pulls it
+   apart into five letters: drawn as close as an action card's lines. */
+.vf-fake { letter-spacing: -0.2em; padding-right: 0.2em; }
+
+/* Amounts are read as one number, not spelled out. The deck's face spaces
+   its letters wide, which on a £850K pulls the figures apart until the eye
+   has to gather them back up; drawn closer, the number reads at a glance. */
+.vf-amount,
+.cash-amount,
+.pouch-strip,
+.bid-amount,
+.bid-bubble { letter-spacing: var(--num-track, -0.3em); }
+
+/* The last letter's spacing hangs off its right-hand side, which would push
+   a centred number off centre by half of it: given back as padding. */
+.vf-amount,
+.cash-amount,
+.bid-amount { padding-right: calc(-1 * var(--num-track, -0.3em)); }
+
+/* But the £ and the k or m are not figures: drawn as close as the figures,
+   £850K reads as one clump. A little air either side of the number. */
+.m-cur  { margin-right: 0.16em; }
+.m-unit { margin-left: 0.16em; }
+
+/* An action card that names an amount: three lines of lettering on white, as
+   printed, with the amount said short. */
+.action-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  container-type: inline-size;
+  font-family: var(--hand);
+  color: #1c1c1c;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+/* One size on every action card: the size a line of ten letters fills,
+   drawn a little closer than the face's own wide spacing so it can be
+   lettered larger in the same width. */
+.action-face > span {
+  font-size: 10.4cqw;
+  letter-spacing: -0.12em;
+  padding-right: 0.12em;              /* the last letter's spacing, given back */
+}
+
+.action-zoom .side-face img { transform: scale(1.45); }
+
+/* ---------- the marks a piece can carry ---------- */
+
+.mark-lock,
+.mark-eye { display: inline-block; flex: 0 0 auto; }
+
+.mark-lock {
+  position: relative;
+  width: 9px; height: 7px;
+  border: 1px solid var(--accent);
+  border-radius: 1px;
+  background: rgba(245, 242, 239, 0.18);
+}
+
+.mark-lock::before {
+  content: "";
+  position: absolute;
+  left: 1px; top: -4px;
+  width: 5px; height: 4px;
+  border: 1px solid var(--accent);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+
+.mark-eye {
+  position: relative;
+  width: 12px; height: 7px;
+  border: 1px solid var(--accent);
+  border-radius: 50% / 55%;
+}
+
+.mark-eye::before {
+  content: "";
+  position: absolute;
+  left: 4px; top: 1.5px;
+  width: 3px; height: 3px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+/* On a card the lock sits in the corner, white on a dark tab. */
+.card > .mark-lock {
+  position: absolute;
+  z-index: 2;
+  top: 4px; right: 4px;
+  background: #303030;
+  box-shadow: 0 0 0 2px #303030;
+}
+
+/* The Lock and the Eye are objects in the box, so when one is the thing you
+   are choosing it gets drawn at a size you can actually tap. */
+.mark-big { transform: scale(2.6); margin: 14px 0; }
+
+.token-card {
+  width: var(--w-card);
+  aspect-ratio: 1 / var(--card-ratio);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #303030;
+  box-shadow: var(--card-shadow);
+}
+
+/* ---------- money: one plain landscape card, the total on it ---------- */
+
+/* A plain card with the player's total lettered large in the middle, the
+   short way: £850k, £1.35m. Sizes are fractions of the card, so it reads the
+   same at any width; cardviews.js brings a long total down to fit. */
+.cash {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cash-w);
+  aspect-ratio: 998 / 714;
+  container-type: inline-size;
+  font-family: var(--hand);
+  color: #1c1c1c;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: var(--card-shadow);
+  background: #fff;
+}
+
+.cash-minus { color: #f2f2f2; background: #2e2e2e; }
+
+.cash-amount { font-size: 30cqw; }
+
+.cash-mini { --cash-w: var(--cash-mini-w); box-shadow: var(--card-shadow-small); }
+
+/* ================= the table ================= */
+
+.page-table { overflow: hidden; }
+
+.table {
+  /* table.js sets --w-card and the rest on this element, so the sizes made
+     from them have to be worked out again here rather than inherited ready
+     made from :root. */
+  --w-lot:   var(--w-card);
+  --w-piece: var(--w-card);
+  --w-value: var(--w-card);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;              /* the page itself never scrolls */
+  background:
+    radial-gradient(120% 80% at 50% 45%, #262221 0%, var(--bg) 60%, #141211 100%);
+}
+
+/* --- the two corners above the curve --- */
+
+/* The way out and the sound. They sit in the dark corners the curve of the
+   table leaves at the top of the screen, off the felt, because neither is a
+   card and neither should look like one. */
+.topbar {
+  position: absolute;
+  z-index: 4;
+  top: var(--safe-top);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 4px 6px;
+  pointer-events: none;
+}
+
+.tab {
+  position: relative;
+  pointer-events: auto;
+  min-width: var(--tap);
+  min-height: 30px;
+  padding: 6px 8px;
+  background: none;
+  border: 0;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: rgba(245, 242, 239, 0.7);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab:active { color: var(--white); }
+.tab-icon { min-width: 36px; }
+
+/* The speed settings and the sound, side by side in the right-hand corner. */
+.tab-pair { display: flex; pointer-events: none; }
+
+/* The speed settings, drawn rather than written: three sliders, set at
+   different places. */
+.dial-mark {
+  position: relative;
+  display: block;
+  width: 13px;
+  height: 11px;
+  background:
+    linear-gradient(var(--white), var(--white)) 0 1px / 100% 1.5px no-repeat,
+    linear-gradient(var(--white), var(--white)) 0 5px / 100% 1.5px no-repeat,
+    linear-gradient(var(--white), var(--white)) 0 9px / 100% 1.5px no-repeat;
+  opacity: 0.85;
+}
+
+.dial-mark::before,
+.dial-mark::after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.dial-mark::before { left: 2px; top: 0; box-shadow: 6px 8px 0 var(--white); }
+.dial-mark::after { left: 7px; top: 4px; }
+
+/* The music and the noises, drawn rather than written: a note, and a
+   speaker. Line drawings in the white of the deck's backs, with the head of
+   the note and the cone of the speaker filled. */
+.tab-svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+.tab-svg .fill { fill: var(--white); stroke: none; }
+
+.tab-icon.off .tab-svg { opacity: 0.32; }
+
+.tab-icon.off::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 19px; height: 1px;
+  background: rgba(245, 242, 239, 0.55);
+  transform: translate(-50%, -50%) rotate(-32deg);
+}
+
+/* Whose go it is, for anything that cannot see the dot beside their name.
+   It is read out, never drawn. */
+.whose-said {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- the felt --- */
+
+/* A casino table: two half-circles joined by straight sides, a black rim, and
+   grey felt inside it. It is as wide as the screen allows and as tall as the
+   screen is, but never wider than 0.6 of its height, so on a laptop it stands
+   in the middle of the screen the same shape it is on a phone.
+
+   It clips what it holds to its own curve. Nothing should ever need clipping
+   -- table.js keeps every card inside -- but if anything ever did reach the
+   rim, it would be cut off at the felt rather than lie on the floor. */
+.felt {
+  --gap-x: 6px;
+  --gap-y: 6px;
+  --room-h: calc(100vh - var(--safe-top) - var(--safe-bottom) - 2 * var(--gap-y));
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-top) + var(--gap-y));
+  bottom: calc(var(--safe-bottom) + var(--gap-y));
+  width: min(calc(100vw - 2 * var(--gap-x)), calc(var(--room-h) * 0.6));
+  transform: translateX(-50%);
+  border: var(--rim) solid var(--rim-colour);
+  border-radius: 9999px;
+  overflow: hidden;
+  /* Light wood, plain, with a pool of light in the middle. */
+  background:
+    radial-gradient(90% 60% at 50% 45%, var(--felt-lit) 0%, var(--felt) 55%, var(--felt-dark) 100%);
+  /* The black rim catches the lamp over the table along its top edge, and
+     the room round the table takes a little of the light off it. */
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 -1px 0 1px rgba(255, 255, 255, 0.12),
+    0 18px 40px rgba(0, 0, 0, 0.55),
+    0 0 90px rgba(255, 255, 255, 0.05),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 28px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- the light ---------- */
+
+/* A lamp over each place at the table: a pool of white light on the wood under
+   their cards, faint at rest, brighter while the table waits on them -- so the
+   light follows the play round the table -- and out when they pass. */
+.lamp {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 190%;
+  height: 280%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.35) 50%, transparent);
+  opacity: 0.09;
+  transition: opacity calc(0.7s * var(--motion, 1)) ease;
+}
+
+.seat.turn > .lamp,
+.seat.bidding > .lamp,
+.you.turn > .lamp,
+.you.bidding > .lamp { opacity: 0.36; }
+
+.seat.passed > .lamp,
+.you.passed > .lamp { opacity: 0; }
+
+/* Yours lies along the near curve, over your money and your pieces. */
+.you > .you-lamp {
+  left: 50%;
+  top: auto;
+  bottom: -6%;
+  width: 92%;
+  height: 34%;
+  transform: translateX(-50%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* One lamp hung low over the middle of the table: a pool of white light on
+   the wood under it, falling away into shadow toward the ends, and caught
+   along the top of the rim. Over the wood and under everything on it. */
+.felt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 50% 46%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.09) 55%, transparent 78%),
+    radial-gradient(120% 75% at 50% 46%, transparent 50%, rgba(25, 14, 4, 0.42) 100%);
+}
+
+@supports (height: 100dvh) {
+  .felt { --room-h: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2 * var(--gap-y)); }
+}
+
+/* The faint line a casino table has printed round inside its rim. */
+.felt-line {
+  position: absolute;
+  inset: var(--line-inset, 22%);
+  border: 1px solid var(--felt-line);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+/* The sword and its scabbard, off the piece's own card, printed faintly in the
+   middle of the felt the way a casino prints its name on the cloth. The card
+   is black line art with the name lettered under it, and the drawing is not
+   in the middle of the card. So the box is cut to the drawing itself -- the
+   ink runs from x 80-569 and y 178-691 of the 714 x 998 card, and the box is
+   that with 10px round it -- which puts the middle of the drawing, not of the
+   card, in the middle of the table. Then it is turned white and laid on the
+   wood with the white of the card dropped out.
+
+   The arithmetic: the box is 509 x 533 of the card, so the card is drawn at
+   714/509 of the box's width, and shifted by 70 of the 205 spare across and
+   168 of the 465 spare down. */
+.felt-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 50%;
+  aspect-ratio: 509 / 533;
+  transform: translate(-50%, -50%);
+  background: url("../assets/cards/piece-sword.png") 34.15% 36.13% / 140.28% auto no-repeat;
+  filter: invert(1);
+  mix-blend-mode: screen;
+  opacity: 0.24;
+  pointer-events: none;
+}
+
+/* --- whose go it is: a dot beside the person --- */
+
+.turn-dot {
+  flex: 0 0 auto;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.seat.turn .turn-dot,
+.you.turn .turn-dot {
+  opacity: 1;
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+/* Who the table is waiting on, which during a round of bidding is very often
+   not the person whose go it is. Same dot, quicker. */
+.seat.bidding .turn-dot,
+.you.bidding .turn-dot {
+  opacity: 1;
+  animation: breathe 1.1s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+
+/* --- everybody else, round the rim --- */
+
+/* Each seat is placed and turned by table.js so that it lies along the edge
+   of the table where that player sits, the way their cards would at a real
+   one. Nothing here may set a transform on a seat. */
+.seats { position: absolute; inset: 0; pointer-events: none; }
+
+.seat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  display: flex;
+  /* The name after the cards: each seat is turned so its bottom is at the
+     rim, so this puts the name at the edge of the table, nearest its owner. */
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  transform-origin: 50% 50%;
+}
+
+.seat-head { display: flex; align-items: center; gap: 4px; max-width: 100%; }
+
+.seat-name {
+  max-width: 9em;
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: rgba(245, 242, 239, 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seat.turn .seat-name { color: var(--white); }
+
+/* The three things that can be true of a seat, drawn round the whole of it. */
+.seat.selling::before,
+.seat.turn::after,
+.seat.bidding::before {
+  content: "";
+  position: absolute;
+  inset: -3px -5px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+/* Whose piece is being sold out from under them. */
+.seat.selling::before { border: 1px dashed rgba(245, 242, 239, 0.6); }
+
+/* Whose go it is: the lamp over their place brightens (see "the light"). */
+
+/* Who the table is waiting on: a drawn line, breathing. */
+.seat.bidding::before {
+  border: 1px solid var(--white);
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+/* Passed, and not asked again yet: the seat greys out until the bidding comes
+   back round to it. Yours greys your name and money, not your pieces. */
+.seat.passed,
+.you.passed .you-head,
+.you.passed .you-cash {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.you .you-head,
+.you .you-cash { transition: opacity 0.25s ease, filter 0.25s ease; }
+
+/* Their money and the pieces they own, side by side in one row along the rim,
+   with air between the two so each place reads as money, then what it bought.
+
+   The row always runs the way the table does: money first, pieces clockwise of
+   it. Each seat faces the middle of the table, and laid out as written its
+   row would run anticlockwise round it, so it is laid out back to front. */
+.seat-cards {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+}
+
+.piece-fan { display: flex; flex-direction: row-reverse; align-items: center; }
+/* Side by side with a hair between them, unless table.js finds the seat has
+   no room for that and sets how far each one tucks under the next. */
+.piece-fan > .card + .card { margin-right: var(--fan-step, 3px); }
+
+/* --- the middle of the table --- */
+
+/* Three rows: the banker's decks along the top of the straight part of the
+   line inside the rim, the lot half way down the table, and whatever you are
+   being asked at the bottom of that line. table.js sizes this box to the room
+   the seats leave. */
+.centre {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+}
+
+/* --- the banker --- */
+
+.banker {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--deck-gap, 8px);
+  appearance: none;
+  padding: 6px 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.banker:active { transform: translateY(1px); }
+
+.bank-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+/* A deck is the same size as the cards dealt off it. */
+.deck-stack {
+  position: relative;
+  width: var(--w-card);
+  aspect-ratio: 1 / var(--card-ratio);
+}
+
+.deck-stack .stack-card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / var(--card-ratio);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* The whole pile casts the shadow a card does, from its bottom card. */
+.deck-stack .stack-card:first-child { box-shadow: var(--card-shadow); }
+
+.deck-stack.empty::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--felt-line);
+}
+
+/* The piece up for auction lies on top of its own deck, on the top card of
+   the stack, which sits a few pixels up and to the left of the bottom one. */
+.deck-top {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  width: var(--w-card);
+  transform: translate(-5px, -7px);
+  pointer-events: none;
+}
+
+.deck-top:empty { display: none; }
+
+/* The deck itself opens the history; the piece lying on it opens the piece. */
+.deck-top > .card { pointer-events: auto; cursor: pointer; }
+
+.stack-n {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: rgba(245, 242, 239, 0.66);
+  line-height: 1;
+}
+
+/* --- the lot --- */
+
+/* Out of the column: table.js puts it half way down the table, whatever the
+   decks above it and the questions below it measure. */
+.stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.lot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.value-row { display: flex; gap: var(--deck-gap, 8px); justify-content: center; }
+.value-slot { display: flex; flex-direction: column; align-items: center; }
+
+.value-eye .side-face { outline: 2px solid var(--white); outline-offset: -2px; }
+
+/* --- somebody's card, held up in the middle --- */
+
+.in-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.in-play-who {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: rgba(245, 242, 239, 0.82);
+}
+
+.in-play-who.mine { color: var(--white); }
+
+.in-play-spent { transform: rotate(-3deg); }
+.in-play-spent .side { filter: grayscale(1) brightness(0.8); }
+
+/* --- the bid standing on the lot, as something said --- */
+
+/* Not money on the table any more: a speech bubble, white outline, with the
+   bid in it, and who said it underneath where the tail points. */
+.bid-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: 14px;                /* clear table between it and the cards */
+}
+
+.bid-bubble {
+  position: relative;
+  padding: 2px 8px 3px;
+  border: 1.5px solid var(--white);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.14);
+  font-size: 0.66rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tail: a small square turned on its corner, outlined on its two lower
+   sides, sitting over the bubble's bottom edge. */
+.bid-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: var(--felt);
+  border-right: 1.5px solid var(--white);
+  border-bottom: 1.5px solid var(--white);
+  transform: rotate(45deg);
+}
+
+.bid-who {
+  text-transform: uppercase;
+  font-size: 0.5rem;
+  font-weight: 600;
+  color: var(--white);
+}
+
+/* Where the bid standing goes: a third row under the decks and the values,
+   as far below the values as they are below the decks, and a card high --
+   the bubble and who said it together in the middle of the row, the name
+   just under the tail. table.js works out the row (--standing-top,
+   --standing-h). */
+.standing {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--standing-top, 60%);
+  height: var(--standing-h, 80px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.standing:empty { display: none; }
+.standing .bid-pile { margin-top: 0; height: 100%; justify-content: center; gap: 7px; }
+.standing .bid-bubble { font-size: 0.75rem; padding: 3px 10px 4px; }
+.standing .bid-who { font-size: 0.55rem; }
+
+/* --- the controls: whatever you are being asked --- */
+
+.controls {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-top: auto;                /* at the foot of the middle */
+  align-self: flex-start;          /* table.js sets the side and width: inside the line */
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0 4px;
+  text-align: center;
+}
+
+.controls::-webkit-scrollbar { display: none; }
+.controls:empty { display: none; }
+
+/* While a lot is up: down in the bowl at the near end of the line round the
+   felt, out of the middle's column. table.js measures the bowl; the inline
+   width and margin it gives the controls the rest of the time are not wanted
+   here, hence the importance. */
+.controls.bowl {
+  position: absolute;
+  top: var(--bowl-ctl-top);
+  left: var(--bowl-ctl-left);
+  width: var(--bowl-ctl-w) !important;
+  margin: 0 !important;
+  overflow: visible;
+  gap: 6px;
+}
+
+/* The bowl narrows as it goes down: table.js keeps the widest row, Bid and
+   Pass, inside the line, and the clock under it is narrower again. */
+.controls.bowl .clock { max-width: 60%; }
+
+/* Buttons on the table are well down from the menu's: whatever you are
+   asked stays about a card high, so the card in play keeps the middle of
+   the table. */
+.controls .btn {
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 0.62rem;
+}
+
+.stage-note {
+  margin: 0;
+  color: rgba(245, 242, 239, 0.62);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  max-width: 28ch;
+}
+
+/* --- the countdown --- */
+
+.clock {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 150px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.clock-fill {
+  height: 100%;
+  background: var(--white);
+  transform-origin: left center;
+}
+
+.clock-fill.running { animation-name: drain; animation-timing-function: linear; animation-fill-mode: forwards; }
+
+@keyframes drain {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* --- bidding: a slider in steps of £50,000 --- */
+
+/* As wide as the row of cards above it: the slider on top, the amount under
+   it, and Bid and Pass at the bottom, well clear of the slider. */
+.bid-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+/* The band round the slider that answers to a thumb: taller than the track,
+   and the page never scrolls or zooms under it. */
+.bid-track {
+  width: 100%;
+  padding: 6px 0;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.bid-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.controls .bid-row .btn { min-height: 26px; padding: 0 6px; font-size: 0.62rem; }
+
+/* What to do with the card you drew: two to a row, as flat as the bid. */
+.card-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  width: 100%;
+}
+
+.card-row .wide { grid-column: 1 / -1; }
+.controls .card-row .btn { min-height: 26px; padding: 0 4px; font-size: 0.58rem; }
+
+/* What the slider is set to: the number you are about to commit to, at
+   about the size the money cards letter theirs. */
+.bid-amount {
+  font-size: 0.95rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The slider: from the left edge of Bid to the right edge of Pass. */
+.bid-range {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  touch-action: none;
+  margin: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.bid-range:focus { outline: none; }
+
+.bid-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--white) var(--fill, 0%), rgba(245, 242, 239, 0.25) var(--fill, 0%));
+}
+
+.bid-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9.5px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.bid-range::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(245, 242, 239, 0.25); }
+.bid-range::-moz-range-progress { height: 3px; border-radius: 2px; background: var(--white); }
+.bid-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+
+.choice-stack { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+
+/* Choices you tap as cards rather than read as a list. */
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.choice {
+  background: none;
+  border: 0;
+  padding: 2px;
+  margin: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border-radius: 3px;
+}
+
+.choice:active { transform: translateY(1px); }
+
+/* On the table they are a size down, to fit inside the line round the felt;
+   past a handful, another. */
+.controls .choice-row { --w-piece: calc(var(--w-card) * 0.6); }
+.choice-row.many { --w-piece: calc(var(--w-card) * 0.65); }
+.controls .choice-row.many { --w-piece: calc(var(--w-card) * 0.5); }
+
+.choice-who {
+  text-transform: uppercase;
+  font-size: 0.52rem;
+  font-weight: 600;
+  color: rgba(245, 242, 239, 0.65);
+  max-width: calc(var(--w-piece) * 2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- your place, round the near curve --- */
+
+/* Every part of it is placed by table.js, along the curve of the table nearest
+   you: your pieces fanned round the rim, your money above them. */
+.you { position: absolute; inset: 0; pointer-events: none; }
+.you > * { position: absolute; left: 0; top: 0; pointer-events: auto; }
+
+.you-head { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.you-head .seat-name { font-size: 0.62rem; }
+.you.turn .you-head .seat-name { color: var(--white); }
+
+.pieces { position: absolute; inset: 0; pointer-events: none; }
+
+/* A piece with its value card tucked under it, sticking out toward you so the
+   amount can be read. Only you see this: other seats show the piece and
+   nothing else. */
+/* Your pieces are sized by table.js to fit the band between the rim and the
+   line inside it. */
+.pouch {
+  --w-piece: var(--w-pouch, var(--w-card));
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  width: var(--w-piece);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 50%;
+}
+
+/* The value card, tucked in under the piece: a whole card, the same size,
+   lying beneath it and pushed up so its top sticks out toward the middle of
+   the table with the amount lettered there. The piece lies on it and throws
+   its shadow across it, which is what says which card is on top. */
+.pouch-strip {
+  --peek: 0.3;                                   /* how much of it shows */
+  position: relative;
+  z-index: 1;
+  width: var(--w-piece);
+  height: calc(var(--w-piece) * var(--card-ratio));
+  margin-bottom: calc(var(--w-piece) * (var(--peek) - var(--card-ratio)));
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: calc(var(--w-piece) * 0.055);
+  background: #fff;
+  box-shadow: var(--card-shadow-small);
+  font-family: var(--hand);
+  color: #111;
+  font-size: calc(var(--w-piece) * 0.2);
+  line-height: 1;
+  white-space: nowrap;
+  /* Not quite square to the piece, the way a card slid under another never
+     is: its edge shows down the side, so it reads as a second card. */
+  transform: rotate(-4deg);
+  transform-origin: 50% 70%;
+}
+
+.pouch .card-piece { position: relative; z-index: 2; }
+/* The piece lies on its value card, and its shadow falls up across it. */
+.pouch .card-piece .side-face { box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.28), var(--card-shadow-small); }
+.pouch.locked .card-piece .side-face { outline: 2px solid var(--white); outline-offset: -2px; }
+
+/* Landing at the hammer: hidden until the piece and its value arrive. */
+.landing { visibility: hidden; }
+
+.you-cash { display: flex; }
+
+/* ---------- movement ---------- */
+
+/* Everything uses `backwards`, never `both`: the last frame must not stick,
+   because seats and pouches carry their own inline transforms. */
+
+@keyframes deal {
+  from { opacity: 0; transform: translateY(-40px) rotate(-7deg) scale(0.84); }
+}
+
+@keyframes arrive {
+  from { opacity: 0; scale: 0.82; }
+}
+
+@keyframes push {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes settle {
+  from { opacity: 0.25; translate: 0 5px; }
+}
+
+/* Anything on its way from one place to another: money, a piece changing
+   hands, the bid somebody has just made. Drawn over everything, outside the
+   table's own layout, so it can cross from a seat to the middle without
+   anything on the way clipping it. */
+.flier {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: transform calc(0.75s * var(--motion, 1)) cubic-bezier(0.3, 0.7, 0.3, 1), opacity calc(0.75s * var(--motion, 1)) ease-in;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+
+.flier-card {
+  transition: transform calc(0.62s * var(--motion, 1)) cubic-bezier(0.25, 0.75, 0.25, 1),
+              opacity calc(0.16s * var(--motion, 1)) ease calc(0.5s * var(--motion, 1));
+}
+
+.flier-bid {
+  transition: transform calc(0.5s * var(--motion, 1)) cubic-bezier(0.3, 0.9, 0.35, 1),
+              opacity calc(0.14s * var(--motion, 1)) ease calc(0.4s * var(--motion, 1));
+}
+
+/* A card being put down in a new place: moved by table.js from where it lay
+   to exactly where it will lie, size and angle and all, and then handed over
+   to the card drawn there. No transition and no fade -- it is one card the
+   whole way -- and no shadow but its own, so it matches what takes over. */
+.flier.flier-landing {
+  transition: none;
+  filter: none;
+}
+
+/* Your own value card on its way into a pouch, lettered as the strip of it
+   that will show there: the amount at the top, at the strip's size. */
+.strip-face {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  container-type: inline-size;
+  font-family: var(--hand);
+  color: #111;
+  line-height: 1;
+  white-space: nowrap;
+}
+.strip-words {
+  margin-top: 5.5cqw;
+  font-size: 20cqw;
+  letter-spacing: var(--num-track, -0.3em);
+}
+.card.to-pouch .side { box-shadow: var(--card-shadow-small); }
+
+/* A bid in flight is a small bubble. */
+.flier-bid.bid-bubble { font-size: 0.8rem; padding: 3px 9px 4px; background: rgba(0, 0, 0, 0.35); }
+.flier-bid.bid-bubble::after { display: none; }
+
+.bid-pile.struck .bid-bubble { animation: struck calc(0.34s * var(--motion, 1)) ease; }
+
+@keyframes struck {
+  40% { transform: scale(1.08); }
+}
+
+.deal   { animation: deal calc(0.44s * var(--motion, 1)) cubic-bezier(0.22, 0.8, 0.3, 1) backwards; }
+.arrive { animation: arrive calc(0.38s * var(--motion, 1)) cubic-bezier(0.22, 0.8, 0.3, 1) backwards; }
+.push   { animation: push calc(0.3s * var(--motion, 1)) ease backwards; }
+.settle { animation: settle calc(0.3s * var(--motion, 1)) ease backwards; }
+
+/* The hammer, the Spy's look and the like, drawn over everything: each card
+   is placed on its own at the spot it is lying on the table. */
+.hammer {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  pointer-events: none;
+}
+
+.hammer > .card {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.hammer > .card-lot { z-index: 2; }
+
+/* ---------- the story of the evening ---------- */
+
+/* A chapter title over the whole table: the room goes dark round the edges,
+   the table blurs and greys back, and the title comes up out of the dark in
+   the deck's own hand -- a back room at an old casino, somebody dimming the
+   lights. Above the table and its fliers, under the overlays. */
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(70% 48% at 50% 50%, rgba(14, 12, 11, 0.52) 0%, rgba(9, 8, 7, 0.86) 62%, rgba(3, 3, 2, 0.96) 100%);
+  cursor: pointer;
+  animation: story-in calc(0.5s * var(--motion, 1)) ease both;
+}
+
+.story.out { animation: story-out calc(0.45s * var(--motion, 1)) ease forwards; }
+
+.story-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 340px;
+  padding: 0 28px;
+  text-align: center;
+}
+
+/* Two hairlines and a diamond between them, as a playing card is ruled. */
+.story-kick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: story-rise calc(0.9s * var(--motion, 1)) ease both calc(0.1s * var(--motion, 1));
+}
+
+.story-rule { width: 38px; height: 1px; background: rgba(245, 242, 239, 0.5); }
+
+.story-gem {
+  width: 6px;
+  height: 6px;
+  border: 1px solid rgba(245, 242, 239, 0.85);
+  transform: rotate(45deg);
+}
+
+/* Spread wide and glowing, then drawn together: an old film's title. */
+.story-title {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: clamp(1.7rem, 8.5vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-wrap: balance;
+  color: var(--white);
+  text-shadow: 0 0 22px rgba(0, 0, 0, 0.7);
+  animation: story-title calc(1.2s * var(--motion, 1)) cubic-bezier(0.2, 0.7, 0.2, 1) both calc(0.15s * var(--motion, 1));
+}
+
+.story-line {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  letter-spacing: 0.3em;
+  line-height: 1.7;
+  color: rgba(245, 242, 239, 0.7);
+  animation: story-rise calc(0.9s * var(--motion, 1)) ease both calc(0.6s * var(--motion, 1));
+}
+
+/* Something done to you, said on the table: a dark band across the middle,
+   above the lot, in the table's own lettering. It never takes a tap. */
+.notice {
+  position: fixed;
+  left: 50%;
+  top: 34%;
+  z-index: 24;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: min(86vw, 340px);
+  padding: 10px 18px;
+  border: 1px solid rgba(245, 242, 239, 0.35);
+  border-radius: 6px;
+  background: rgba(20, 18, 17, 0.9);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: var(--white);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-align: center;
+  pointer-events: none;
+  animation: story-in calc(0.35s * var(--motion, 1)) ease both;
+}
+
+.notice.out { animation: story-out calc(0.4s * var(--motion, 1)) ease forwards; }
+
+@keyframes story-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes story-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes story-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes story-title {
+  from { opacity: 0; letter-spacing: 0.3em; text-shadow: 0 0 14px rgba(245, 242, 239, 0.8); }
+  to   { opacity: 1; letter-spacing: 0.06em; text-shadow: 0 0 22px rgba(0, 0, 0, 0.7); }
+}
+
+/* --- the pack, opened at the start --- */
+
+.pack-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  pointer-events: none;
+}
+
+/* A card box, seen from above: a card's own shape and a hair bigger, near
+   black, ruled inside its edge like the card backs, the game's mark on it.
+   The deck lies inside it, under its face. The lid wraps over the top end
+   from the back and down onto the front; under it, two small flaps are folded
+   in over the end of the deck. Stacked bottom to top: the lid once it is open,
+   the small flaps, the deck, the box, the lid while it is shut. */
+.pack {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  animation: pack-in calc(0.35s * var(--motion, 1)) ease both;
+}
+
+.pack.gone { animation: pack-gone calc(0.35s * var(--motion, 1)) ease forwards; }
+
+.pack-box,
+.pack-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+}
+
+.pack-box {
+  z-index: 3;
+  background: linear-gradient(160deg, #24211f, #0f0e0d);
+  box-shadow: var(--card-shadow);
+}
+
+.pack-front {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(160deg, #2a2725, #121110);
+  box-shadow: inset 0 0 0 1px rgba(245, 242, 239, 0.06);
+}
+
+.pack-front::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border: 1px solid rgba(245, 242, 239, 0.55);
+  border-radius: 2px;
+}
+
+/* The thumb cut in the top of the front, to get the lid out by: hidden under
+   the lid until it is open. */
+.pack-front::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 24%;
+  height: 7%;
+  transform: translateX(-50%);
+  background: #070606;
+  border-radius: 0 0 999px 999px;
+}
+
+.pack-logo { position: relative; width: 92%; height: auto; opacity: 0.92; }
+
+/* The lid, hinged along the top end. Open it lies flat on the felt above the
+   box, its inside up; shut, it is folded over the end and down onto the top
+   of the front, its outside up. */
+.pack-lid {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--lid, 20%);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  transform: perspective(500px) rotateX(-180deg);
+}
+
+.pack-lid-out,
+.pack-lid-in {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  /* The free end is the tongue: its corners cut round. */
+  border-radius: 38% 38% 2px 2px / 70% 70% 2px 2px;
+}
+
+.pack-lid-in {
+  background: linear-gradient(180deg, #d9d2c7, #b9b0a4 85%, #8f877c);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.pack-lid-out {
+  transform: rotateX(180deg);
+  border-radius: 2px 2px 38% 38% / 2px 2px 70% 70%;
+  background: linear-gradient(180deg, #1c1a18, #2c2926);
+  box-shadow: inset 0 0 0 1px rgba(245, 242, 239, 0.07), 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.pack-lid.open { animation: lid-open 0.56s cubic-bezier(0.45, 0, 0.3, 1) both; }
+
+/* The two small flaps, hinged on the box's sides at the top end. Shut, they
+   lie folded in over the end of the deck, out of sight under the lid; open,
+   they stand out from the corners, splayed a little apart. */
+.pack-flap {
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  width: 30%;
+  height: calc(var(--lid, 20%) * 0.6);
+  background: linear-gradient(180deg, #a8a094, #7f776c);
+  transform: perspective(400px) rotateX(-180deg);
+}
+
+.pack-flap.l {
+  left: 2px;
+  transform-origin: 0 100%;
+  clip-path: polygon(0 12%, 70% 0, 100% 100%, 0 100%);
+  --splay: -14deg;
+}
+
+.pack-flap.r {
+  right: 2px;
+  transform-origin: 100% 100%;
+  clip-path: polygon(30% 0, 100% 12%, 100% 100%, 0 100%);
+  --splay: 14deg;
+}
+
+.pack-flap.open { animation: flap-open 0.3s cubic-bezier(0.4, 0, 0.3, 1) both; }
+
+/* The deck: a few backs, one a hair under the next, so it has a thickness. */
+.pack-deck {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1 / var(--card-ratio);
+  transform: translate(-50%, -50%);
+}
+
+.pack-deck .stack-card { position: absolute; inset: 0; box-shadow: var(--card-shadow-small); }
+.pack-deck .stack-card:nth-child(1) { transform: translate(1.5px, 2.5px); }
+.pack-deck .stack-card:nth-child(2) { transform: translate(1px, 1.6px); }
+.pack-deck .stack-card:nth-child(3) { transform: translate(0.5px, 0.8px); }
+/* A money card on top: landscape, so it lies turned a quarter in a deck of
+   upright cards, and exactly fills it (its long side is a card's height). */
+.pack-deck .stack-card.sideways {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: calc(100% * var(--card-ratio));
+  height: auto;
+  aspect-ratio: 998 / 714;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.pack-deck.out { animation: deck-out 0.64s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+
+.pack-flier {
+  position: absolute;
+  width: var(--w-card);
+  aspect-ratio: 1 / var(--card-ratio);
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+.pack-flier .stack-card { box-shadow: var(--card-shadow-small); }
+
+@keyframes pack-in {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.92); }
+  to   { opacity: 1; transform: translate(-50%, -50%); }
+}
+@keyframes pack-gone {
+  from { opacity: 1; transform: translate(-50%, -50%); }
+  to   { opacity: 0; transform: translate(-50%, -50%) scale(0.94); }
+}
+/* Tugged out of the front, then swung up and back over the end to lie flat.
+   Half way over it stands straight up off the table, and from there on it is
+   under the deck that is about to come out over it. */
+@keyframes lid-open {
+  0%   { transform: perspective(500px) rotateX(-180deg); z-index: 4; }
+  18%  { transform: perspective(500px) rotateX(-158deg); z-index: 4; }
+  30%  { transform: perspective(500px) rotateX(-150deg); z-index: 4; }
+  60%  { transform: perspective(500px) rotateX(-90deg); z-index: 4; }
+  61%  { transform: perspective(500px) rotateX(-88deg); z-index: 0; }
+  100% { transform: perspective(500px) rotateX(0deg); z-index: 0; }
+}
+@keyframes flap-open {
+  from { transform: perspective(400px) rotateZ(0deg) rotateX(-180deg); }
+  to   { transform: perspective(400px) rotateZ(var(--splay, 0deg)) rotateX(0deg); }
+}
+/* Slid out of the open end of the box, most of the way. */
+@keyframes deck-out {
+  from { transform: translate(-50%, -50%); }
+  to   { transform: translate(-50%, calc(-50% - var(--slide, 0px))); }
+}
+
+/* A money card dealt out of the pack: the plain cash card on one side and the
+   money deck's banknote back on the other, landscape like the cash card, and
+   turned over where it lands (cardviews.js, dealtCashCard). */
+.card.cash-turn {
+  width: var(--cash-w);
+  aspect-ratio: 998 / 714;
+  perspective: calc(var(--cash-w) * 7);
+  box-shadow: none;
+}
+.cash-turn .side-face { background: none; box-shadow: none; }
+.cash-turn .cash { width: 100%; }
+.cash-turn .side-back { box-shadow: var(--card-shadow-small); }
+
+.cash-flier {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+/* A player's money, held back until the card bringing it has landed at their
+   place and been turned over. */
+.cash.unpaid { visibility: hidden; }
+
+/* ---------- choosing by tapping ---------- */
+
+.pick { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+
+.pick-step {
+  margin: 0;
+  font-size: 0.76rem;
+  color: rgba(245, 242, 239, 0.82);
+  text-align: center;
+}
+
+/* A piece on the table that can be chosen right now, and the one you have
+   already picked (the first half of a Trade). */
+.pickable { cursor: pointer; }
+.pickable .side-face,
+.pouch.pickable .card-piece .side-face { outline: 2px solid var(--white); outline-offset: 2px; }
+.pickable.picked .side-face,
+.choice.picked .side-face { outline: 3px solid var(--white); outline-offset: 3px; }
+.choice.picked { transform: translateY(-4px); }
+
+/* ---------- an action card, close up ---------- */
+
+.card-help { --cw: min(62vw, 260px, 38vh); cursor: default; }
+
+/* A piece close up turns over to its story when tapped. */
+.card-help.turnable { cursor: pointer; }
+
+.cash-help { --cash-w: min(78vw, 340px); }
+
+.help-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+/* The card's name is what you came to read; what to do with it is a note. */
+.help-body #help-title {
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--white);
+}
+
+/* Your own piece, close up: what is in its pouch, under its name, lettered
+   as large as a value card letters it. It is what you tapped it to see. */
+.help-worth {
+  margin: -6px 0 0;
+  font-family: var(--hand);
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--white);
+  letter-spacing: var(--num-track, -0.3em);
+  padding-right: calc(-1 * var(--num-track, -0.3em));
+  white-space: nowrap;
+}
+.help-worth[hidden] { display: none; }
+
+.help-text {
+  margin: 0;
+  max-width: 360px;
+  font-size: 0.6rem;
+  line-height: 1.5;
+  color: rgba(245, 242, 239, 0.6);
+}
+
+/* Your mark on somebody else's piece: three round buttons under it. */
+.mark-pick { display: flex; justify-content: center; gap: 14px; margin-top: 4px; }
+.mark-pick[hidden] { display: none; }
+
+.mark-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid rgba(245, 242, 239, 0.45);
+  border-radius: 50%;
+  background: none;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.mark-btn svg,
+.your-mark svg {
+  width: 60%;
+  height: 60%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark-btn.on { background: var(--white); color: var(--bg); border-color: var(--white); }
+
+/* The same mark, small, on the corner of that piece at its owner's place --
+   the top left, as the Lock has the top right. */
+.your-mark {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--white);
+  border: 1px solid var(--white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.your-mark svg { stroke-width: 2.6; }
+
+/* ---------- how fast the table goes ---------- */
+
+.pace-list { display: flex; flex-direction: column; gap: 18px; padding-top: 6px; }
+
+.pace-row { display: flex; flex-direction: column; gap: 4px; }
+
+.pace-label {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--white);
+}
+
+.pace-hint {
+  margin: 0;
+  font-size: 0.62rem;
+  line-height: 1.45;
+  color: rgba(245, 242, 239, 0.6);
+}
+
+/* The name, with the time it is set to on the right. */
+.pace-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pace-value {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--white);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A slider: a hairline track, white as far as it is set, and a round white
+   knob big enough for a thumb. --run is set by table.js. */
+.pace-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 34px;
+  margin: 2px 0 0;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.pace-slider:disabled { cursor: default; opacity: 0.45; }
+.pace-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to right, var(--white) var(--run, 50%), rgba(245, 242, 239, 0.28) var(--run, 50%));
+}
+.pace-slider::-moz-range-track { height: 2px; border-radius: 1px; background: rgba(245, 242, 239, 0.28); }
+.pace-slider::-moz-range-progress { height: 2px; border-radius: 1px; background: var(--white); }
+.pace-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -9px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.pace-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.pace-slider:focus-visible { outline: 1px solid rgba(245, 242, 239, 0.6); outline-offset: 2px; }
+
+/* Three choices, joined into one control. */
+.pace-pick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 4px;
+  border: 1px solid rgba(245, 242, 239, 0.45);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.pace-pick.two { grid-template-columns: repeat(2, 1fr); }
+
+.pace-btn {
+  min-height: 34px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: rgba(245, 242, 239, 0.75);
+  cursor: pointer;
+}
+
+.pace-btn + .pace-btn { border-left: 1px solid rgba(245, 242, 239, 0.45); }
+.pace-btn.on { background: var(--white); color: var(--bg); }
+
+/* ---------- leaderboard ---------- */
+
+.board { width: 100%; max-width: 360px; margin: 14px auto 0; }
+
+.board h3 {
+  margin: 0 0 8px;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  color: var(--soft);
+  text-align: center;
+  font-weight: 600;
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: 1.8em 1fr auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.board-row:last-child { border-bottom: 0; }
+.board-rank { color: rgba(245, 242, 239, 0.45); font-size: 0.72rem; text-align: center; }
+.board-row.podium .board-rank { color: var(--white); }
+.board-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.board-name { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-date { color: rgba(245, 242, 239, 0.45); font-size: 0.6rem; }
+.board-score {
+  font-family: var(--hand);
+  font-size: 1rem;
+  letter-spacing: var(--num-track, -0.3em);
+  padding-right: calc(-1 * var(--num-track, -0.3em));
+  text-align: right;
+}
+/* This month · All time: two quiet words under the title, the one showing lit. */
+.board-when { display: flex; justify-content: center; gap: 4px; margin: -2px 0 6px; }
+.board-when-btn {
+  min-height: 30px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(245, 242, 239, 0.45);
+  cursor: pointer;
+}
+.board-when-btn.on { color: var(--white); border-bottom-color: rgba(245, 242, 239, 0.6); cursor: default; }
+.board-row.fresh .board-name { font-weight: 700; }
+.board-empty { text-align: center; color: rgba(245, 242, 239, 0.5); font-size: 0.8rem; margin: 0; }
+
+/* ---------- the front page (this page may scroll) ---------- */
+
+body.page-lobby { height: auto; min-height: 100%; }
+
+.sheet {
+  max-width: 430px;
+  margin: 0 auto;
+  padding: calc(28px + var(--safe-top)) 22px calc(28px + var(--safe-bottom));
+}
+
+/* The front page's corners: the music and the noises on the right, as at the
+   table, and the leaderboard on the left. */
+.corner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  z-index: 5;
+  display: flex;
+}
+.corner-right { right: calc(env(safe-area-inset-right, 0px) + 6px); }
+.corner-left { left: calc(env(safe-area-inset-left, 0px) + 6px); }
+
+/* The leaderboards, opened from the corner. */
+.boards-body { max-width: 360px; }
+.boards-title {
+  margin: 4px 0 14px;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  color: var(--soft);
+  font-weight: 600;
+  text-align: center;
+}
+.board-pick { margin: 0 0 6px; }
+.board-pick .pace-btn { font-size: 0.7rem; }
+.boards-body .board { margin-top: 18px; }
+
+/* The game's own mark: the sword and its scabbard crossed through the name.
+   It is the headline of the page, as wide as the page nearly allows. */
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 10px -8px 22px;              /* clear of the fan's turned corners */
+}
+
+.brand-logo {
+  display: block;
+  width: clamp(170px, 56vw, 230px);
+  height: auto;
+}
+
+/* The front page's two ways in: quiet outlined buttons, one over the other. */
+.ways {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.btn-way {
+  width: min(100%, 260px);
+  min-height: 50px;
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+/* Kept narrow and centred, rather than the width of the page. */
+.narrow { width: min(100%, 240px); margin-left: auto; margin-right: auto; }
+
+.btn-back { min-width: 120px; }
+
+.title {
+  text-align: center;
+  margin: 6px 0 2px;
+  font-size: clamp(1.7rem, 8.5vw, 2.1rem);
+  font-weight: 700;
+}
+
+.subtitle {
+  text-align: center;
+  margin: 0 0 26px;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+/* ---------- the pieces, flicked through ---------- */
+
+.carousel { margin: 0 -22px 16px; }
+
+/* A strip that scrolls sideways and stops with a card in the middle. The
+   padding either end lets the first and last cards reach the middle too, and
+   above and below leaves room for the fan's turned cards. */
+.car-track {
+  --w-hero: clamp(84px, 24vw, 106px);
+  --w-read: min(76vw, 300px);       /* a card turned over: big enough to read */
+  position: relative;               /* what lobby.js measures each card from */
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  padding: 10px calc(50% - var(--w-hero) / 2) 46px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.car-track::-webkit-scrollbar { display: none; }
+
+.card-hero { --cw: var(--w-hero); transition: width calc(0.45s * var(--motion, 1)) cubic-bezier(0.3, 0.7, 0.3, 1); }
+
+/* A hand of cards, held from below: each overlaps the one before it, and
+   lobby.js turns and drops each by how far it is from the middle as the strip
+   scrolls. The point they turn about is well under the cards, as a hand's is. */
+.car-item {
+  position: relative;
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: 50% 150%;
+}
+
+.car-item + .car-item { margin-left: calc(var(--w-hero) * -0.16); }
+
+/* The one in the middle, turned over to its story. */
+.car-item.turned .card-hero { --cw: var(--w-read); }
+
+/* Its name, under it, since the drawing carries it only in fine print. */
+.car-name {
+  margin: -24px 0 0;                /* up into the room left for the fan's corners */
+  position: relative;
+  min-height: 1.2em;
+  text-align: center;
+  font-size: 0.6rem;
+  color: var(--white);
+}
+
+.car-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.car-dots > span { width: 4px; height: 4px; border-radius: 50%; background: rgba(245, 242, 239, 0.28); }
+.car-dots > span.on { background: var(--white); }
+
+/* ---------- the front page's controls ---------- */
+
+.page-lobby .btn { font-size: 0.78rem; }
+.page-lobby .panel h2 { margin-bottom: 10px; font-size: 0.6rem; }
+
+/* Line drawings, in the white of the deck's backs. */
+.ico {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ico-fill { fill: currentColor; stroke: none; }
+.btn-icon { gap: 9px; }
+
+/* A button that is only its picture. */
+.btn-square { flex: 0 0 auto; width: var(--tap); padding: 0; }
+
+.join-row { display: flex; gap: 8px; }
+.join-row .field { flex: 1 1 auto; min-width: 0; }
+
+.solo-row { display: flex; align-items: center; gap: 10px; }
+.solo-row .ico-bot { width: 24px; height: 24px; color: var(--soft); }
+.solo-row .bots-pick { flex: 1 1 auto; margin-top: 0; }
+.bots-pick .pace-btn { min-height: 34px; font-size: 0.8rem; }
+.solo-row .btn-square { min-height: 36px; height: 36px; width: 46px; }
+
+/* No boxes -- a hairline parts one thing from the next. */
+.panel { padding: 0 0 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.panel:last-of-type { border-bottom: 0; }
+
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  color: var(--soft);
+  font-weight: 600;
+  text-align: center;
+}
+
+.stack { display: flex; flex-direction: column; gap: 9px; }
+
+/* The room code, printed on a card. */
+.code-display {
+  width: fit-content;
+  margin: 2px auto 10px;
+  padding: 12px 20px;
+  font-size: clamp(1.9rem, 12vw, 2.4rem);
+  font-weight: 700;
+  text-indent: 0.26em;
+  color: var(--bg);
+  background: var(--white);
+  border-radius: 3px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.seat-list { list-style: none; margin: 0; padding: 0; }
+
+.seat-list .seat {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.seat-list .seat:last-child { border-bottom: 0; }
+
+.seat-list .seat-name {
+  flex: 1;
+  max-width: none;
+  text-transform: none;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--white);
+}
+
+.tag {
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.tag-ready { color: var(--white); }
+
+/* ---------- overlays ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(29, 26, 25, 0.97);
+  display: flex;
+  flex-direction: column;
+  padding: calc(16px + var(--safe-top)) 18px calc(16px + var(--safe-bottom));
+  z-index: 30;
+}
+
+.overlay-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.overlay-foot { flex: 0 0 auto; padding-top: 12px; }
+
+/* An overlay that asks one short question rather than listing anything. */
+.ask {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.ask h2 { margin: 0; }
+
+.score-row { display: none; }
+
+/* ---------- the reckoning ---------- */
+
+/* Each player's value cards, slid out from under their pieces and turned
+   over, upright over the table. Placed by their middle with margins rather
+   than a transform, since turning over is itself an animated transform.
+   While it runs the layer takes a tap anywhere, which skips to the end. */
+.reckon-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  cursor: pointer;
+}
+
+.reckon-layer.done { pointer-events: none; cursor: default; }
+
+.reckon-layer > .card {
+  position: absolute;
+  margin-left: calc(var(--cw) * -0.5);
+  margin-top: calc(var(--cw) * var(--card-ratio) * -0.5);
+}
+
+.reckon-layer > .card .side { box-shadow: var(--card-shadow-small); }
+
+/* Whose money is being counted: ringed. The winner's stays ringed. */
+.seat.reckoning .cash,
+.you.reckoning .cash,
+.seat.won .cash,
+.you.won .cash {
+  box-shadow: 0 0 0 2px var(--white), 0 0 22px rgba(245, 242, 239, 0.45);
+}
+
+/* Who won, on the table, and what next. */
+.end-banner {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 30;
+  width: min(300px, 82vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  padding: 18px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  background: rgb(22, 20, 19);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  animation: rise calc(0.45s * var(--motion, 1)) ease;
+}
+
+.end-kick { margin: 0; font-size: 0.58rem; color: var(--soft); }
+
+.end-winner { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.end-name { font-size: 1.25rem; }
+.end-total { font-size: 0.95rem; letter-spacing: var(--num-track, -0.3em); padding-right: 0.3em; }
+
+.end-banner .board { margin-top: 0; max-height: 38vh; overflow-y: auto; }
+.end-banner .btn { font-size: 0.72rem; min-height: 38px; }
+
+.full-log p { margin: 0 0 2px; font-size: 0.8rem; line-height: 1.5; color: rgba(245, 242, 239, 0.6); }
+.full-log p.loud { color: var(--white); margin-top: 7px; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-banner { animation: none; }
+  /* The story still darkens the table and fades, but nothing drifts in. */
+  .story-kick, .story-title, .story-line { animation: none; }
+  .deal, .arrive, .push, .settle { animation: none; }
+  .card-inner { transition: none; }
+  .card.flip { animation: none; }
+  .lamp { transition: none; }
+  /* The fliers carry information rather than decorate it -- without them you
+     cannot see who paid whom -- so they still cross, but quickly. */
+  .flier { transition-duration: 0.2s; }
+  .flier-card, .flier-bid { transition: transform 0.2s linear, opacity 0.1s linear 0.15s; }
+  .bid-pile.struck .bid-bubble { animation: none; }
+  .turn-dot,
+  .seat.bidding::before { animation: none; }
+}
+
+/* The words over a Spy's look. */
+.hammer > .spy-caption {
+  position: absolute;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.hammer > .spy-panel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 14px;
+  background: rgba(9, 40, 27, 0.96);
+  border: 1px solid rgba(245, 242, 239, 0.18);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.hammer > .spy-caption { z-index: 3; }
