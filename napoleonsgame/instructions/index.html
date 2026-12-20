@@ -14,46 +14,67 @@
 @media(max-width:600px){.video-section{width:calc(100% - 36px);margin:36px auto 52px}}
 
 
-.game-basics{width:min(760px,100%);margin:0 auto 62px;border-top:1px solid var(--line)}
-.basic-item{border-bottom:1px solid var(--line)}
-.basic-item summary{list-style:none;display:grid;grid-template-columns:42px 1fr 30px;align-items:center;gap:14px;min-height:72px;cursor:pointer;user-select:none}
+
+.game-basics{width:min(760px,100%);margin:0 auto 62px}
+.game-basics>h2{margin:0 0 25px;color:var(--white);font:500 clamp(20px,2.4vw,25px)/1.2 var(--mont)}
+.basics-list{display:grid;gap:0}
+.basic-item{position:relative}
+.basic-item summary{list-style:none;display:flex;align-items:baseline;gap:18px;min-height:54px;padding:13px 0;cursor:pointer;user-select:none}
 .basic-item summary::-webkit-details-marker{display:none}
-.basic-number{font:400 11px/1 var(--mont);letter-spacing:.08em;color:var(--muted)}
-.basic-title{font:500 clamp(17px,2vw,20px)/1.2 var(--mont);color:var(--white)}
-.basic-icon{justify-self:end;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;color:var(--muted);font:400 16px/1 var(--mont);transition:transform .2s ease,border-color .2s ease,color .2s ease}
-.basic-item[open] .basic-icon{transform:rotate(45deg);border-color:rgba(245,242,239,.55);color:var(--white)}
-.basic-item p{max-width:650px;margin:0 40px 24px 56px;color:#e3ded9;font:300 15px/1.75 var(--lato)}
-@media(max-width:600px){.game-basics{margin-bottom:44px}.basic-item summary{grid-template-columns:32px 1fr 28px;gap:10px;min-height:64px}.basic-item p{margin:0 12px 21px 42px;font-size:14px;line-height:1.7}}
+.basic-number{flex:0 0 30px;color:var(--muted);font:400 12px/1.3 var(--mont)}
+.basic-title{color:var(--white);font:500 clamp(16px,1.8vw,19px)/1.3 var(--mont)}
+.basic-item p{display:none;margin:0 0 18px 48px;max-width:620px;color:#e3ded9;font:300 14px/1.7 var(--lato)}
+.basic-item[open] p{display:block}
+.basic-item[open] summary{color:var(--white)}
+@media(min-width:700px){
+  .basics-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:54px;row-gap:8px}
+  .basic-item{display:grid;grid-template-columns:minmax(115px, .7fr) minmax(0,1.3fr);align-items:start;gap:14px}
+  .basic-item summary{min-height:0;padding:10px 0;gap:12px}
+  .basic-item p{display:none;margin:10px 0 16px;max-width:none}
+  .basic-item[open] p{display:block}
+}
+@media(max-width:699px){
+  .game-basics{margin-bottom:44px}
+  .basic-item summary{min-height:49px;gap:12px;padding:11px 0}
+  .basic-number{flex-basis:25px}
+  .basic-item p{margin:0 8px 18px 37px;font-size:13px;line-height:1.7}
+}
 
 </style></head><body>
 <nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../instructions/" aria-current="page">Instructions</a><a href="../#order">Order</a><a href="../artwork/">Artwork</a><a href="../faq/">FAQ</a></div></div></nav>
 <main class="page-shell">
 
 
-<section class="game-basics" aria-label="The four basics of Napoleon's Game">
-  <details class="basic-item">
-    <summary><span class="basic-number">01</span><span class="basic-title">Concept</span><span class="basic-icon" aria-hidden="true">↗</span></summary>
-    <p>Napoleon's Game is an auction game with 8 historical pieces. These start in the bank and make their way to players' hands, and are then moved between players or sold to the bank.</p>
-  </details>
-  <details class="basic-item">
-    <summary><span class="basic-number">02</span><span class="basic-title">Goal</span><span class="basic-icon" aria-hidden="true">◎</span></summary>
-    <p>The goal of the game is to have the most amount of capital at the end of the game (cash + their pieces’ value).</p>
-  </details>
-  <details class="basic-item">
-    <summary><span class="basic-number">03</span><span class="basic-title">Mechanic</span><span class="basic-icon" aria-hidden="true">⇄</span></summary>
-    <p>In the auctions, three possible values are placed next to the auctioned piece (between 0 and 1,000,000). Players call out bids to win the piece. The winner receives one of the 3 values at random and attaches it to their acquired piece.</p>
-  </details>
-  <details class="basic-item">
-    <summary><span class="basic-number">04</span><span class="basic-title">Strategy</span><span class="basic-icon" aria-hidden="true">◉</span></summary>
-    <p>Only the winner of an auction is allowed to see the drawn value. It thus becomes a game of bluff and intuition, with players trying to acquire the high value pieces and get rid of their low value pieces.</p>
-  </details>
+
+<section class="game-basics" aria-labelledby="nutshell-heading">
+  <h2 id="nutshell-heading">In a Nutshell</h2>
+  <div class="basics-list">
+    <details class="basic-item">
+      <summary><span class="basic-number">I.</span><span class="basic-title">Concept</span></summary>
+      <p>Napoleon's Game is an auction game with 8 historical pieces. These start in the bank and make their way to players' hands, and are then moved between players or sold to the bank.</p>
+    </details>
+    <details class="basic-item">
+      <summary><span class="basic-number">II.</span><span class="basic-title">Goal</span></summary>
+      <p>The goal of the game is to have the most amount of capital at the end of the game (cash + their pieces’ value).</p>
+    </details>
+    <details class="basic-item">
+      <summary><span class="basic-number">III.</span><span class="basic-title">Mechanic</span></summary>
+      <p>In the auctions, three possible values are placed next to the auctioned piece (between 0 and 1,000,000). Players call out bids to win the piece. The winner receives one of the 3 values at random and attaches it to their acquired piece.</p>
+    </details>
+    <details class="basic-item">
+      <summary><span class="basic-number">IV.</span><span class="basic-title">Strategy</span></summary>
+      <p>Only the winner of an auction is allowed to see the drawn value. It thus becomes a game of bluff and intuition, with players trying to acquire the high value pieces and get rid of their low value pieces.</p>
+    </details>
+  </div>
 </section>
 
-<section class="video-section" aria-labelledby="video-heading">
-  <h2 id="video-heading">Part 1: How to Play</h2>
+
+
+<section class="video-section" aria-labelledby="video-one-heading">
+  <h2 id="video-one-heading">Part 1: How to Play</h2>
   <div class="video-frame">
-    <iframe
-      src="https://player.vimeo.com/video/1256802508?autopause=0&amp;player_id=0&amp;app_id=58479"
+    <iframe id="vimeo-part-1"
+      src="https://player.vimeo.com/video/1256805230?autopause=0&amp;player_id=0&amp;app_id=58479"
       frameborder="0"
       allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
       referrerpolicy="strict-origin-when-cross-origin"
@@ -61,6 +82,53 @@
       title="Napoleon's Game — Part 1: How to Play">
     </iframe>
   </div>
+  <details class="video-sections">
+    <summary>Sections of the video <span class="sections-chevron" aria-hidden="true">+</span></summary>
+    <div class="timestamp-list">
+      <button class="timestamp-link" type="button" data-video="1" data-seconds="0"><span class="timestamp-time">00:00</span><span>General Overview</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="21"><span class="timestamp-time">00:21</span><span>Setting up the Game</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="52"><span class="timestamp-time">00:52</span><span>The First Auction</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="100"><span class="timestamp-time">01:40</span><span>The Second Auction</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="134"><span class="timestamp-time">02:14</span><span>Starting Game with Action Cards</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="202"><span class="timestamp-time">03:22</span><span>End of the Game</span></button>
+      <h3 class="timestamp-group-title">Action Cards</h3>
+      <button class="timestamp-link" type="button" data-video="1" data-seconds="230"><span class="timestamp-time">03:50</span><span>Bank Auction</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="275"><span class="timestamp-time">04:35</span><span>Private Auction</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="292"><span class="timestamp-time">04:52</span><span>Buy Piece from the Bank for ...</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="305"><span class="timestamp-time">05:05</span><span>Buy Piece from Player for ...</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="318"><span class="timestamp-time">05:18</span><span>Sell Piece to the Bank</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="333"><span class="timestamp-time">05:33</span><span>Sell Piece to the Bank for ...</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="349"><span class="timestamp-time">05:49</span><span>Spy</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="359"><span class="timestamp-time">05:59</span><span>Trade</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="368"><span class="timestamp-time">06:08</span><span>Lock</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="384"><span class="timestamp-time">06:24</span><span>Eye</span></button>
+<button class="timestamp-link" type="button" data-video="1" data-seconds="411"><span class="timestamp-time">06:51</span><span>Steal Eye or Lock</span></button>
+    </div>
+  </details>
+</section>
+
+<section class="video-section" aria-labelledby="video-two-heading">
+  <h2 id="video-two-heading">Part 2: Extras</h2>
+  <div class="video-frame">
+    <iframe id="vimeo-part-2"
+      src="https://player.vimeo.com/video/1256805759?autopause=0&amp;player_id=0&amp;app_id=58479"
+      frameborder="0"
+      allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen
+      title="Napoleon's Game — Part 2: Extras">
+    </iframe>
+  </div>
+  <details class="video-sections">
+    <summary>Sections of the video <span class="sections-chevron" aria-hidden="true">+</span></summary>
+    <div class="timestamp-list">
+      <button class="timestamp-link" type="button" data-video="2" data-seconds="0"><span class="timestamp-time">00:00</span><span>Number of Players</span></button>
+<button class="timestamp-link" type="button" data-video="2" data-seconds="39"><span class="timestamp-time">00:39</span><span>Fun method of revealing the winner</span></button>
+<button class="timestamp-link" type="button" data-video="2" data-seconds="73"><span class="timestamp-time">01:13</span><span>Compare your scores to leaderboard</span></button>
+<button class="timestamp-link" type="button" data-video="2" data-seconds="106"><span class="timestamp-time">01:46</span><span>Leaving a Review</span></button>
+<button class="timestamp-link" type="button" data-video="2" data-seconds="119"><span class="timestamp-time">01:59</span><span>Final Surprise</span></button>
+    </div>
+  </details>
 </section>
 
 <section class="written-instructions" id="written-instructions"><h2>INSTRUCTIONS</h2>
@@ -110,4 +178,23 @@ questionFrame.addEventListener('load',function(){
   questionForm.reset();
 });
 </script>
+
+<script src="https://player.vimeo.com/api/player.js"></script>
+<script>
+document.querySelectorAll('.timestamp-link').forEach(function(link) {
+  link.addEventListener('click', function() {
+    var videoNumber = link.dataset.video;
+    var seconds = Number(link.dataset.seconds);
+    var frame = document.getElementById('vimeo-part-' + videoNumber);
+    if (!frame || !window.Vimeo || !window.Vimeo.Player) return;
+    var player = new Vimeo.Player(frame);
+    player.setCurrentTime(seconds).then(function() {
+      return player.play();
+    }).catch(function(error) {
+      console.error('Could not seek to this video section:', error);
+    });
+  });
+});
+</script>
+
 </body></html>
