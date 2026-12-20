@@ -13,9 +13,41 @@
 .video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media(max-width:600px){.video-section{width:calc(100% - 36px);margin:36px auto 52px}}
 
+
+.game-basics{width:min(760px,100%);margin:0 auto 62px;border-top:1px solid var(--line)}
+.basic-item{border-bottom:1px solid var(--line)}
+.basic-item summary{list-style:none;display:grid;grid-template-columns:42px 1fr 30px;align-items:center;gap:14px;min-height:72px;cursor:pointer;user-select:none}
+.basic-item summary::-webkit-details-marker{display:none}
+.basic-number{font:400 11px/1 var(--mont);letter-spacing:.08em;color:var(--muted)}
+.basic-title{font:500 clamp(17px,2vw,20px)/1.2 var(--mont);color:var(--white)}
+.basic-icon{justify-self:end;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;color:var(--muted);font:400 16px/1 var(--mont);transition:transform .2s ease,border-color .2s ease,color .2s ease}
+.basic-item[open] .basic-icon{transform:rotate(45deg);border-color:rgba(245,242,239,.55);color:var(--white)}
+.basic-item p{max-width:650px;margin:0 40px 24px 56px;color:#e3ded9;font:300 15px/1.75 var(--lato)}
+@media(max-width:600px){.game-basics{margin-bottom:44px}.basic-item summary{grid-template-columns:32px 1fr 28px;gap:10px;min-height:64px}.basic-item p{margin:0 12px 21px 42px;font-size:14px;line-height:1.7}}
+
 </style></head><body>
 <nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../instructions/" aria-current="page">Instructions</a><a href="../#order">Order</a><a href="../artwork/">Artwork</a><a href="../faq/">FAQ</a></div></div></nav>
-<main class="page-shell"><h1>Instructions</h1>
+<main class="page-shell">
+
+
+<section class="game-basics" aria-label="The four basics of Napoleon's Game">
+  <details class="basic-item">
+    <summary><span class="basic-number">01</span><span class="basic-title">Concept</span><span class="basic-icon" aria-hidden="true">↗</span></summary>
+    <p>Napoleon's Game is an auction game with 8 historical pieces. These start in the bank and make their way to players' hands, and are then moved between players or sold to the bank.</p>
+  </details>
+  <details class="basic-item">
+    <summary><span class="basic-number">02</span><span class="basic-title">Goal</span><span class="basic-icon" aria-hidden="true">◎</span></summary>
+    <p>The goal of the game is to have the most amount of capital at the end of the game (cash + their pieces’ value).</p>
+  </details>
+  <details class="basic-item">
+    <summary><span class="basic-number">03</span><span class="basic-title">Mechanic</span><span class="basic-icon" aria-hidden="true">⇄</span></summary>
+    <p>In the auctions, three possible values are placed next to the auctioned piece (between 0 and 1,000,000). Players call out bids to win the piece. The winner receives one of the 3 values at random and attaches it to their acquired piece.</p>
+  </details>
+  <details class="basic-item">
+    <summary><span class="basic-number">04</span><span class="basic-title">Strategy</span><span class="basic-icon" aria-hidden="true">◉</span></summary>
+    <p>Only the winner of an auction is allowed to see the drawn value. It thus becomes a game of bluff and intuition, with players trying to acquire the high value pieces and get rid of their low value pieces.</p>
+  </details>
+</section>
 
 <section class="video-section" aria-labelledby="video-heading">
   <h2 id="video-heading">Part 1: How to Play</h2>
