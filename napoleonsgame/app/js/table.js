@@ -18,12 +18,13 @@ import { money, actionHelp, FAKE, STARTING_CASH } from "./engine/cards.js";
 import { dealtCashCard } from "./cardviews.js";
 import {
   pieceCard, actionCard, valueCard, valueStrip, faceDownCard, stackCard, cashCard, amountInto, valueWords,
-  pouchValueCard,
+  pouchValueCard, preloadCards,
 } from "./cardviews.js";
 import * as sound from "./sound.js";
 import * as music from "./music.js";
 import * as room from "./room.js";
 import * as pace from "./pace.js";
+import * as pause from "./pause.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -142,6 +143,8 @@ function fillStack(host, count, per, kind) {
 
 export class Table {
   constructor() {
+    // Every card's picture, on its way now rather than when it is first dealt.
+    if (globalThis.document && !globalThis.__DANI_FAST__) preloadCards();
     this.view = null;
     this.seen = 0;
 
@@ -251,8 +254,9 @@ export class Table {
 
     const closeHelp = () => {
       $("help-overlay")?.classList.add("hidden");
-      this.activeClock?.reset();               // held while you looked: a full clock again
+      if (!this.reading) this.activeClock?.reset();   // held while you looked: a full clock again
     };
+    this.closeHelp = closeHelp;
     $("btn-close-help")?.addEventListener("click", closeHelp);
     // Or tap anywhere in the dark round the card: anything but the card
     // itself (which turns over), the marks and the buttons.
@@ -621,26 +625,50 @@ export class Table {
   /**
    * A line on the table, one at a time: each waits for the one before it to
    * go, so two things done to you in one turn are both read.
+   *
+   * It stays until it has been read -- a tap, a click, Space or Enter -- and
+   * the table waits with it (pause.js): something done to you is the moment
+   * to stop and take it in, not to have it whisked away under the next bid.
+   * Online the others play on, so only your own clock stops.
    */
   #notice(text) {
-    if (!text || this.#asleep() || !globalThis.document?.body) return;
-    this.notices = [...(this.notices ?? []), text];
-    if (this.noticing) return;
-    const next = () => {
-      const line = this.notices.shift();
-      if (!line) { this.noticing = false; return; }
-      this.noticing = true;
+    if (!text || this.#asleep() || !globalThis.document?.body || globalThis.__DANI_FAST__) return;
+    // Waits its turn behind anything else up to be read (pause.js), and
+    // stops your clock from the moment it is queued.
+    const release = this.#holdTable();
+    pause.turn(() => new Promise((done) => {
       const k = reducedMotion() ? 0.6 : motion();
-      const hold = Math.round(3000 * pace.factor("showing"));
       const fade = Math.round(400 * k);
-      const node = div("notice", line);
-      node.setAttribute?.("role", "status");
-      node.setAttribute?.("aria-live", "polite");
+      const node = div("notice");
+      node.append(el("p", "notice-text", text), el("p", "tap-on", "Tap to continue"));
+      node.setAttribute?.("role", "alertdialog");
+      node.setAttribute?.("aria-live", "assertive");
       document.body.append(node);
-      setTimeout(() => node.classList.add("out"), hold);
-      setTimeout(() => { node.remove?.(); next(); }, hold + fade);
+      pause.dismissible(node, () => {
+        sound.click();
+        node.classList.add("out");
+        setTimeout(() => { node.remove?.(); release(); done(); }, fade);
+      });
+    }));
+  }
+
+  /**
+   * Hold the table while something is up to be read (pause.js), and stop the
+   * bidding clock with it -- which is all that stops online, where everybody
+   * else plays on. Returns the function that lets go.
+   */
+  #holdTable() {
+    const release = pause.hold();
+    this.activeClock?.pause();
+    this.reading = (this.reading ?? 0) + 1;
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      release();
+      this.reading -= 1;
+      if (!this.reading) this.activeClock?.reset();
     };
-    next();
   }
 
   /** One thing that happened: the noise it makes, and what moves because of it. */
@@ -690,6 +718,7 @@ export class Table {
         break;
 
       case "won":
+        if (e.who === you) this.guide?.won();
         sound.hammer();
         music.tension(false);
         room.hush(false);
@@ -757,6 +786,7 @@ export class Table {
         break;
 
       case "interest":
+        if (e.who === you) this.guide?.debt();
         sound.interest();
         break;
 
@@ -795,7 +825,10 @@ export class Table {
       const text = storyText(e, this.view);
       // Never over anything still moving: the piece just sold has reached its
       // winner and what it left has come to rest before the title goes up.
-      return text ? this.#settled().then(() => this.#storyCard(text, e.what)) : Promise.resolve();
+      // And in a first game, Napoleon says what the chapter means.
+      return text
+        ? this.#settled().then(() => this.#storyCard(text, e.what)).then(() => this.guide?.story(e.what))
+        : Promise.resolve();
     };
     this.telling = (this.telling ?? Promise.resolve()).then(run, run);
     return this.telling;
@@ -808,7 +841,7 @@ export class Table {
   #storyCard({ title, line }, what) {
     return new Promise((resolve) => {
       const k = reducedMotion() ? 0.6 : motion();
-      const hold = Math.round(2600 * k);
+      const hold = Math.round(1900 * k);
       const fade = Math.round(450 * k);
       // Nothing is dealt into the middle while it is up.
       this.clearAt = Math.max(this.clearAt, Date.now() + hold + fade);
@@ -884,7 +917,9 @@ export class Table {
     // Nothing of anybody's is on the table until it has come out of the pack.
     this.#holdMoney();
     this.drawBank();
-    const k = motion();
+    // A quarter quicker than the rest of the table: it is the first thing
+    // anybody sees, and the game cannot start until it is done.
+    const k = motion() * 0.75;
     const T = (ms) => Math.round(ms * k);
 
     // The box: a card's own shape, a hair bigger for its walls. Low enough
@@ -2066,7 +2101,10 @@ export class Table {
     // where a thumb finds it without reaching for the foot of the screen.
     const DROP = -80;
     const chord = (d) => 2 * Math.sqrt(Math.max(0, rLine * rLine - d * d));
-    const bowlW = Math.min(3 * wCard + 2 * GAP, chord(Math.max(0, DROP + 80)) - 2 * AIR);
+    // As wide as most of the line round the felt, not only the row of decks:
+    // the slider is what the bidding is for, and it wants the width.
+    const bowlCap = Math.max(3 * wCard + 2 * GAP, 1.8 * rLine);
+    const bowlW = Math.min(bowlCap, chord(Math.max(0, DROP + 80)) - 2 * AIR);
     set("--bowl-top", bowlTop);
     set("--bowl-ctl-top", bowlTop + DROP - top);
     set("--bowl-ctl-left", W / 2 - bowlW / 2 - sideL);
@@ -2086,7 +2124,7 @@ export class Table {
     // box.
     this.bowl = {
       top: bowlTop - top + DROP, floor: floor - top, feltTop: top,
-      lineY: bowlTop - top, r: rLine, mid: W / 2 - sideL, cap: 3 * wCard + 2 * GAP, pad: AIR + 2,
+      lineY: bowlTop - top, r: rLine, mid: W / 2 - sideL, cap: bowlCap, pad: AIR + 2,
     };
     this.cardH = wCard * 1.397;
     // The card in play sits dead in the middle of the table, as large as it
@@ -2364,6 +2402,20 @@ export class Table {
       row.append(vr);
       row.valueRow = vr;
       this.lotValueEls = cards;
+    } else {
+      // A private auction has no values to lay out. What is going on is said
+      // where they would lie, in the middle of the table, for everybody: it is
+      // somebody's own piece being sold out from under them.
+      const owner = lot.ownerId === this.view?.youId ? "your" : lot.ownerName ? `${lot.ownerName}'s` : null;
+      const say = div("value-row lot-private");
+      const words = div("lot-private-words");
+      const kick = div("story-kick lot-private-kick");
+      kick.append(div("story-rule"), div("story-gem"), div("story-rule"));
+      words.append(kick);
+      words.append(el("p", "lot-private-title", "Private auction"));
+      if (owner) words.append(el("p", "lot-private-line", `${owner} piece`));
+      say.append(words);
+      row.append(say);
     }
     return row;
   }
@@ -2657,11 +2709,24 @@ export class Table {
       this.spiedSeen = null;
       this.spiedDone = look.seq;
     }
+    // Your own look is something to read: it waits its turn behind anything
+    // else up to be read (pause.js), and the table waits with it.
+    if (look && !globalThis.__DANI_FAST__ && globalThis.document?.body) {
+      const release = this.#holdTable();
+      pause.turn(() => new Promise((done) => this.#spyShow(e, look, () => { release(); done(); })));
+      return;
+    }
+    this.#spyShow(e, look, null);
+  }
+
+  /** The look itself, held up in the middle; `finished` once it has gone. */
+  #spyShow(e, look, finished) {
     const r = this.els.stage?.getBoundingClientRect?.();
     const c = this.els.centre?.getBoundingClientRect?.();
     const room = r?.width ? r : c;
-    if (!room?.width || !document.body || !globalThis.requestAnimationFrame) return;
+    if (!room?.width || !document.body || !globalThis.requestAnimationFrame) { finished?.(); return; }
 
+    const mine = e.who === this.view?.youId;
     const quick = reducedMotion();
     const layer = div("hammer spy-look");
     // Held up the way a card in play is: large, in the middle of the felt,
@@ -2676,8 +2741,11 @@ export class Table {
     const owner = e.from === this.view?.youId ? "your" : `${this.#nameOf(e.from)}'s`;
     const caption = el("p", "in-play-who spy-caption" + (mine ? " mine" : ""),
       `${who} ${mine ? "look" : "looks"} under ${owner} piece`);
+    // No wider than the two cards under it, so a long name wraps rather than
+    // running out over the seats either side.
     caption.style.left = `${Math.round(mid.x)}px`;
-    caption.style.top = `${Math.round(mid.y - h / 2 - 14)}px`;
+    caption.style.top = `${Math.round(mid.y - h / 2 - 7)}px`;
+    caption.style.width = `${Math.round(w * 2.2)}px`;
     layer.append(caption);
 
     // The piece and its value card side by side, the value card just under
@@ -2699,20 +2767,33 @@ export class Table {
 
     layer.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: fade, fill: "backwards" });
     setTimeout(() => sound.lifted(), quick ? 60 : 180);
-    const shown = (look ? 2500 : 1600) * pace.factor("showing");
     const up = quick ? 100 : Math.round(650 * motion());
-    if (look) {
-      this.#flip(value, true, up, { free: true });
-      this.#flip(value, false, up + shown, { free: true });
-    }
-    const gone = up + shown + (look ? 650 : 0);
-    setTimeout(() => {
+    const away = () => {
       layer.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
       // Back in, and nothing left holding it down once it is.
       stage?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
       hide?.cancel?.();
       setTimeout(() => layer.remove?.(), 320);
-    }, gone);
+    };
+    if (!look) {
+      // Somebody else's look: up long enough to see that it happened.
+      setTimeout(away, up + 1600 * pace.factor("showing"));
+      return;
+    }
+    // Your own: the value turns over and stays up, and the table waits, until
+    // you have read it and tapped (or Space, or Enter). Then it turns back.
+    this.#flip(value, true, up, { free: true });
+    const tap = el("p", "tap-on spy-tap", "Tap to continue");
+    tap.style.left = `${Math.round(mid.x)}px`;
+    tap.style.top = `${Math.round(mid.y + h / 2 + 22)}px`;
+    layer.append(tap);
+    layer.classList.add("waiting");
+    pause.dismissible(layer, () => {
+      sound.click();
+      tap.remove?.();
+      this.#flip(value, false, 0, { free: true });
+      setTimeout(() => { away(); finished?.(); }, quick ? 120 : Math.round(520 * motion()));
+    }, { after: up + 300 });
   }
 
   /**
@@ -2829,6 +2910,8 @@ export class Table {
         sound.click();
         this.#markPicker(name);
         this.#redrawSeats();
+        // Marked: that is what you opened it for, so straight back to the table.
+        this.closeHelp?.();
       });
       host.append(b);
     }
@@ -2931,6 +3014,9 @@ export class Table {
         this.shown = inPlay.name + inPlay.state;
         this.shownName = inPlay.name;
         if (drawn) {
+          // A first game: what this kind of card does, the first time it is seen.
+          if (inPlay.who !== this.view?.youId) this.guide?.theirGo();
+          if (inPlay.cardKind) this.guide?.card(inPlay.cardKind);
           node.card.classList.add("down");
           this.#dealFrom(node.card, this.els.bankDeck, { turn: -8, hold });
           this.#flip(node.card, true, 480 * motion() + hold);
@@ -3096,6 +3182,7 @@ export class Table {
     const api = { reset, pause, stop: () => { halt(); if (this.activeClock === api) this.activeClock = null; } };
     this.activeClock = api;
     reset();
+    if (this.reading) pause();                // asked while something is up to be read
     return api;
   }
 
@@ -3113,6 +3200,7 @@ export class Table {
       highName: null,
     };
 
+    this.guide?.bid();
     return this.#ask((stage, ctrl, resolve) => {
       this.drawLot(stage, lot);
 
@@ -3136,11 +3224,11 @@ export class Table {
 
       const done = (value) => { clock.stop(); resolve(value); };
       const bid = this.button("Bid", () => done(amount));
-      const pass = this.button("Pass", () => done(null), true);
-      // What you would bid, the slider that sets it, and under the two of
-      // them Bid and Pass side by side.
-      const buttons = div("bid-row");
-      buttons.append(bid, pass);
+      bid.classList.add("bid-go");
+      // Pass is the quiet way out, a word under the rest, like Back.
+      const pass = el("button", "link-back bid-pass", "Pass");
+      pass.type = "button";
+      pass.addEventListener("click", () => done(null), { once: true });
 
       const show = (v) => {
         amount = Math.min(high, Math.max(low, Math.round(v / UNIT) * UNIT));
@@ -3183,9 +3271,11 @@ export class Table {
       track.addEventListener?.("pointerup", let_go);
       track.addEventListener?.("pointercancel", let_go);
 
-      // The slider on top, out of the way of Bid; the amount under it; then
-      // Bid and Pass.
-      box.append(track, said, buttons);
+      // What you would bid; under it the slider, and Bid at the end of the
+      // slider, where the thumb lets go of it; and Pass under the two.
+      const line = div("bid-row");
+      line.append(track, bid);
+      box.append(said, line, pass);
 
       // Down in the bowl at the near end of the line: the amount, the slider,
       // Bid and Pass, and the clock under that.
@@ -3200,6 +3290,8 @@ export class Table {
 
   askCard(req) {
     const { card, isFirst, playable } = req;
+    this.guide?.yourCard();
+    this.guide?.card(card.kind);
     return this.#ask((stage, ctrl, done) => {
       // An unplayable card is greyed out rather than explained.
       const drawn = actionCard(card.name, { extra: "down" + (playable ? "" : " card-dead") });
@@ -3251,6 +3343,7 @@ export class Table {
   }
 
   askLock(req) {
+    this.guide?.lockPlace();
     return this.#ask((stage, ctrl, done) => {
       // The Lock is a card in the box, so show it rather than explain it.
       this.#playedCard("The Lock", stage, ctrl);
@@ -3377,6 +3470,7 @@ export class Table {
     if (fast) { this.#banner(scores, winners); return; }
     this.#settled().then(() =>
       this.#storyCard(storyText({ what: "over", why: over?.why }, this.view), "over"))
+      .then(() => this.guide?.story("over"))
       .then(() => this.#reckon(scores, winners));
   }
 
@@ -3412,19 +3506,62 @@ export class Table {
     const cashOf = (id) => (id === you ? this.els.youCash : this.seatEls?.get(id))?.querySelector?.(".cash");
     const placed = new Map();
 
-    // A value card, out from under its piece toward the middle of the table,
-    // upright so it reads whichever way the seat is turned.
+    // Where each value card will lie: out from under its owner's pieces
+    // toward the middle of the table, upright so it reads whichever way the
+    // seat is turned -- and side by side along the seat, a card's width apart,
+    // rather than each straight out from its own piece, where a seat's pieces
+    // tucked under each other put their values on top of each other too.
+    const spots = new Map();
+    const f = this.els.felt?.getBoundingClientRect?.();
+    for (const sc of scores) {
+      const held = (sc.held ?? [])
+        .map((pc) => ({ pc, r: this.pieceEls.get(pc.id)?.getBoundingClientRect?.() }))
+        .filter((x) => x.r?.width);
+      if (!held.length || !f?.width) continue;
+      const n = held.length;
+      const cx = held.reduce((a, x) => a + x.r.left + x.r.width / 2, 0) / n;
+      const cy = held.reduce((a, x) => a + x.r.top + x.r.height / 2, 0) / n;
+      const mid = { x: f.left + f.width / 2, y: f.top + f.height / 2 };
+      const d = Math.hypot(mid.x - cx, mid.y - cy) || 1;
+      const dir = { x: (mid.x - cx) / d, y: (mid.y - cy) / d };
+      // Along the seat: square to the way in.
+      const tan = { x: -dir.y, y: dir.x };
+      const room = f.width * 0.86;
+      // The step between two upright cards along that line, so neither their
+      // sides nor their tops and bottoms touch.
+      const stepFor = (w) => Math.min(
+        (w + 5) / Math.max(1e-3, Math.abs(tan.x)),
+        (w * 1.397 + 5) / Math.max(1e-3, Math.abs(tan.y)));
+      // A card's own width, not its box on screen: a piece turned along the
+      // curve has a box far wider than itself.
+      const node = this.pieceEls.get(held[0].pc.id);
+      const own = (node?.querySelector?.(".card-piece") ?? node)?.offsetWidth || held[0].r.width;
+      let w = Math.max(own * 1.05, 46);
+      while (w > 30 && stepFor(w) * (n - 1) + w > room) w -= 1;
+      const step = stepFor(w);
+      // Clear of the pieces: past half their depth and half its own height.
+      const deep = Math.max(...held.map((x) => Math.abs(x.r.width * dir.x) + Math.abs(x.r.height * dir.y)));
+      const out = Math.min(deep / 2 + (w * 1.397) / 2 + 6, f.height * 0.3);
+      // Left to right along the seat in the order the pieces lie there.
+      held.sort((a, b) => ((a.r.left - b.r.left) * tan.x + (a.r.top - b.r.top) * tan.y));
+      const pts = held.map((_, i) => {
+        const along = (i - (n - 1) / 2) * step;
+        return { x: cx + dir.x * out + tan.x * along, y: cy + dir.y * out + tan.y * along };
+      });
+      // Kept on the felt, the whole row moved together.
+      const half = w / 2 + 4;
+      const lo = Math.min(...pts.map((p) => p.x)) - half;
+      const hi = Math.max(...pts.map((p) => p.x)) + half;
+      const shift = lo < f.left ? f.left - lo : hi > f.right ? f.right - hi : 0;
+      held.forEach((x, i) => spots.set(x.pc.id, { to: { x: pts[i].x + shift, y: pts[i].y }, w, r: x.r }));
+    }
+
     const lay = (pc, animate) => {
       if (placed.has(pc.id)) return placed.get(pc.id);
-      const r = this.pieceEls.get(pc.id)?.getBoundingClientRect?.();
-      const f = this.els.felt?.getBoundingClientRect?.();
-      if (!r?.width || !f?.width) return null;
+      const spot = spots.get(pc.id);
+      if (!spot) return null;
+      const { to, w, r } = spot;
       const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      const mid = { x: f.left + f.width / 2, y: f.top + f.height / 2 };
-      const w = Math.max(r.width * 1.1, 46);
-      const d = Math.hypot(mid.x - from.x, mid.y - from.y) || 1;
-      const out = w * 1.397 * 0.55;
-      const to = { x: from.x + ((mid.x - from.x) / d) * out, y: from.y + ((mid.y - from.y) / d) * out };
       const card = valueCard(pc.value, { extra: "reckon-value" + (animate ? " down" : "") });
       card.style.setProperty("--cw", `${w.toFixed(1)}px`);
       this.#lay(layer, card, to);
@@ -3571,11 +3708,15 @@ function seatingOrder(view) {
 function lotPlan(lot, quick, wait = 0) {
   const k = quick ? 0.35 : motion();
   const n = (lot.shown?.length ?? 0) + (lot.peeked?.length ?? lot.hiddenCount ?? 0);
-  const valueDeal = (i) => wait + (lot.carried ? 0 : (620 + i * 220) * k);
+  // The piece first: up on its deck and turned over before the bank deals a
+  // single value beside it, so the lot is the first thing to see.
+  const pieceFlip = lot.kind === "bank" ? wait + 380 * k : 0;
+  const valuesFrom = pieceFlip + 600 * k;
+  const valueDeal = (i) => (lot.carried ? wait : valuesFrom + i * 220 * k);
   const dealt = valueDeal(Math.max(0, n - 1)) + 420 * k;
   return {
     pieceDeal: wait,
-    pieceFlip: lot.kind === "bank" ? wait + 520 * k : 0,
+    pieceFlip,
     valueDeal,
     valueFlip: (i) => dealt + i * 260 * k,
   };
@@ -3625,8 +3766,7 @@ function storyText(e, view) {
       // What the first auction left lying there: two of its three, or all
       // three if nobody bid.
       const left = carriedOver(view)?.count ?? 2;
-      const n = left === 3 ? "three values" : left === 1 ? "value" : "two values";
-      return { title: "The Second Auction", line: `The ${n} left from the first auction, face down. Bid blind.` };
+      return { title: "The Second Auction", line: `${left} remaining ${left === 1 ? "value" : "values"}` };
     }
     case "begin": {
       const name = e.who === view?.youId ? null : view?.others?.find((r) => r.id === e.who)?.name;

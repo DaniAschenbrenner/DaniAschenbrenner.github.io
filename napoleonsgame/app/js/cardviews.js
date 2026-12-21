@@ -12,7 +12,7 @@
  * across the table -- £850k, £1m.
  */
 
-import { cardArt, actionByName, money, FAKE } from "./engine/cards.js";
+import { cardArt, actionByName, money, FAKE, PIECES, ACTIONS } from "./engine/cards.js";
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -232,4 +232,32 @@ export function dealtCashCard(amount, { size = "cash-mini" } = {}) {
   inner.append(face, rear);
   card.append(inner);
   return card;
+}
+
+/* ---------------- ready before they are needed ---------------- */
+
+const kept = [];
+
+/**
+ * Every picture the table can show, fetched and decoded as it opens: the
+ * pieces especially, which are the largest and each come up for the first
+ * time in the middle of an auction -- where a picture still on its way meant
+ * the piece turned over to nothing while the values were dealt beside it.
+ * The pieces first, then the action cards and the backs. Kept, so the
+ * browser holds on to them decoded.
+ */
+export function preloadCards() {
+  if (!globalThis.Image || kept.length) return;
+  const srcs = [
+    ...["piece", "value", "action", "cash"].map((w) => cardArt.back(w)),
+    ...PIECES.map((p) => cardArt.piece(p)),
+    ...ACTIONS.filter((a) => a.img).map((a) => cardArt.action(a)),
+  ];
+  for (const src of new Set(srcs)) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    img.decode?.().catch?.(() => {});
+    kept.push(img);
+  }
 }

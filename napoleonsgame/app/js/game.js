@@ -17,8 +17,10 @@ import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
   reopenRoom, setReady,
 } from "./rooms.js";
-import { botsCode, saveScores, fillBoard } from "./leaderboard.js";
+import { botsCode, saveScores, fillBoard, SOLO } from "./leaderboard.js";
 import * as pace from "./pace.js";
+import * as pause from "./pause.js";
+import * as guide from "./guide.js";
 import * as music from "./music.js";
 import * as room from "./room.js";
 
@@ -30,9 +32,15 @@ if (!session) location.href = "index.html";
 // Playing alone, nobody is kept waiting: no bidding clock.
 ui.solo = session?.mode === "solo";
 
-// The music starts on for whoever is playing alone, and in a room for the
-// host's phone only: several phones on one table would play it out of step.
-music.setup({ track: "game", on: session?.mode === "solo" || Boolean(session?.isHost) });
+// The table's music starts off, for everybody: the room's own noises are
+// enough to sit down to, and the note at the top brings the band in. Once
+// somebody has brought it in, the table remembers (its own setting, apart
+// from the front page's piano).
+music.setup({ track: "game", on: false, key: "dani_music_table" });
+
+// A first game: Napoleon at your elbow, explaining the table as it happens.
+guide.setup({ on: session?.mode === "solo" && Boolean(session?.learn) });
+ui.guide = guide;
 
 // And the club through the wall, on every phone with the noises on.
 room.setup({ solo: session?.mode === "solo" });
@@ -105,6 +113,8 @@ wireLeave({ note: "You can start again from the front page." });
 /** Wraps the Table's questions up as an agent the engine can call. */
 function humanAgent() {
   const wrap = (fn) => async (req) => {
+    // Nothing is asked while something is up to be read.
+    await pause.clear();
     ui.setView(req.view);
     ui.awaiting = true;
     try { return await fn(req); } finally { ui.awaiting = false; }
@@ -184,7 +194,8 @@ function pacedAgent(seed, hard = false) {
     if (!SLOW) return Promise.resolve();
     let ms = between(range) * tempo * pace.factor(dial);
     if (rng() < LONG_THINK) ms += between(LONG_THINK_MS);
-    return new Promise((r) => setTimeout(r, ms));
+    // And nobody moves while something is up to be read (pause.js).
+    return new Promise((r) => setTimeout(r, ms)).then(() => pause.clear());
   };
 
   // `range` may look at the question and at the answer, because how long an
@@ -217,8 +228,7 @@ async function runSolo() {
   const nBots = Math.min(4, Math.max(2, Math.round(Number(session.bots) || 3)));
   const hard = Boolean(session.hard);
   const board = botsCode(nBots, hard);
-  const bots = ["Dani", "Alex", "Sam", "Jo", "Kit"]
-    .filter((n) => n.toLowerCase() !== me.toLowerCase()).slice(0, nBots);
+  const bots = guests(nBots, me);
   const names = [me, ...bots];
   const seed = Math.floor(Math.random() * 1e9);
   const agents = [humanAgent(), ...bots.map((_, i) => pacedAgent(seed + (i + 1) * 977, hard))];
@@ -236,7 +246,11 @@ async function runSolo() {
     },
   });
 
+  // A first game opens with Napoleon saying what the evening is about.
+  await guide.intro();
   await play(s, () => viewFor(s, "p0"));
+  // Played to the end: the next game is not a first one.
+  if (session.learn) guide.learned();
   // Only you go on the board, never the bots. The tests play with `test` set,
   // so they never write to the real one.
   let when = null;
@@ -246,7 +260,31 @@ async function runSolo() {
       return null;
     });
   }
-  await showBoard(board, when);
+  await showBoard(SOLO, when);
+}
+
+/**
+ * Who sits down with you against the computer: first names of people out of
+ * history, a different few every game, from every age and every part of the
+ * world. Never your own name, and never Napoleon -- he is the one showing a
+ * newcomer round the table.
+ */
+const GUESTS = [
+  "Cleopatra", "Leonardo", "Ada", "Frida", "Winston", "Marie", "Amelia", "Galileo",
+  "Josephine", "Nikola", "Harriet", "Wolfgang", "Boudica", "Confucius", "Hypatia",
+  "Simón", "Florence", "Ludwig", "Grace", "Akbar", "Elizabeth", "Isaac", "Rosa",
+  "Charles", "Catherine", "Albert", "Joan", "Pablo", "Coco", "Vincent", "Nelson",
+  "Emmeline", "Marco", "Sojourner", "Horatio", "Agatha", "Mansa", "Hokusai",
+  "Zheng", "Nefertiti", "Rembrandt", "Indira", "Ernest", "Jane", "Abraham",
+];
+
+function guests(n, me) {
+  const pool = GUESTS.filter((g) => g.toLowerCase() !== me.toLowerCase());
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, n);
 }
 
 /**

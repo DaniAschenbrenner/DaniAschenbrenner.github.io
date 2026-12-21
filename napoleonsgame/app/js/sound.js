@@ -89,8 +89,10 @@ function audio() {
     }
     loadSamples(ctx);                      // whatever the page load didn't get
   }
-  // A phone won't start one of these until it has been touched.
-  if (ctx.state === "suspended") ctx.resume?.().catch?.(() => {});
+  // A phone won't start one of these until it has been touched -- and an
+  // iPhone stops it again ("interrupted") for a call, Siri, or the screen
+  // being locked, and leaves it stopped until it is asked to start again.
+  if (ctx.state === "suspended" || ctx.state === "interrupted") ctx.resume?.()?.catch?.(() => {});
   return ctx;
 }
 
@@ -109,7 +111,7 @@ const out = () => bus ?? ctx.destination;
  * and not only the events a desktop sends, since a phone's tap counts on its
  * way up (touchend, pointerup), not on its way down.
  */
-const LIFT = ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"];
+const LIFT = ["touchstart", "pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"];
 const waiting = new Set();                 // the music, waiting for a context that runs
 let lifting = false;
 
@@ -122,12 +124,25 @@ export function onRunning(fn) {
 }
 
 function told() {
-  if (!running()) return;
+  if (!running()) {
+    // Stopped again after it had run -- an iPhone does this for a call, for
+    // Siri, or for the screen being locked -- so the next touch starts it
+    // again, as the first one did.
+    if (ctx && ctx.state !== "closed") listen();
+    return;
+  }
+  askedAt = 0;
   for (const fn of waiting) { try { fn(ctx); } catch { /* not ours to break */ } }
   if (lifting) {
     lifting = false;
     for (const ev of LIFT) removeEventListener(ev, nudge, true);
   }
+}
+
+function listen() {
+  if (lifting || !globalThis.addEventListener) return;
+  lifting = true;
+  for (const ev of LIFT) addEventListener(ev, nudge, true);
 }
 
 /**
@@ -139,6 +154,7 @@ function told() {
  */
 let askedAt = 0;
 function nudge() {
+  unmute();
   let ac = audio();
   if (!ac) return;
   if (running()) { told(); return; }
@@ -158,10 +174,66 @@ function nudge() {
 /** Make the context now, and listen for the touch that lets it run. */
 export function wake() {
   if (!globalThis.document || !globalThis.addEventListener) return;
+  playback();
   audio();
+  // Back to the page after the phone was locked or another app was in front:
+  // ask the sound to start again (it may need a touch, which listen() waits for).
+  const back = () => {
+    if (document.visibilityState !== "visible" || !ctx) return;
+    if (!running()) { try { ctx.resume?.()?.then?.(told, () => {}); } catch { /* the next touch */ } listen(); }
+  };
+  document.addEventListener("visibilitychange", back);
+  addEventListener("pageshow", back);
+  addEventListener("focus", back);
   if (running()) return;
-  lifting = true;
-  for (const ev of LIFT) addEventListener(ev, nudge, true);
+  listen();
+}
+
+/* ---------------- the iPhone's mute switch ---------------- */
+
+/**
+ * An iPhone with its mute switch on plays a web page's sound as it would a
+ * ringtone: not at all. A game's sound is more like a video's, which plays
+ * whatever the switch says, and the browser can be told so: Safari 17 asks
+ * for it directly. An older one only changes its mind once the page is
+ * playing an ordinary <audio> element, so that is what it gets on the first
+ * touch -- a breath of silence, round and round, which nobody hears and
+ * which carries the rest of the sound past the switch with it.
+ */
+function playback() {
+  try {
+    if (globalThis.navigator?.audioSession) globalThis.navigator.audioSession.type = "playback";
+  } catch { /* not that Safari */ }
+}
+
+const IOS = (() => {
+  const nav = globalThis.navigator;
+  if (!nav) return false;
+  return /iP(hone|ad|od)/.test(nav.userAgent ?? "")
+    || (/Macintosh/.test(nav.userAgent ?? "") && (nav.maxTouchPoints ?? 0) > 1);
+})();
+
+let hush = null;                           // the silent <audio>, once there is one
+function unmute() {
+  if (!IOS || hush || globalThis.navigator?.audioSession || !globalThis.document) return;
+  try {
+    // A tenth of a second of silence, as a WAV: 8 kHz, 8 bits, one channel.
+    const n = 800;
+    const b = new ArrayBuffer(44 + n);
+    const v = new DataView(b);
+    const str = (at, t) => { for (let i = 0; i < t.length; i++) v.setUint8(at + i, t.charCodeAt(i)); };
+    str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVE");
+    str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    str(36, "data"); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    hush = document.createElement("audio");
+    hush.src = URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+    hush.loop = true;
+    hush.setAttribute("playsinline", "");
+    hush.setAttribute("x-webkit-airplay", "deny");
+    hush.play?.()?.catch?.(() => { hush = null; });   // not this touch: the next one
+  } catch { hush = null; }
 }
 
 /* ---------------- the recordings ---------------- */

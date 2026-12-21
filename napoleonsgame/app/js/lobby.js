@@ -5,7 +5,7 @@ import {
   watchRoom, setRoomStatus, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
 } from "./rooms.js";
 import { saveSession, clearSession, loadSession } from "./session.js";
-import { fillBoard, botsCode } from "./leaderboard.js";
+import { fillBoard, SOLO, claimName, NameTaken } from "./leaderboard.js";
 import { isSupabaseConfigured } from "./config.js";
 import { PIECES } from "./engine/cards.js";
 import { pieceCard } from "./cardviews.js";
@@ -31,7 +31,11 @@ const views = {
 
 function show(which) {
   for (const [k, el] of Object.entries(views)) el.classList.toggle("hidden", k !== which);
+  // The pieces fanned out belong to the front door only: the screens behind
+  // it are a few choices each, and nothing else.
+  document.body.classList.toggle("at-start", which === "start");
 }
+show("start");
 
 function say(el, text) { el.textContent = text ?? ""; }
 
@@ -133,12 +137,24 @@ $("btn-name-go").addEventListener("click", async () => {
   const name = $("player-name").value.trim();
   if (!name) return say($("name-msg"), "Please put in a name.");
   say($("name-msg"), "");
-  keepName(name);
   if (intent === "solo") {
-    saveSession({ mode: "solo", name, bots, hard: level === "hard" });
+    // Against the computer your name goes on the leaderboard, and a name on
+    // it is one person's: asked for before anything else.
+    $("btn-name-go").disabled = true;
+    try {
+      if (isSupabaseConfigured()) await claimName(name);
+    } catch (e) {
+      noise(sound.turnedAway);
+      if (e instanceof NameTaken) return say($("name-msg"), e.message);
+    } finally {
+      $("btn-name-go").disabled = false;
+    }
+    keepName(name);
+    saveSession({ mode: "solo", name, bots, hard: level === "hard", learn: learn === "yes" });
     location.href = "game.html";
     return;
   }
+  keepName(name);
   const pack = $("pack-code").value.trim();
   if (intent === "create" && !pack) {
     noise(sound.turnedAway);
@@ -300,7 +316,6 @@ function showBots() {
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   }
-  $("btn-solo").setAttribute("aria-label", `Play against ${bots} computer players`);
 }
 
 /** Normal or Hard computer players, kept on this phone like how many. */
@@ -314,6 +329,35 @@ function showLevel() {
     b.setAttribute("aria-pressed", String(on));
   }
 }
+
+/**
+ * A first game, shown round by Napoleon. Asked until a guided game has been
+ * played to the end (game.js clears it then), so somebody who stops half way
+ * through is offered it again.
+ */
+const LEARN_KEY = "dani_learn";
+let learn = (() => {
+  try { return localStorage.getItem(LEARN_KEY) ?? (localStorage.getItem(NAME_KEY) ? "no" : "yes"); }
+  catch { return "no"; }
+})();
+
+function showLearn() {
+  for (const b of $("learn-pick")?.querySelectorAll("[data-learn]") ?? []) {
+    const on = b.dataset.learn === learn;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+}
+
+$("learn-pick")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-learn]");
+  if (!b || b.dataset.learn === learn) return;
+  noise(sound.page);
+  learn = b.dataset.learn;
+  try { localStorage.setItem(LEARN_KEY, learn); } catch { /* private window */ }
+  showLearn();
+});
+showLearn();
 
 $("level-pick")?.addEventListener("click", (e) => {
   const b = e.target.closest("[data-level]");
@@ -335,60 +379,58 @@ $("bots-pick")?.addEventListener("click", (e) => {
 });
 showBots();
 
-/* ---------------- the leaderboards, from the corner ---------------- */
+/* ---------------- the leaderboard, from the corner ---------------- */
 
-// A tap away rather than taking up the bottom of the page. Against the
-// computer it opens on however many you have picked to play, and flicks
-// between two, three and four; with friends, it shows the board for the code
-// typed in, if a whole one is.
-let boardBots = bots;
-let boardHard = level === "hard";
+// One board for everybody against the computer, as two pages side by side --
+// this month and all time -- swiped between, or picked by the two words above
+// them, whose underline follows the page.
+(function boards() {
+  const overlay = $("boards-overlay");
+  const strip = $("board-swipe");
+  const tabs = [...($("board-tabs")?.querySelectorAll("[data-page]") ?? [])];
+  const bar = $("board-tabs")?.querySelector(".swipe-bar");
+  const pages = [$("board-month"), $("board-all")];
+  if (!overlay || !strip) return;
 
-function drawBoards() {
-  for (const b of $("board-pick")?.querySelectorAll("[data-board-bots]") ?? []) {
-    const on = Number(b.dataset.boardBots) === boardBots;
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
-  }
-  for (const b of $("board-level-pick")?.querySelectorAll("[data-board-level]") ?? []) {
-    const on = (b.dataset.boardLevel === "hard") === boardHard;
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
-  }
-  const botsHost = $("board-bots");
-  const roomHost = $("board-room");
-  const room = $("join-code").value;
-  fillBoard(roomHost, isSupabaseConfigured() && room.length === 4 ? room : null);
-  if (!isSupabaseConfigured()) {
-    botsHost.innerHTML = '<p class="board-empty">The leaderboard is kept online, and this copy of the game is not.</p>';
-    return;
-  }
-  botsHost.innerHTML = '<p class="board-empty">Fetching the scores…</p>';
-  fillBoard(botsHost, botsCode(boardBots, boardHard));
-}
+  let page = 0;
+  const mark = (i) => {
+    if (i !== page) noise(sound.page);
+    page = i;
+    tabs.forEach((t, k) => {
+      t.classList.toggle("on", k === i);
+      t.setAttribute("aria-selected", String(k === i));
+    });
+  };
+  // The underline slides with the strip as it is swiped, not only once it stops.
+  const follow = () => {
+    const w = strip.clientWidth || 1;
+    const f = Math.min(1, Math.max(0, strip.scrollLeft / w));
+    bar?.style.setProperty("--at", f.toFixed(3));
+    const i = Math.round(f);
+    if (i !== page) mark(i);
+  };
+  strip.addEventListener("scroll", () => requestAnimationFrame(follow), { passive: true });
+  const go = (i, smooth = true) => strip.scrollTo?.({ left: i * strip.clientWidth, behavior: smooth ? "smooth" : "auto" });
+  tabs.forEach((t, i) => t.addEventListener("click", () => go(i)));
 
-$("btn-boards")?.addEventListener("click", () => {
-  noise(sound.page);
-  boardBots = bots;
-  boardHard = level === "hard";
-  drawBoards();
-  $("boards-overlay").classList.remove("hidden");
-});
-$("btn-close-boards")?.addEventListener("click", () => $("boards-overlay").classList.add("hidden"));
-$("board-level-pick")?.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-board-level]");
-  if (!b || (b.dataset.boardLevel === "hard") === boardHard) return;
-  noise(sound.page);
-  boardHard = b.dataset.boardLevel === "hard";
-  drawBoards();
-});
-$("board-pick")?.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-board-bots]");
-  if (!b || Number(b.dataset.boardBots) === boardBots) return;
-  noise(sound.page);
-  boardBots = Number(b.dataset.boardBots);
-  drawBoards();
-});
+  $("btn-boards")?.addEventListener("click", () => {
+    noise(sound.page);
+    overlay.classList.remove("hidden");
+    page = 0;
+    mark(0);
+    go(0, false);
+    follow();
+    if (!isSupabaseConfigured()) {
+      for (const p of pages) p.innerHTML = '<p class="board-empty">The leaderboard is kept online, and this copy of the game is not.</p>';
+      return;
+    }
+    pages.forEach((p, i) => {
+      p.innerHTML = '<p class="board-empty">Fetching the scores…</p>';
+      fillBoard(p, SOLO, { only: i === 0 ? "month" : "all" });
+    });
+  });
+  $("btn-close-boards")?.addEventListener("click", () => { noise(sound.click); overlay.classList.add("hidden"); });
+})();
 
 /* ---------------- the pieces, to flick through ---------------- */
 
@@ -494,7 +536,9 @@ $("board-pick")?.addEventListener("click", (e) => {
   }, { passive: true });
 
   // Start on a piece somewhere in the middle of the row, not the first.
-  globalThis.requestAnimationFrame?.(() => { go(2, false); mark(); });
+  // On a wide screen, where the whole row shows, from nearer its middle.
+  const wide = globalThis.matchMedia?.("(min-width: 700px)")?.matches;
+  globalThis.requestAnimationFrame?.(() => { go(wide ? 3 : 2, false); mark(); });
 
   // Along by one every few seconds, until it is touched.
   const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;

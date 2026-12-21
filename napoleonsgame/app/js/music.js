@@ -24,10 +24,10 @@
  * assets/music/v2/source/. The first music, "The Basement" (one piece for both, in
  * assets/music/), is kept in TRACKS: set VERSION to "v1" to hear it again.
  *
- * Who hears it: on by default on the front page and playing alone. In a room
- * every phone is on the same table, and four phones each playing the tune a
- * little apart is a mess, so only the host's starts with it on. Anyone can
- * change that, and the phone remembers.
+ * Who hears it: on by default on the front page. At the table it starts off,
+ * for everybody -- the room's own noises are enough to sit down to -- until
+ * the note at the top is pressed; the table remembers that apart from the
+ * front page (its own key), so the piano can be on and the band off.
  *
  * Only the page in front plays. A page in a tab you have left goes quiet, so
  * the front page's piano is never heard over the table's band. With two of
@@ -72,10 +72,15 @@ const LEVEL = 0.12;                       // the whole of it, under the noises
 
 let fallback = true;                      // what this page starts with, unasked
 let stored = null;                        // what this phone was last told
-try {
-  const s = localStorage.getItem("dani_music");
-  if (s === "on" || s === "off") stored = s === "on";
-} catch { /* private window */ }
+let key = "dani_music";                   // where that is kept: each page says
+const recall = () => {
+  stored = null;
+  try {
+    const s = localStorage.getItem(key);
+    if (s === "on" || s === "off") stored = s === "on";
+  } catch { /* private window */ }
+};
+recall();
 
 let track = TRACKS[VERSION].game;
 let ac = null;
@@ -100,8 +105,9 @@ export const musicOn = () => stored ?? fallback;
  * table) and what it starts with, before anyone has chosen: on for the front
  * page and solo, the host's phone in a room; off for a guest's.
  */
-export function setup({ on = true, track: name = "game", version = VERSION } = {}) {
+export function setup({ on = true, track: name = "game", version = VERSION, key: k = "dani_music" } = {}) {
   fallback = on;
+  if (k !== key) { key = k; recall(); }
   choose(name, version);
   // Fetched and decoded now, so it is ready the moment it may play.
   if (musicOn()) preload();
@@ -171,7 +177,7 @@ export function choose(name, version = VERSION) {
 
 export function setMusic(wanted) {
   stored = Boolean(wanted);
-  try { localStorage.setItem("dani_music", stored ? "on" : "off"); } catch { /* ignore */ }
+  try { localStorage.setItem(key, stored ? "on" : "off"); } catch { /* ignore */ }
   refresh();
 }
 

@@ -26,13 +26,15 @@
     </button>
   </div>
 
-  <!-- The leaderboards, a tap away rather than down the bottom of the page. -->
+  <!-- The leaderboard, a tap away rather than down the bottom of the page:
+       the cup, and the word beside it so nobody has to guess what it is. -->
   <div class="corner corner-left">
-    <button class="tab tab-icon" id="btn-boards" type="button" aria-label="Leaderboard">
+    <button class="tab tab-board" id="btn-boards" type="button">
       <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z" class="fill"/>
         <path d="M7.5 6H4.8v1.2a3.3 3.3 0 0 0 3.2 3.3M16.5 6h2.7v1.2a3.3 3.3 0 0 1-3.2 3.3M12 14v4M8.5 20h7"/>
       </svg>
+      <span>Leaderboard</span>
     </button>
   </div>
 
@@ -54,83 +56,116 @@
   <!-- start: two ways in, and nothing else -->
   <section id="view-start">
     <div class="ways">
-      <button class="btn btn-ghost btn-way" id="btn-friends" type="button">Play with friends</button>
-      <button class="btn btn-ghost btn-way" id="btn-single" type="button">Single player</button>
+      <button class="btn btn-ghost btn-way" id="btn-friends" type="button">
+        <!-- A group: one in front, two behind. -->
+        <svg class="ico ico-way" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8.6" r="3.1"/><path d="M6.4 19.5a5.6 5.6 0 0 1 11.2 0"/>
+          <circle cx="5.4" cy="10.2" r="2.2"/><path d="M1.6 17.4a4 4 0 0 1 4.9-3.5"/>
+          <circle cx="18.6" cy="10.2" r="2.2"/><path d="M22.4 17.4a4 4 0 0 0-4.9-3.5"/>
+        </svg>
+        <span>Play with friends</span>
+      </button>
+      <button class="btn btn-ghost btn-way" id="btn-single" type="button">
+        <!-- One person. -->
+        <svg class="ico ico-way" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8.2" r="3.4"/><path d="M5.8 19.5a6.2 6.2 0 0 1 12.4 0"/>
+        </svg>
+        <span>Single player</span>
+      </button>
     </div>
   </section>
 
-  <!-- with friends: a new room, or the code of one -->
+  <!-- with friends: start a room as the host, or join one as a guest -->
   <section id="view-friends" class="hidden">
-    <div class="panel">
-      <h2>Play with friends</h2>
-      <div class="stack narrow">
-        <button class="btn btn-icon" id="btn-create">
+    <div class="setup">
+      <h2 class="setup-title">Play with friends</h2>
+
+      <div class="opt">
+        <p class="opt-label">Host a game</p>
+        <button class="btn btn-icon btn-wide" id="btn-create" type="button">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>New room</span>
         </button>
+        <p class="opt-hint">A new room for your friends to join.</p>
+        <p class="opt-hint">You&rsquo;ll need the pack code from the cards.</p>
+      </div>
+
+      <div class="or" aria-hidden="true"><span>or</span></div>
+
+      <div class="opt">
+        <p class="opt-label">Join a game</p>
         <div class="join-row">
-          <input class="field" id="join-code" placeholder="CODE" maxlength="4"
+          <input class="field" id="join-code" placeholder="ROOM CODE" maxlength="4"
                  autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
-          <button class="btn btn-ghost btn-square" id="btn-join" aria-label="Join that room">
+          <button class="btn btn-ghost btn-square" id="btn-join" type="button" aria-label="Join that room">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
           </button>
         </div>
+        <p class="opt-hint">Type in the code your host was given.</p>
       </div>
     </div>
     <p class="msg" id="start-msg"></p>
-    <div class="btn-row"><button class="btn btn-ghost btn-back" type="button" data-back>Back</button></div>
+    <button class="link-back" type="button" data-back>Back</button>
   </section>
 
-  <!-- single player: how many computer players, and play -->
+  <!-- single player: who you play, how good they are, and whether to be shown round -->
   <section id="view-solo" class="hidden">
-    <div class="panel">
-      <h2>Single player</h2>
-      <div class="solo-row narrow">
-        <!-- How many computer players: the game is for three to five. -->
-        <svg class="ico ico-bot" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 8V4.5"/><circle cx="12" cy="3.5" r="1"/>
-          <circle cx="9.3" cy="13" r="1.2"/><circle cx="14.7" cy="13" r="1.2"/><path d="M3 12.5v3M21 12.5v3"/>
-        </svg>
-        <div class="pace-pick bots-pick" id="bots-pick" role="group" aria-label="How many computer players">
+    <div class="setup">
+      <h2 class="setup-title">Single player</h2>
+
+      <div class="opt">
+        <p class="opt-label" id="bots-label">Computer opponents</p>
+        <div class="pace-pick" id="bots-pick" role="group" aria-labelledby="bots-label">
           <button class="pace-btn" type="button" data-bots="2" aria-label="2 computer players">2</button>
           <button class="pace-btn" type="button" data-bots="3" aria-label="3 computer players">3</button>
           <button class="pace-btn" type="button" data-bots="4" aria-label="4 computer players">4</button>
         </div>
-        <button class="btn btn-square" id="btn-solo" aria-label="Play against 3 computer players">
-          <svg class="ico ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
-        </button>
+        <p class="opt-hint">Computer players at the table with you</p>
       </div>
-      <!-- How good they are: Hard ones remember every value they have seen and
-           read the bidding. Kept on a leaderboard of their own. -->
-      <div class="solo-row narrow level-row">
-        <svg class="ico ico-bot" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 18.5a8 8 0 0 1 16 0"/><path d="M12 18.5l4.2-5.6"/><circle cx="12" cy="18.5" r="1.1"/>
-        </svg>
-        <div class="pace-pick two level-pick" id="level-pick" role="group" aria-label="How good the computer players are">
+
+      <!-- Hard ones remember every value they have seen and read the bidding. -->
+      <div class="opt">
+        <p class="opt-label" id="level-label">Difficulty</p>
+        <div class="pace-pick two" id="level-pick" role="group" aria-labelledby="level-label">
           <button class="pace-btn" type="button" data-level="normal">Normal</button>
           <button class="pace-btn" type="button" data-level="hard">Hard</button>
         </div>
-        <span class="btn-square-space" aria-hidden="true"></span>
       </div>
+
+      <!-- A first game: Napoleon shows you round the table as you play. -->
+      <div class="opt">
+        <p class="opt-label" id="learn-label">First time playing?</p>
+        <div class="pace-pick two" id="learn-pick" role="group" aria-labelledby="learn-label">
+          <button class="pace-btn" type="button" data-learn="no">No</button>
+          <button class="pace-btn" type="button" data-learn="yes">Yes</button>
+        </div>
+      </div>
+
+      <button class="btn-play" id="btn-solo" type="button" aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11l8.6-5.5z"/></svg>
+      </button>
     </div>
-    <div class="btn-row"><button class="btn btn-ghost btn-back" type="button" data-back>Back</button></div>
+    <button class="link-back" type="button" data-back>Back</button>
   </section>
 
   <!-- name -->
   <section id="view-name" class="hidden">
-    <div class="panel">
-      <h2 id="name-heading">Your name</h2>
-      <div class="stack">
-        <input class="field" id="player-name" placeholder="NAME" maxlength="14"
-               autocomplete="off" spellcheck="false">
-        <!-- Only when starting a room: the code from Dani that comes with the cards. -->
-        <input class="field hidden" id="pack-code" placeholder="PACK CODE" maxlength="32"
-               autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Pack code">
-        <button class="btn" id="btn-name-go">Take a seat</button>
-        <button class="btn btn-ghost" id="btn-name-back">Back</button>
+    <!-- The same narrow column as the screens before it. -->
+    <div class="setup">
+      <div class="opt">
+        <h2 class="opt-label" id="name-heading">Your name</h2>
+        <div class="stack">
+          <input class="field" id="player-name" placeholder="NAME" maxlength="14"
+                 autocomplete="off" spellcheck="false">
+          <!-- Only when starting a room: the code from Dani that comes with the cards. -->
+          <input class="field hidden" id="pack-code" placeholder="PACK CODE" maxlength="32"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Pack code">
+          <button class="btn" id="btn-name-go">Take a seat</button>
+        </div>
       </div>
+      <p class="msg" id="name-msg"></p>
     </div>
-    <p class="msg" id="name-msg"></p>
+    <button class="link-back" type="button" id="btn-name-back">Back</button>
   </section>
 
   <!-- lobby -->
@@ -155,25 +190,23 @@
   </section>
 </main>
 
-<!-- The leaderboards, opened from the corner: against the computer, by how
-     many, and with friends, for the room code typed in (if there is one). -->
+<!-- The leaderboard, opened from the corner: everybody's best against the
+     computer, this month and of all time, swiped between. -->
 <div class="overlay hidden" id="boards-overlay" role="dialog" aria-modal="true" aria-labelledby="boards-title">
   <div class="overlay-body boards-body">
     <h2 class="boards-title" id="boards-title">Leaderboard</h2>
-    <div class="pace-pick two board-pick" id="board-level-pick" role="group" aria-label="Against normal or hard computer players">
-      <button class="pace-btn" type="button" data-board-level="normal">Normal</button>
-      <button class="pace-btn" type="button" data-board-level="hard">Hard</button>
+    <div class="swipe-tabs" id="board-tabs" role="tablist" aria-label="Which games">
+      <button class="swipe-tab on" type="button" role="tab" data-page="0" aria-selected="true">Monthly</button>
+      <button class="swipe-tab" type="button" role="tab" data-page="1" aria-selected="false">All time</button>
+      <span class="swipe-bar" aria-hidden="true"></span>
     </div>
-    <div class="pace-pick board-pick" id="board-pick" role="group" aria-label="Against how many computer players">
-      <button class="pace-btn" type="button" data-board-bots="2">2 bots</button>
-      <button class="pace-btn" type="button" data-board-bots="3">3 bots</button>
-      <button class="pace-btn" type="button" data-board-bots="4">4 bots</button>
+    <div class="swipe" id="board-swipe">
+      <div class="swipe-page board" id="board-month" role="tabpanel"></div>
+      <div class="swipe-page board" id="board-all" role="tabpanel"></div>
     </div>
-    <div class="board" id="board-bots"></div>
-    <div class="board" id="board-room"></div>
   </div>
-  <div class="overlay-foot btn-row">
-    <button class="btn btn-ghost" id="btn-close-boards" type="button">Back</button>
+  <div class="overlay-foot">
+    <button class="link-back" id="btn-close-boards" type="button">Back</button>
   </div>
 </div>
 

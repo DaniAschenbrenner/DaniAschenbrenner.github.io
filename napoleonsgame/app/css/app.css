@@ -343,7 +343,8 @@ button, input { font: inherit; color: inherit; }
 .mark-eye::before {
   content: "";
   position: absolute;
-  left: 4px; top: 1.5px;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
   width: 3px; height: 3px;
   background: var(--accent);
   border-radius: 50%;
@@ -710,7 +711,7 @@ button, input { font: inherit; color: inherit; }
 .seat-head { display: flex; align-items: center; gap: 4px; max-width: 100%; }
 
 .seat-name {
-  max-width: 9em;
+  max-width: 16em;                 /* a name may be 14 letters: all of it shows */
   text-transform: uppercase;
   font-size: 0.6rem;
   font-weight: 600;
@@ -893,6 +894,28 @@ button, input { font: inherit; color: inherit; }
 
 .value-row { display: flex; gap: var(--deck-gap, 8px); justify-content: center; }
 .value-slot { display: flex; flex-direction: column; align-items: center; }
+
+/* A private auction: no values, so what is happening is said where they would
+   lie, in the middle of the table, ruled like a chapter title. */
+.lot-private { min-height: calc(var(--w-card, 70px) * 1.397); align-items: center; }
+.lot-private-words { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.lot-private-kick { animation: none; }
+.lot-private-kick .story-rule { width: 26px; }
+.lot-private-title {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: clamp(0.95rem, 4.4vw, 1.25rem);
+  letter-spacing: 0.05em;
+  color: var(--white);
+}
+.lot-private-line {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: rgba(245, 242, 239, 0.6);
+}
 
 .value-eye .side-face { outline: 2px solid var(--white); outline-offset: -2px; }
 
@@ -1088,16 +1111,19 @@ button, input { font: inherit; color: inherit; }
   cursor: pointer;
 }
 
+/* The slider and Bid on one line: the slider takes most of it, and Bid sits
+   at its right-hand end, where the thumb lets go. */
 .bid-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  margin-top: 2px;
 }
+.bid-row .bid-track { flex: 1 1 auto; min-width: 0; }
+.controls .bid-row .bid-go { flex: 0 0 auto; min-width: 0; min-height: 38px; padding: 0 12px; font-size: 0.72rem; }
 
-.controls .bid-row .btn { min-height: 38px; padding: 0 8px; font-size: 0.78rem; }
+/* Pass: only the word, underlined, under the two -- not a second button. */
+.controls .bid-pass { margin: -2px auto 0; min-height: 30px; padding: 4px 14px; font-size: 0.7rem; }
 
 /* What to do with the card you drew: two to a row, as flat as the bid. */
 .card-row {
@@ -1443,6 +1469,7 @@ button, input { font: inherit; color: inherit; }
 
 .story-line {
   margin: 0;
+  text-wrap: balance;
   text-transform: uppercase;
   font-size: 0.62rem;
   letter-spacing: 0.3em;
@@ -1452,7 +1479,8 @@ button, input { font: inherit; color: inherit; }
 }
 
 /* Something done to you, said on the table: a dark band across the middle,
-   above the lot, in the table's own lettering. It never takes a tap. */
+   above the lot, in the table's own lettering. It stays until it is tapped
+   (or Space or Enter), and the table waits for it. */
 .notice {
   position: fixed;
   left: 50%;
@@ -1471,9 +1499,23 @@ button, input { font: inherit; color: inherit; }
   line-height: 1.4;
   letter-spacing: 0.04em;
   text-align: center;
-  pointer-events: none;
+  cursor: pointer;
   animation: story-in calc(0.35s * var(--motion, 1)) ease both;
 }
+.notice-text { margin: 0; text-wrap: balance; }
+
+/* "Tap to continue", under anything the table is waiting on you to read. */
+.tap-on {
+  margin: 7px 0 0;
+  font-family: var(--ui);
+  text-transform: uppercase;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: rgba(245, 242, 239, 0.42);
+  animation: tap-on 2.4s ease-in-out infinite;
+}
+@keyframes tap-on { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 
 .notice.out { animation: story-out calc(0.4s * var(--motion, 1)) ease forwards; }
 
@@ -1999,7 +2041,20 @@ button, input { font: inherit; color: inherit; }
 
 /* ---------- the front page (this page may scroll) ---------- */
 
-body.page-lobby { height: auto; min-height: 100%; }
+body.page-lobby { height: auto; min-height: 100%; overflow-x: clip; }
+
+/* On a computer the front page is drawn a little larger than on a phone,
+   and each of its screens sits in the middle of the window, top to bottom,
+   rather than all in the top half of it. Phones are as they were. */
+@media (min-width: 700px) {
+  html:has(> body.page-lobby) { font-size: 112.5%; }
+  body.page-lobby .sheet {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
 
 .sheet {
   max-width: 430px;
@@ -2018,7 +2073,9 @@ body.page-lobby { height: auto; min-height: 100%; }
 .corner-right { right: calc(env(safe-area-inset-right, 0px) + 6px); }
 .corner-left { left: calc(env(safe-area-inset-left, 0px) + 6px); }
 
-/* The leaderboards, opened from the corner. */
+/* The leaderboards, opened from the corner: on a page of its own, with
+   nothing of the front page showing through behind the names. */
+#boards-overlay { background: var(--bg); }
 .boards-body { max-width: 360px; }
 .boards-title {
   margin: 4px 0 14px;
@@ -2028,9 +2085,59 @@ body.page-lobby { height: auto; min-height: 100%; }
   font-weight: 600;
   text-align: center;
 }
-.board-pick { margin: 0 0 6px; }
-.board-pick .pace-btn { font-size: 0.7rem; }
-.boards-body .board { margin-top: 18px; }
+/* The cup in the corner, with its name beside it: in full white, so it reads
+   as the way to the leaderboard rather than as decoration. */
+.tab-board { gap: 7px; color: var(--white); letter-spacing: 0.08em; }
+.tab-board .tab-svg { opacity: 1; }
+
+/* Monthly · All time: two words over two pages, the underline sliding with
+   the swipe (lobby.js sets --at, 0 to 1). */
+.swipe-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 240px);
+  margin: 0 auto 6px;
+}
+.swipe-tab {
+  min-height: 34px;
+  background: none;
+  border: 0;
+  text-transform: uppercase;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(245, 242, 239, 0.45);
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.swipe-tab.on { color: var(--white); }
+.swipe-bar {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 50%;
+  height: 1px;
+  background: var(--white);
+  transform: translateX(calc(var(--at, 0) * 100%)) scaleX(0.5);
+}
+.swipe {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.swipe::-webkit-scrollbar { display: none; }
+.swipe-page {
+  flex: 0 0 100%;
+  max-width: none;
+  margin: 8px 0 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
 
 /* The game's own mark: the sword and its scabbard crossed through the name.
    It is the headline of the page, as wide as the page nearly allows. */
@@ -2038,36 +2145,65 @@ body.page-lobby { height: auto; min-height: 100%; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 10px -8px 22px;              /* clear of the fan's turned corners */
+  margin: 18px -8px 18px;              /* clear of the corners, and of the fan's turned corners */
 }
 
 .brand-logo {
   display: block;
-  width: clamp(170px, 56vw, 230px);
+  width: clamp(140px, 44vw, 190px);
   height: auto;
 }
 
-/* The front page's two ways in: quiet outlined buttons, one over the other. */
+/* The front page's two ways in: quiet outlined buttons, one over the other,
+   each with a line drawing of who you play with -- your friends, or you. */
 .ways {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  margin-top: 6px;
+  margin-top: 30px;
 }
 
 .btn-way {
-  width: min(100%, 260px);
+  width: min(100%, 280px);
   min-height: 50px;
+  gap: 12px;
   font-size: 0.74rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
+
+/* The drawing beside the words, the two centred together. The words lose
+   the spacing after their last letter, so they sit true. */
+.btn-way .ico-way {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+.btn-way span { margin-right: -0.06em; }
 
 /* Kept narrow and centred, rather than the width of the page. */
 .narrow { width: min(100%, 240px); margin-left: auto; margin-right: auto; }
 
-.btn-back { min-width: 120px; }
+/* The way back, everywhere: only the word, underlined, rather than a button. */
+.link-back {
+  display: block;
+  margin: 18px auto 0;
+  min-height: 36px;
+  padding: 6px 14px;
+  background: none;
+  border: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: rgba(245, 242, 239, 0.72);
+  text-decoration: underline;
+  text-decoration-color: rgba(245, 242, 239, 0.4);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.link-back:hover, .link-back:active { color: var(--white); text-decoration-color: var(--white); }
+.overlay-foot .link-back { margin-top: 0; }
 
 .title {
   text-align: center;
@@ -2086,6 +2222,25 @@ body.page-lobby { height: auto; min-height: 100%; }
 /* ---------- the pieces, flicked through ---------- */
 
 .carousel { margin: 0 -22px 16px; }
+/* Only at the front door: the screens behind it are a few choices each. */
+body:not(.at-start) .carousel { display: none; }
+
+/* A computer's screen is not a phone's: the fan of pieces goes the whole
+   width of it, larger, fading out at both ends, rather than cut off at the
+   width of the column the rest of the page keeps to. */
+@media (min-width: 700px) {
+  .carousel {
+    width: min(100vw, 1100px);
+    margin-left: calc(50% - min(50vw, 550px));
+    margin-right: 0;
+  }
+  .car-track {
+    --w-hero: clamp(110px, 12vw, 140px);
+    --w-read: 300px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+  }
+}
 
 /* A strip that scrolls sideways and stops with a card in the middle. The
    padding either end lets the first and last cards reach the middle too, and
@@ -2168,16 +2323,85 @@ body.page-lobby { height: auto; min-height: 100%; }
 .join-row { display: flex; gap: 8px; }
 .join-row .field { flex: 1 1 auto; min-width: 0; }
 
-.solo-row { display: flex; align-items: center; gap: 10px; }
-.solo-row .ico-bot { width: 24px; height: 24px; color: var(--soft); }
-.solo-row .bots-pick { flex: 1 1 auto; margin-top: 0; }
-.bots-pick .pace-btn { min-height: 34px; font-size: 0.8rem; }
-.solo-row .btn-square { min-height: 36px; height: 36px; width: 46px; }
-/* Normal or Hard, under how many: lined up with the row above, Play's room kept. */
-.level-row { margin-top: 10px; }
-.level-row .level-pick { flex: 1 1 auto; margin-top: 0; }
-.level-pick .pace-btn { min-height: 34px; font-size: 0.72rem; }
-.btn-square-space { flex: 0 0 auto; width: 46px; }
+/* The screens behind the front door: a title, a few choices each with its
+   name over it, and a word of what it means under it. Narrow and centred. */
+.setup {
+  width: min(100%, 280px);
+  margin: 26px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.setup-title {
+  margin: 0 0 2px;
+  text-align: center;
+  font-family: var(--hand);
+  font-size: 1.02rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--white);
+}
+.opt { display: flex; flex-direction: column; gap: 7px; }
+/* A second note under the same choice follows straight on from the first. */
+.opt-hint + .opt-hint { margin-top: -7px; }
+/* A message under the choices takes room only when there is one to give. */
+.setup .msg { margin: -8px 0 0; }
+.setup .msg:empty { display: none; }
+.opt-label {
+  margin: 0;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--soft);
+}
+.opt-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.56rem;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: rgba(245, 242, 239, 0.5);
+}
+.opt .pace-pick { margin-top: 0; }
+.opt .pace-btn { min-height: 38px; font-size: 0.7rem; letter-spacing: 0.06em; }
+#bots-pick .pace-btn { font-size: 0.86rem; }
+.btn-wide { width: 100%; }
+
+/* "or", between hosting and joining: a hairline either side of it. */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -4px 0;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgba(245, 242, 239, 0.45);
+}
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* Play: a round button, the one solid thing on the screen. */
+.btn-play {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: 6px auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--bg);
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s ease;
+}
+.btn-play svg { width: 26px; height: 26px; fill: currentColor; margin-left: 3px; }
+.btn-play:active { transform: scale(0.96); }
 
 /* No boxes -- a hairline parts one thing from the next. */
 .panel { padding: 0 0 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
@@ -2338,6 +2562,14 @@ body.page-lobby { height: auto; min-height: 100%; }
 .end-banner .board { margin-top: 0; max-height: 38vh; overflow-y: auto; }
 .end-banner .btn { font-size: 0.72rem; min-height: 38px; }
 
+/* On a phone, narrow enough that the seats either side -- and the values
+   just turned over at them -- still show beside it. Once its leaderboard
+   is open, it takes the width the board needs. */
+@media (max-width: 560px) {
+  .end-banner:not(:has(.board:not(.hidden))) { width: min(300px, 58vw); padding: 14px 12px 12px; gap: 9px; }
+  .end-banner:not(:has(.board:not(.hidden))) .btn { padding: 0 14px; min-height: 36px; }
+}
+
 .full-log p { margin: 0 0 2px; font-size: 0.8rem; line-height: 1.5; color: rgba(245, 242, 239, 0.6); }
 .full-log p.loud { color: var(--white); margin-top: 7px; }
 
@@ -2367,6 +2599,100 @@ body.page-lobby { height: auto; min-height: 100%; }
 .hammer > .spy-caption {
   position: absolute;
   z-index: 3;
+  transform: translate(-50%, -100%);   /* its foot just over the two cards */
+  text-align: center;
+  text-wrap: balance;                  /* table.js keeps it as wide as they are */
+}
+
+/* Your own Spy's look, waiting to be read: it takes the tap that ends it, and
+   the table behind it dims a little so the value is the one thing to see. */
+.hammer.spy-look.waiting {
+  pointer-events: auto;
+  cursor: pointer;
+  background: rgba(10, 9, 8, 0.38);
+  z-index: 24;
+}
+.hammer > .spy-tap {
+  position: absolute;
+  margin: 0;
   transform: translate(-50%, -50%);
   white-space: nowrap;
+}
+
+/* ---------- Napoleon, showing a newcomer round ---------- */
+
+/* The table dims a little behind him -- far less than a chapter title -- and
+   he stands in the top corner, under the bar, clear of the middle of the
+   table and of the bidding, with what he says beside him. */
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  cursor: pointer;
+  background: rgba(10, 9, 8, 0.32);
+  animation: story-in calc(0.3s * var(--motion, 1)) ease both;
+}
+.guide.out { animation: story-out 0.3s ease forwards; }
+
+.guide-who {
+  position: absolute;
+  left: calc(env(safe-area-inset-left, 0px) + 10px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  top: calc(env(safe-area-inset-top, 0px) + 54px);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 440px;
+}
+
+.guide-man {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 81px;                    /* a card's own shape: 1 by 1.397 */
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+  animation: guide-up calc(0.45s * var(--motion, 1)) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* What he says: the table's dark band, with a tail pointing down at him. */
+.guide-bubble {
+  position: relative;
+  flex: 1 1 auto;
+  margin-bottom: 30px;
+  padding: 11px 15px 9px;
+  border: 1px solid rgba(245, 242, 239, 0.4);
+  border-radius: 8px;
+  background: rgba(20, 18, 17, 0.94);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+.guide-bubble::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  bottom: 12px;
+  width: 10px;
+  height: 10px;
+  background: rgba(20, 18, 17, 0.94);
+  border-left: 1px solid rgba(245, 242, 239, 0.4);
+  border-bottom: 1px solid rgba(245, 242, 239, 0.4);
+  transform: rotate(45deg);
+}
+.guide-bubble.next .guide-text { animation: story-rise calc(0.35s * var(--motion, 1)) ease both; }
+.guide-text {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+  color: var(--white);
+}
+.guide-bubble .tap-on { text-align: right; }
+
+@keyframes guide-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-man, .guide-bubble.next .guide-text, .tap-on { animation: none; }
 }
