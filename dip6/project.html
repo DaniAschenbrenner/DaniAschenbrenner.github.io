@@ -86,30 +86,43 @@ let store={};try{store=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}}ca
 const id=new URLSearchParams(location.search).get('id'),c=cases.find(x=>x.id===id),main=document.getElementById('main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function data(){if(!store[id])store[id]={fields:{},notes:[],images:[],links:[]};let d=store[id];d.fields=d.fields||{};d.notes=d.notes||[];d.images=d.images||[];d.links=d.links||[];return d}
-function save(){
+async function save(){
  try{
   const compact={};
   Object.keys(store).forEach(k=>{const x=store[k]||{};compact[k]={fields:x.fields||{},notes:x.notes||[],links:x.links||[],images:(x.images||[]).map(im=>({id:im.id,caption:im.caption||''}))};});
   const payload=JSON.stringify(compact);
+  // IndexedDB is the primary durable store; localStorage remains a migration/backup copy.
   localStorage.setItem(storageKey,payload);
-  // Verify that the browser accepted the write before reporting success.
-  if(localStorage.getItem(storageKey)!==payload) throw new Error('Storage verification failed');
+  const db=await openImageDB();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction('projectData','readwrite');
+    tx.objectStore('projectData').put({key:'all',data:compact,updatedAt:Date.now()});
+    tx.oncomplete=()=>resolve(true); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error||new Error('Save transaction aborted'));
+  });
+  db.close();
+  const verify=await readAllProjectData();
+  if(!verify || JSON.stringify(verify)!==JSON.stringify(compact)) throw new Error('IndexedDB verification failed');
   return true;
  }catch(e){console.error('Project data save failed:',e);alert('Saving failed in this browser. Check that site storage is enabled and not full.');return false}
 }
-function openImageDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(imageDBName,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(imageStoreName))db.createObjectStore(imageStoreName,{keyPath:'projectId'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function openImageDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(imageDBName,2);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(imageStoreName))db.createObjectStore(imageStoreName,{keyPath:'projectId'});if(!db.objectStoreNames.contains('projectData'))db.createObjectStore('projectData',{keyPath:'key'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function readAllProjectData(){return openImageDB().then(db=>new Promise((resolve,reject)=>{const req=db.transaction('projectData','readonly').objectStore('projectData').get('all');req.onsuccess=()=>{db.close();resolve(req.result?.data||null)};req.onerror=()=>{db.close();reject(req.error)}}))}
 async function readProjectImages(projectId){const db=await openImageDB();return new Promise((resolve,reject)=>{const req=db.transaction(imageStoreName,'readonly').objectStore(imageStoreName).get(projectId);req.onsuccess=()=>{db.close();resolve(req.result?.images||[])};req.onerror=()=>{db.close();reject(req.error)}})}
 async function writeProjectImages(projectId,images){const db=await openImageDB();return new Promise((resolve,reject)=>{const tx=db.transaction(imageStoreName,'readwrite');tx.objectStore(imageStoreName).put({projectId,images});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)}})}
 async function deleteProjectImages(projectId){const db=await openImageDB();return new Promise((resolve,reject)=>{const tx=db.transaction(imageStoreName,'readwrite');tx.objectStore(imageStoreName).delete(projectId);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)}})}
 async function initialiseImages(){
- // Move any previously uploaded base64 images out of localStorage before saving notes.
+ // Load the durable database first. If this is the first upgraded visit, migrate the previous localStorage data.
+ const durable=await readAllProjectData();
+ if(durable && typeof durable==='object') store=durable;
+ else {try{store=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}}catch(e){store={}}}
  for(const [projectId,entry] of Object.entries(store)){
+  entry.fields=entry.fields||{};entry.notes=entry.notes||[];entry.images=entry.images||[];entry.links=entry.links||[];
   const legacy=(entry.images||[]).filter(im=>im.data);
   if(legacy.length){const existing=await readProjectImages(projectId);await writeProjectImages(projectId,[...existing,...legacy]);entry.images=(entry.images||[]).map(im=>({id:im.id,caption:im.caption||''}));}
  }
  const current=data();
  current.images=await readProjectImages(id);
- save();
+ await save();
  render();
 }
 function showImage(imageId){
@@ -136,24 +149,24 @@ function render(){
  <div class="research-head" style="margin-top:24px"><h2>Notes</h2><button id="add-note">＋ Add note</button></div><div id="notes">${custom||'<div class="empty">No notes yet.</div>'}</div><div id="note-compose"></div></section></div>`;
  document.getElementById('edit-fields').onclick=()=>{
   document.getElementById('field-editor').innerHTML=`<div class="editor"><div class="edit-grid">${cats.map(([k,label])=>`<label>${label}<textarea data-field="${k}" rows="5" placeholder="Add ${label.toLowerCase()}…">${esc(d.fields[k]||'')}</textarea></label>`).join('')}</div><div class="actions"><button class="primary" id="save-fields">Save</button><button id="cancel-fields">Cancel</button></div></div>`;
-  document.getElementById('save-fields').onclick=()=>{document.querySelectorAll('[data-field]').forEach(el=>d.fields[el.dataset.field]=el.value.trim());save();render()};
+  document.getElementById('save-fields').onclick=async()=>{document.querySelectorAll('[data-field]').forEach(el=>d.fields[el.dataset.field]=el.value.trim());if(await save())render()};
   document.getElementById('cancel-fields').onclick=()=>document.getElementById('field-editor').innerHTML='';
  };
  document.getElementById('add-note').onclick=()=>noteForm({id:'n'+Date.now(),title:'',text:''});
  document.querySelectorAll('[data-note-edit]').forEach(b=>b.onclick=()=>noteForm(d.notes.find(n=>n.id===b.dataset.noteEdit)));
- document.querySelectorAll('[data-note-delete]').forEach(b=>b.onclick=()=>{if(confirm('Delete this note?')){d.notes=d.notes.filter(n=>n.id!==b.dataset.noteDelete);save();render()}});
+ document.querySelectorAll('[data-note-delete]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this note?')){d.notes=d.notes.filter(n=>n.id!==b.dataset.noteDelete);if(await save())render()}});
  document.getElementById('upload-trigger').onclick=()=>document.getElementById('image-upload').click();
- document.getElementById('image-upload').onchange=async e=>{try{for(const file of [...e.target.files]){const dataUrl=await compressImage(file);d.images.push({id:'img'+Date.now()+Math.random().toString(36).slice(2,5),data:dataUrl,caption:''});}await writeProjectImages(id,d.images);save();render();const last=d.images[d.images.length-1];if(last)imageForm(last.id)}catch(err){alert('The image could not be saved. Try a smaller image or another browser.')}};
+ document.getElementById('image-upload').onchange=async e=>{try{for(const file of [...e.target.files]){const dataUrl=await compressImage(file);d.images.push({id:'img'+Date.now()+Math.random().toString(36).slice(2,5),data:dataUrl,caption:''});}await writeProjectImages(id,d.images);if(await save())render();const last=d.images[d.images.length-1];if(last)imageForm(last.id)}catch(err){alert('The image could not be saved. Try a smaller image or another browser.')}};
  document.querySelectorAll('[data-image-open]').forEach(b=>b.onclick=()=>showImage(b.dataset.imageOpen));
  document.querySelectorAll('[data-image-edit]').forEach(b=>b.onclick=()=>imageForm(b.dataset.imageEdit));
- document.querySelectorAll('[data-image-delete]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this image?')){d.images=d.images.filter(x=>x.id!==b.dataset.imageDelete);await writeProjectImages(id,d.images);save();render()}});
+ document.querySelectorAll('[data-image-delete]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this image?')){d.images=d.images.filter(x=>x.id!==b.dataset.imageDelete);await writeProjectImages(id,d.images);if(await save())render()}});
  document.getElementById('add-link').onclick=()=>linkForm({id:'l'+Date.now(),title:'',url:''});
  document.querySelectorAll('[data-link-edit]').forEach(b=>b.onclick=()=>linkForm(d.links.find(x=>x.id===b.dataset.linkEdit)));
- document.querySelectorAll('[data-link-delete]').forEach(b=>b.onclick=()=>{if(confirm('Delete this link?')){d.links=d.links.filter(x=>x.id!==b.dataset.linkDelete);if(save()){render();}}});
+ document.querySelectorAll('[data-link-delete]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this link?')){d.links=d.links.filter(x=>x.id!==b.dataset.linkDelete);if(await save())render()}});
 }
-function noteForm(n){const host=document.getElementById('note-compose');host.innerHTML=`<div class="editor compose"><label>Title (optional)<input type="text" id="note-title" value="${esc(n.title)}" placeholder="Leave blank for an untitled note"></label><label>Note<textarea id="note-text" rows="5">${esc(n.text)}</textarea></label><div class="actions"><button class="primary" id="note-save">Save note</button><button id="note-cancel">Cancel</button></div></div>`;document.getElementById('note-save').onclick=()=>{const title=document.getElementById('note-title').value.trim(),text=document.getElementById('note-text').value.trim();if(!text){alert('Please write something before saving the note.');return;}let item=data().notes.find(x=>x.id===n.id);if(!item){item={id:n.id,title:'',text:''};data().notes.push(item)}item.title=title;item.text=text;if(save()){render();}};document.getElementById('note-cancel').onclick=()=>host.innerHTML=''}
-function imageForm(imageId){const item=data().images.find(x=>x.id===imageId);if(!item)return;const host=document.getElementById('image-compose');host.innerHTML=`<div class="editor compose"><label>Image description<input type="text" id="image-caption" value="${esc(item.caption)}" placeholder="Describe this image"></label><div class="actions"><button class="primary" id="caption-save">Save description</button><button id="caption-cancel">Cancel</button></div></div>`;document.getElementById('caption-save').onclick=async()=>{const current=data().images.find(x=>x.id===imageId);if(!current)return;current.caption=document.getElementById('image-caption').value.trim();try{await writeProjectImages(id,data().images);if(!save())return;render()}catch(err){console.error('Caption save failed:',err);alert('The caption could not be saved. Please try again.')}};document.getElementById('caption-cancel').onclick=()=>host.innerHTML=''}
-function linkForm(link){const host=document.getElementById('link-compose');host.innerHTML=`<div class="editor link-form"><label>Title<input type="text" id="link-title" value="${esc(link.title)}" placeholder="e.g. Project website"></label><label>URL<input type="text" id="link-url" value="${esc(link.url)}" placeholder="https://…"></label><div class="actions"><button class="primary" id="link-save">Save link</button><button id="link-cancel">Cancel</button></div></div>`;document.getElementById('link-save').onclick=()=>{const title=document.getElementById('link-title').value.trim(),raw=document.getElementById('link-url').value.trim();if(!title||!raw){alert('Please add both a title and a link.');return;}let url;try{url=new URL(raw.startsWith('http://')||raw.startsWith('https://')?raw:'https://'+raw);if(!['http:','https:'].includes(url.protocol))throw new Error('Invalid protocol')}catch(e){alert('Please enter a valid web address.');return;}let item=data().links.find(x=>x.id===link.id);if(!item){item={id:link.id,title:'',url:''};data().links.push(item)}item.title=title;item.url=url.href;if(save()){render();}};document.getElementById('link-cancel').onclick=()=>host.innerHTML=''}
+function noteForm(n){const host=document.getElementById('note-compose');host.innerHTML=`<div class="editor compose"><label>Title (optional)<input type="text" id="note-title" value="${esc(n.title)}" placeholder="Leave blank for an untitled note"></label><label>Note<textarea id="note-text" rows="5">${esc(n.text)}</textarea></label><div class="actions"><button class="primary" id="note-save">Save note</button><button id="note-cancel">Cancel</button></div></div>`;document.getElementById('note-save').onclick=async()=>{const title=document.getElementById('note-title').value.trim(),text=document.getElementById('note-text').value.trim();if(!text){alert('Please write something before saving the note.');return;}let item=data().notes.find(x=>x.id===n.id);if(!item){item={id:n.id,title:'',text:''};data().notes.push(item)}item.title=title;item.text=text;if(await save()){render();}};document.getElementById('note-cancel').onclick=()=>host.innerHTML=''}
+function imageForm(imageId){const item=data().images.find(x=>x.id===imageId);if(!item)return;const host=document.getElementById('image-compose');host.innerHTML=`<div class="editor compose"><label>Image description<input type="text" id="image-caption" value="${esc(item.caption)}" placeholder="Describe this image"></label><div class="actions"><button class="primary" id="caption-save">Save description</button><button id="caption-cancel">Cancel</button></div></div>`;document.getElementById('caption-save').onclick=async()=>{const current=data().images.find(x=>x.id===imageId);if(!current)return;current.caption=document.getElementById('image-caption').value.trim();try{await writeProjectImages(id,data().images);if(!(await save()))return;render()}catch(err){console.error('Caption save failed:',err);alert('The caption could not be saved. Please try again.')}};document.getElementById('caption-cancel').onclick=()=>host.innerHTML=''}
+function linkForm(link){const host=document.getElementById('link-compose');host.innerHTML=`<div class="editor link-form"><label>Title<input type="text" id="link-title" value="${esc(link.title)}" placeholder="e.g. Project website"></label><label>URL<input type="text" id="link-url" value="${esc(link.url)}" placeholder="https://…"></label><div class="actions"><button class="primary" id="link-save">Save link</button><button id="link-cancel">Cancel</button></div></div>`;document.getElementById('link-save').onclick=async()=>{const title=document.getElementById('link-title').value.trim(),raw=document.getElementById('link-url').value.trim();if(!title||!raw){alert('Please add both a title and a link.');return;}let url;try{url=new URL(raw.startsWith('http://')||raw.startsWith('https://')?raw:'https://'+raw);if(!['http:','https:'].includes(url.protocol))throw new Error('Invalid protocol')}catch(e){alert('Please enter a valid web address.');return;}let item=data().links.find(x=>x.id===link.id);if(!item){item={id:link.id,title:'',url:''};data().links.push(item)}item.title=title;item.url=url.href;if(await save()){render();}};document.getElementById('link-cancel').onclick=()=>host.innerHTML=''}
 async function compressImage(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const max=1500,ratio=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*ratio);canvas.height=Math.round(img.height*ratio);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.78))};img.onerror=reject;img.src=reader.result};reader.onerror=reject;reader.readAsDataURL(file)})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('image-lightbox')?.classList.remove('open')});
 initialiseImages().catch(err=>{console.error(err);data().images=[];render()});
