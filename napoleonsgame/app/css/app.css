@@ -1240,6 +1240,11 @@ button, input { font: inherit; color: inherit; }
 .choice-row.many { --w-piece: calc(var(--w-card) * 0.65); }
 .controls .choice-row.many { --w-piece: calc(var(--w-card) * 0.5); }
 
+/* One line, whatever the names under them: those are cut short instead. */
+.choice-row.one-line { flex-wrap: nowrap; gap: 6px; }
+.choice-row.one-line .choice { min-width: 0; }
+.choice-row.one-line .choice-who { max-width: 100%; }
+
 .choice-who {
   text-transform: uppercase;
   font-size: 0.52rem;

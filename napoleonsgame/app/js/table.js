@@ -2291,8 +2291,9 @@ export class Table {
    * An action card held up in the middle is there to be read, so it takes all
    * the felt there is between the decks and whatever is being asked under it
    * -- measured as it stands, because a question with pieces to pick from is
-   * twice the height of one with two buttons. It is never narrower than
-   * #layout's own figure, and never wider than the middle.
+   * twice the height of one with two buttons. It is never wider than the middle,
+   * and narrower than #layout's own figure only when the question would
+   * otherwise be covered by it.
    */
   #fitAction(stage, centre, lo, floor) {
     const card = stage.querySelector?.(".card-action");
@@ -2302,7 +2303,8 @@ export class Table {
     const rest = Math.max(0, stage.offsetHeight - card.offsetHeight);
     const tall = (floor - lo - rest - 4) / 1.397;
     const wide = centre.clientWidth * 0.9;
-    const w = Math.max(base, Math.min(wide, tall));
+    const least = (this.cardH || 0) / 1.397 * 0.7;
+    const w = tall < base ? Math.max(least, tall) : Math.max(base, Math.min(wide, tall));
     if (!(w > 0)) return;
     const now = parseFloat(stage.style.getPropertyValue("--w-act")) || 0;
     if (Math.abs(now - w) >= 1) stage.style.setProperty("--w-act", `${Math.round(w)}px`);
@@ -3519,7 +3521,8 @@ export class Table {
     const rest = options.filter((o) => !o.pieceId && !o.givePieceId);
 
     const pieceRow = (ids, onTap, picked) => {
-      const row = div("choice-row" + (ids.length > 4 ? " many" : ""));
+      // Up to five on one line, so the card above keeps its room.
+      const row = div("choice-row" + (ids.length > 4 ? " many" : "") + (ids.length <= 5 ? " one-line" : ""));
       for (const id of ids) {
         const pc = index.get(id);
         if (!pc) continue;
@@ -3545,7 +3548,10 @@ export class Table {
         const takeIt = (id) => done(options.find((o) => o.givePieceId === give && o.takePieceId === id));
         const giveIt = (id) => { give = id; sound.click(); draw(); };
         host.append(el("p", "pick-step", give ? "Now tap the piece you want for it" : "Tap the piece you'll give"));
-        host.append(pieceRow(gives, giveIt, give));
+        // With four or more to pick from, your own row gives way to the card
+        // above: the one you picked is ringed at your place, and the others can
+        // still be tapped there.
+        if (!give || takes.length <= 3) host.append(pieceRow(gives, giveIt, give));
         if (give) host.append(pieceRow(takes, takeIt));
         this.picking = {
           ids: new Set([...gives, ...takes]),
