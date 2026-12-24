@@ -4,7 +4,7 @@ import {
   createRoom, findRoom, joinRoom, listSeats, setReady, leaveRoom,
   watchRoom, setRoomStatus, getRoom, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
 } from "./rooms.js";
-import { saveSession, clearSession, loadSession } from "./session.js";
+import { saveSession, clearSession, loadSession, keptSeat, forgetSeat } from "./session.js";
 import { fillBoard, saveScores, SOLO } from "./leaderboard.js";
 import {
   me as account, usernameFree, signUp, finishSignUp, signUpHalfway, logIn, logOut, fetchProfile, saveProfile,
@@ -92,6 +92,8 @@ const forgetPack = () => { try { localStorage.removeItem(PACK_KEY); } catch { /*
 
 function askName(heading) {
   $("name-heading").textContent = heading;
+  // The box says "name" already; which room is being joined is worth saying.
+  $("name-heading").className = intent === "create" ? "sr-only" : "opt-label";
   // Signed in, your username is your name at a friend's table too.
   if (!$("player-name").value) $("player-name").value = account()?.username ?? lastName();
   const starting = intent === "create";
@@ -294,10 +296,10 @@ async function refreshSeats() {
       li.append(host);
     }
 
-    const ready = document.createElement("span");
-    ready.className = "tag" + (s.ready ? " tag-ready" : "");
-    ready.textContent = s.ready ? "ready" : "waiting";
-    li.append(ready);
+    // A tick once they are ready, and until then the ring it will go in.
+    li.insertAdjacentHTML("beforeend", `<svg class="ready-mark${s.ready ? " on" : ""}" viewBox="0 0 24 24" role="img" `
+      + `aria-label="${s.ready ? "ready" : "not ready yet"}">`
+      + (s.ready ? '<path d="M5 12.5l4.6 4.6L19 7.4"/>' : '<circle cx="12" cy="12" r="6"/>') + "</svg>");
 
     list.append(li);
   }
@@ -358,16 +360,45 @@ function goToTable() {
 }
 
 /**
+ * A guest whose browser closed in the middle of a friends' game: if it is
+ * still going and their seat is still theirs, straight back to it.
+ */
+async function backToSeat() {
+  const seat = keptSeat();
+  if (!seat) return false;
+  try {
+    const row = await getRoom(seat.roomId);
+    // A table nothing has happened at for half an hour has been given up on.
+    const quiet = Date.now() - Date.parse(row.updated_at ?? "");
+    const theirs = row.status === "playing" && !(quiet > 30 * 60_000)
+      && (await listSeats(seat.roomId)).some((x) => x.id === seat.playerId);
+    if (!theirs) {
+      forgetSeat();
+      if (invited) { show("friends"); await knock(invited); return true; }
+      return false;
+    }
+    // Gone on to something else while this was being looked up: leave them to it.
+    if (loadSession() || !document.body.classList.contains("at-start")) return false;
+    saveSession(seat);
+    location.href = "game.html";
+    return true;
+  } catch {
+    return false;                          // offline: the seat is kept for the next try
+  }
+}
+
+/**
  * Back from a finished game: straight into the same room's lobby, with the
  * same seat and the same code, ready to go again.
  */
 (async () => {
   const s = loadSession();
-  if (invited && isSupabaseConfigured() && s?.code !== invited) {
+  if (invited && isSupabaseConfigured() && (s ?? keptSeat())?.code !== invited) {
     clearSession();
     show("friends");                       // where Back leads, and where a room that isn't there is said
     return knock(invited);
   }
+  if (!s && isSupabaseConfigured() && await backToSeat()) return;
   if (s?.mode !== "online" || !s.code || !isSupabaseConfigured()) return;
   try {
     room = await findRoom(s.code);
@@ -486,6 +517,7 @@ function askSignUp(why = "") {
   const half = signUpHalfway();
   for (const id of ["new-email", "new-pass", "sign-up-hint", "sign-up-links"]) $(id).classList.toggle("hidden", half);
   $("sign-up-heading").textContent = half ? "Choose a username" : "Sign up";
+  $("sign-up-heading").className = half ? "opt-label" : "sr-only";   // the button says "Sign up"
   say($("new-msg"), why);
   show("signUp");
   $("new-name").focus();

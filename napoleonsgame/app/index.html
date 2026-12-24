@@ -127,7 +127,6 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>New room</span>
         </button>
-        <p class="opt-hint">A new room for your friends to join.</p>
         <p class="opt-hint">You&rsquo;ll need the pack code from the cards.</p>
       </div>
 
@@ -142,7 +141,6 @@
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
           </button>
         </div>
-        <p class="opt-hint">Type in the code your host was given.</p>
       </div>
     </div>
     <p class="msg" id="start-msg"></p>
@@ -153,8 +151,8 @@
        game. Who they are, and how good, is the generals' business
        (js/generals.js). -->
   <section id="view-solo" class="hidden">
-    <h2 class="sr-only">How many players, you included</h2>
     <div class="seats-pick" id="players-pick">
+        <h2 class="opt-label">Players</h2>
         <button class="seats-btn" type="button" data-players="3" aria-label="3 players">
           <span class="seats-n">3</span>
           <svg class="ico seats-ico" viewBox="0 0 36 24" style="width:51px" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
@@ -175,7 +173,7 @@
   <section id="view-who" class="hidden">
     <div class="setup">
       <div class="opt">
-        <h2 class="opt-label" id="who-heading">Your username or email</h2>
+        <h2 class="sr-only" id="who-heading">Your username or email</h2>
         <div class="stack">
           <input class="field" id="who-name" placeholder="USERNAME OR EMAIL" maxlength="200"
                  autocomplete="username" autocapitalize="off" spellcheck="false" aria-labelledby="who-heading">
@@ -230,7 +228,7 @@
   <section id="view-sign-up" class="hidden">
     <div class="setup">
       <div class="opt">
-        <h2 class="opt-label" id="sign-up-heading">Sign up</h2>
+        <h2 class="sr-only" id="sign-up-heading">Sign up</h2>
         <div class="stack">
           <input class="field" id="new-name" placeholder="USERNAME" maxlength="14"
                  autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Username">

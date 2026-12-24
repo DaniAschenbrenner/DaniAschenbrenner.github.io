@@ -694,12 +694,22 @@ export class Table {
       node.setAttribute?.("aria-live", "assertive");
       layer.append(node);
       document.body.append(layer);
+      this.#clearOfCard(node);
       pause.dismissible(layer, () => {
         sound.click();
         layer.classList.add("out");
         setTimeout(() => { layer.remove?.(); release(); done(); }, fade);
       });
     }));
+  }
+
+  /** A message goes under the card in play, not over the words it is about. */
+  #clearOfCard(node) {
+    const card = this.els.stage?.querySelector?.(".card-action")?.getBoundingClientRect?.();
+    const h = node.offsetHeight;
+    if (!card?.height || !h) return;
+    const top = Math.min(card.bottom + 10, globalThis.innerHeight - h - 12);
+    node.style.top = `${Math.round(top + h / 2)}px`;      // placed by its middle
   }
 
   /**

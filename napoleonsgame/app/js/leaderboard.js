@@ -197,7 +197,7 @@ function drawBoard(host, rows, { code, fresh, guest = null, period: shown, onPer
   if (!bare) {
     const h = document.createElement("h3");
     h.textContent = solo ? "Against the computer"
-      : bots ? `Against ${bots} ${isHard(code) ? "hard " : ""}computer players` : `With friends · room ${code}`;
+      : bots ? `Against ${bots} ${isHard(code) ? "hard " : ""}computer players` : "With friends";
     host.append(h);
   }
 
@@ -301,7 +301,7 @@ function quiet(text) {
 export function boardRow(r, { fresh = null, solo = false, me = false } = {}) {
   const row = document.createElement("div");
   const mine = me || (fresh && r.played_at && Math.abs(Date.parse(r.played_at) - Date.parse(fresh)) < 2000);
-  row.className = "board-row" + (mine ? " fresh" : "") + (r.place <= 3 ? " podium" : "");
+  row.className = "board-row" + (mine ? " fresh" : "") + (r.place <= 3 ? " podium" : "") + (Number(r.place) === 1 ? " first" : "");
   const cell = (parent, cls, text) => {
     const c = document.createElement("span");
     c.className = cls;

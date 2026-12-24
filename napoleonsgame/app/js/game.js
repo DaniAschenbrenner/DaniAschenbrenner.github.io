@@ -13,7 +13,7 @@ import { createGame, runOpening, takeTurn, viewFor, makeRng, bankPieces, piecesO
 import { generalAgent, paramsFor } from "./engine/general-agent.js";
 import { FAKE } from "./engine/cards.js";
 import { Table } from "./table.js";
-import { loadSession, saveSession, clearSession } from "./session.js";
+import { loadSession, saveSession, clearSession, keepSeat, forgetSeat } from "./session.js";
 import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
   reopenRoom, setReady, readAnswer,
@@ -663,6 +663,7 @@ async function runHost() {
 /* ---------------- guest ---------------- */
 
 async function runGuest() {
+  keepSeat(session);           // so a browser closed by mistake is not a seat lost
   // The host's engine still has a seat for you and will wait at it, which is
   // worth knowing before you go rather than after.
   wireLeave({
@@ -696,6 +697,7 @@ async function runGuest() {
 
     if (st.over && !ended) {
       ended = true;
+      forgetSeat();
       letSleep();
       ui.showScores(st.scores ?? [], st.winners ?? []);
       waitForBoard(st.scores, view?.you?.name);
