@@ -1019,7 +1019,7 @@ export class Table {
     const box = div("pack-box");
     const front = div("pack-front");
     const logo = el("img", "pack-logo");
-    logo.src = "assets/brand/logo.png";
+    logo.src = "assets/brand/logo.webp";
     logo.alt = "";
     front.append(logo);
     box.append(front);

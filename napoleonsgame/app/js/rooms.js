@@ -20,7 +20,12 @@ export async function createRoom(packCode) {
   const sb = await getSupabase();
   const { data, error } = await sb.rpc("dani_create_room", { p_pack_code: packCode ?? "" });
   if (!error && data?.id) return data;
-  if (error && /pack code/i.test(error.message)) {
+  if (error && /too many tries/i.test(error.message)) {
+    throw new Error("Too many tries. Please wait a few minutes.");
+  }
+  // No room and no error is a wrong code (so the database can keep count of
+  // them); before that it was an error that said "pack code".
+  if (!error || /pack code/i.test(error.message)) {
     throw new BadPackCode("That pack code isn't right. Check the card that came with your pack.");
   }
   if (error?.code === "PGRST202") {   // the function isn't there: supabase/pack-codes.sql not run yet
@@ -65,18 +70,29 @@ export async function reopenRoom(roomId) {
   if (error) throw new Error(error.message);
 }
 
+/** Given up on after a while, so something lost on the way can be sent again. */
+const patiently = (q) => (globalThis.AbortSignal?.timeout ? q.abortSignal(AbortSignal.timeout(8000)) : q);
+
 /** Host only: publish the board. Touches `state` alone so answers aren't clobbered. */
 export async function publishState(roomId, state) {
   const sb = await getSupabase();
-  const { error } = await sb.from(T_ROOMS).update({ state }).eq("id", roomId);
+  const { error } = await patiently(sb.from(T_ROOMS).update({ state }).eq("id", roomId));
   if (error) throw new Error(error.message);
 }
 
 /** A player's reply to whatever they were asked. Touches `answer` alone. */
 export async function sendAnswer(roomId, answer) {
   const sb = await getSupabase();
-  const { error } = await sb.from(T_ROOMS).update({ answer }).eq("id", roomId);
+  const { error } = await patiently(sb.from(T_ROOMS).update({ answer }).eq("id", roomId));
   if (error) throw new Error(error.message);
+}
+
+/** Host only: the last answer anybody sent, without the board. */
+export async function readAnswer(roomId) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.from(T_ROOMS).select("answer").eq("id", roomId).single();
+  if (error) throw new Error(error.message);
+  return data?.answer ?? null;
 }
 
 /* ---------------- seats ---------------- */

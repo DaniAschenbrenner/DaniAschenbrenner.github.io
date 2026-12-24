@@ -41,7 +41,7 @@
  * It sits well under the noises, and like them it fails quietly: no Web Audio,
  * no files, and there is simply no music.
  */
-import { shared, onRunning } from "./sound.js";
+import { shared, onRunning, onceUp } from "./sound.js";
 
 const music = (path) => new URL(`../assets/music/${path}`, import.meta.url);
 
@@ -109,8 +109,9 @@ export function setup({ on = true, track: name = "game", version = VERSION, key:
   fallback = on;
   if (k !== key) { key = k; recall(); }
   choose(name, version);
-  // Fetched and decoded now, so it is ready the moment it may play.
-  if (musicOn()) preload();
+  // Fetched and decoded as soon as the page is up, so it is ready by the time
+  // it may play.
+  if (musicOn()) onceUp(() => { if (musicOn()) preload(); });
   if (listening) return;
   listening = true;
   // Started on a context still asleep, it simply waits there and comes in

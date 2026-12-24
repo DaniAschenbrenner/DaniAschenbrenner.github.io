@@ -321,6 +321,20 @@ function loadSamples(decoder) {
 }
 
 /**
+ * Do `job` once the page itself is up -- its pictures and lettering in -- so
+ * that sound never holds up what is on the screen. Or at the first touch, if
+ * that is sooner: a tap ought to be heard.
+ */
+export function onceUp(job) {
+  const doc = globalThis.document;
+  if (!doc?.addEventListener || !globalThis.addEventListener || doc.readyState === "complete") { job(); return; }
+  let done = false;
+  const go = () => { if (!done) { done = true; job(); } };
+  addEventListener("load", go, { once: true });
+  addEventListener("pointerdown", go, { once: true, capture: true });
+}
+
+/**
  * Decoded on an offline context, as the music is: the real one may be one an
  * old phone has to throw away at the first touch (see `nudge`), and the
  * buffers play just as well on whichever one there is.
@@ -329,7 +343,7 @@ function preload() {
   try {
     const Off = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
     if (!Off || !globalThis.document) return;   // load on the real one instead
-    loadSamples(new Off(1, 1, 44100));
+    onceUp(() => loadSamples(new Off(1, 1, 44100)));
   } catch { /* load on the real one instead */ }
 }
 preload();

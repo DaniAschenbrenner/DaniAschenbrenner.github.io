@@ -2,7 +2,7 @@
 
 import {
   createRoom, findRoom, joinRoom, listSeats, setReady, leaveRoom,
-  watchRoom, setRoomStatus, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
+  watchRoom, setRoomStatus, getRoom, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
 } from "./rooms.js";
 import { saveSession, clearSession, loadSession } from "./session.js";
 import { fillBoard, saveScores, SOLO } from "./leaderboard.js";
@@ -15,7 +15,7 @@ import { GENERALS, byId, iconSvg, iconFor, iconChoices, rate } from "./generals.
 import { openReview } from "./review.js";
 import { isSupabaseConfigured, RESET_READY } from "./config.js";
 import { PIECES, money } from "./engine/cards.js";
-import { pieceCard } from "./cardviews.js";
+import { pieceCard, preloadCards } from "./cardviews.js";
 import * as music from "./music.js";
 import * as sound from "./sound.js";
 import * as scenes from "./scenes.js";
@@ -53,6 +53,23 @@ function show(which) {
   document.body.classList.toggle("at-solo", which === "solo");
 }
 show("start");
+
+/**
+ * On the way to the table: its code and pictures fetched while somebody is
+ * still choosing, so the table is there when they arrive.
+ */
+let ahead = false;
+function fetchTable() {
+  if (ahead) return;
+  ahead = true;
+  for (const f of ["game", "table", "engine/engine", "engine/general-agent", "guide", "room"]) {
+    const link = document.createElement("link");
+    link.rel = "modulepreload";
+    link.href = `js/${f}.js`;
+    document.head.append(link);
+  }
+  preloadCards();
+}
 
 function say(el, text) { el.textContent = text ?? ""; }
 
@@ -92,7 +109,7 @@ let unwatch = null;
 
 // Two ways in. Each opens its own few options, with a way back.
 $("btn-friends").addEventListener("click", () => { noise(sound.click); say($("start-msg"), ""); show("friends"); });
-$("btn-single").addEventListener("click", () => { noise(sound.click); show("solo"); });
+$("btn-single").addEventListener("click", () => { noise(sound.click); show("solo"); fetchTable(); });
 for (const b of document.querySelectorAll("[data-back]")) {
   b.addEventListener("click", () => { noise(sound.click); show("start"); });
 }
@@ -197,12 +214,32 @@ $("btn-name-go").addEventListener("click", async () => {
 async function enterLobby() {
   $("lobby-code").textContent = room.code;
   show("lobby");
+  fetchTable();
   // Every game finished under this code, best first.
   fillBoard($("lobby-board"), room.code);
-  unwatch = await watchRoom(room.id, async (what, row) => {
+  const stopWatching = await watchRoom(room.id, async (what, row) => {
     if (what === "room" && row?.status === "playing") return goToTable();
     await refreshSeats();
   });
+  // Word of a change can be lost on its way to a phone, and the word that the
+  // game has started is said only once. So the lobby also looks for itself.
+  const here = room.id;
+  const look = async () => {
+    if (document.visibilityState !== "visible" || room?.id !== here) return;
+    try {
+      const row = await getRoom(here);
+      if (room?.id !== here) return;
+      if (row.status === "playing") return goToTable();
+      await refreshSeats();
+    } catch { /* offline; the next look will do */ }
+  };
+  const looking = setInterval(look, 5000);
+  document.addEventListener("visibilitychange", look);
+  unwatch = () => {
+    clearInterval(looking);
+    document.removeEventListener("visibilitychange", look);
+    stopWatching();
+  };
   await refreshSeats();
 }
 

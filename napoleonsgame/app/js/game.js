@@ -16,7 +16,7 @@ import { Table } from "./table.js";
 import { loadSession, saveSession, clearSession } from "./session.js";
 import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
-  reopenRoom, setReady,
+  reopenRoom, setReady, readAnswer,
 } from "./rooms.js";
 import { saveScores, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js";
 import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js";
@@ -25,6 +25,8 @@ import { byId, byName, chooseTable, levelOf, iconFor, iconSvg } from "./generals
 import { openReview } from "./review.js";
 import { getSupabase } from "./supabaseClient.js";
 import { isSupabaseConfigured } from "./config.js";
+import { publisher, answers } from "./hostlink.js";
+import { keepAwake, letSleep } from "./awake.js";
 import * as pace from "./pace.js";
 import * as pause from "./pause.js";
 import * as guide from "./guide.js";
@@ -524,8 +526,10 @@ function playingLine(s) {
 /** Shared end-to-end loop for solo and host. */
 async function play(s, myView) {
   ui.setView(myView());
+  keepAwake();
   await runOpening(s);
   while (!s.over) await takeTurn(s);
+  letSleep();
   ui.setView(myView());
   ui.drawLog(s.log);
   ui.showScores(s.scores, s.winners);
@@ -544,7 +548,8 @@ async function runHost() {
   const seed = Math.floor(Math.random() * 1e9);
 
   // What the host is waiting on from a guest, and what to publish.
-  const link = { pending: null, waiting: null, publish: null, over: false };
+  const link = { pending: null, publish: null, over: false };
+  const replies = answers({ read: () => readAnswer(session.roomId) });
 
   // There is no server: this tab is the game. So the host's way out is also
   // everybody's, and it says so rather than quietly ending their evening.
@@ -558,13 +563,16 @@ async function runHost() {
   });
 
   const remoteAgent = (enginePlayerId) => {
-    const ask = (type, req) =>
-      new Promise((resolve) => {
-        const nonce = crypto.randomUUID();
-        link.pending = { playerId: enginePlayerId, type, req, nonce };
-        link.waiting = { nonce, resolve };
-        link.publish();
-      });
+    const ask = async (type, req) => {
+      const nonce = crypto.randomUUID();
+      link.pending = { playerId: enginePlayerId, type, req, nonce };
+      const answer = replies.ask(nonce);
+      link.publish();
+      const value = await answer;
+      link.pending = null;
+      schedulePublish();
+      return value;
+    };
     return {
       bid: (req) => ask("bid", req),
       chooseCard: (req) => ask("card", req),
@@ -605,10 +613,12 @@ async function runHost() {
     if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s));
   }
 
+  let seq = 0;
   function snapshot() {
     const views = {};
     for (const p of s.players) views[p.id] = viewFor(s, p.id);
     return {
+      seq: ++seq,                          // which board is the newer of two
       seatMap,
       views,
       log: s.log,
@@ -624,27 +634,19 @@ async function runHost() {
     };
   }
 
-  // Publishing on every single log line would hammer the database.
-  let timer = null;
-  function schedulePublish() {
-    if (timer) return;
-    timer = setTimeout(async () => {
-      timer = null;
-      try { await publishState(session.roomId, snapshot()); } catch (e) { console.error(e); }
-    }, 120);
-  }
-  link.publish = () => { clearTimeout(timer); timer = null; publishState(session.roomId, snapshot()).catch(console.error); };
+  // Publishing on every single log line would hammer the database, so most
+  // changes wait a moment for company; a question goes straight out.
+  const board = publisher({ send: (state) => publishState(session.roomId, state), snapshot });
+  function schedulePublish() { board.soon(); }
+  link.publish = board.now;
 
-  // Listen for guests' answers.
-  await watchRoom(session.roomId, (what, row) => {
-    if (what !== "room" || !row?.answer || !link.waiting) return;
-    if (row.answer.nonce !== link.waiting.nonce) return;
-    const { resolve } = link.waiting;
-    link.waiting = null;
-    link.pending = null;
-    resolve(row.answer.value);
-    schedulePublish();
+  // Listen for guests' answers, and look for any that were missed: whenever
+  // this phone wakes or comes back online, as well as every few seconds.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") replies.look();
   });
+  globalThis.addEventListener?.("online", replies.look);
+  await watchRoom(session.roomId, (what, row) => { if (what === "room") replies.hear(row?.answer); });
 
   await play(s, () => viewFor(s, myEngineId));
   link.over = true;                      // the tab may be closed freely now
@@ -671,11 +673,16 @@ async function runGuest() {
 
   let myEngineId = null;
   let answered = null;          // nonce we have already replied to
+  let newest = 0;               // the latest board seen
   let ended = false;
 
   const apply = async (row) => {
     const st = row?.state;
     if (!st || !st.views) return;
+    // Told and looked for, a board can turn up after a newer one. Going back
+    // to it would ask an old question over the top of the one being asked now.
+    if (st.seq < newest) return;
+    newest = st.seq ?? 0;
 
     if (!myEngineId) myEngineId = st.seatMap?.[session.playerId] ?? null;
     if (!myEngineId) return;
@@ -689,6 +696,7 @@ async function runGuest() {
 
     if (st.over && !ended) {
       ended = true;
+      letSleep();
       ui.showScores(st.scores ?? [], st.winners ?? []);
       waitForBoard(st.scores, view?.you?.name);
       return;
@@ -722,8 +730,10 @@ async function runGuest() {
     // reply that never left the phone.
     try {
       await sendAnswer(session.roomId, { nonce: p.nonce, value });
-      ui.showWaiting("Sent. Waiting for the table…");
+      // The next question can be here before word that this answer arrived.
+      if (!ui.awaiting) ui.showWaiting("Sent. Waiting for the table…");
     } catch (e) {
+      if (answered !== p.nonce) return;    // it got there after all, and we are on to the next
       answered = null;
       ui.showWaiting("That didn't send. Trying again…");
       refresh();
@@ -756,10 +766,17 @@ async function runGuest() {
   };
 
   let looking = false;
+  let heard = Date.now();       // when the board last reached us, either way
   const refresh = async () => {
     if (looking || ended) return;
     looking = true;
-    try { await apply(await getRoom(session.roomId)); }
+    try {
+      const row = await getRoom(session.roomId);
+      heard = Date.now();
+      // Not waited for: this may be our turn, and a look must still be able to
+      // happen while we think about it.
+      apply(row).catch(console.error);
+    }
     catch { /* offline; the next look will do */ }
     finally { looking = false; }
   };
@@ -768,10 +785,17 @@ async function runGuest() {
   document.addEventListener("visibilitychange", wake);
   globalThis.addEventListener?.("online", refresh);
   globalThis.addEventListener?.("focus", wake);
-  setInterval(wake, 15_000);
+  // A busy table is heard from all the time; one gone quiet may be waiting on
+  // us, with the news of it lost on the way.
+  setInterval(() => { if (Date.now() - heard > 5000) wake(); }, 2500);
 
+  keepAwake();
   ui.showWaiting("Waiting for the game to start…");
-  await watchRoom(session.roomId, (what, row) => { if (what === "room") apply(row); });
+  await watchRoom(session.roomId, (what, row) => {
+    if (what !== "room") return;
+    heard = Date.now();
+    apply(row);
+  });
   await refresh();
 }
 

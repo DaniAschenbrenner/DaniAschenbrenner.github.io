@@ -140,17 +140,19 @@ export function buildActionDeck() {
 
 /* ---------------- Art ---------------- */
 
+// The .webp beside each .png is the same picture at about a quarter the size
+// (tools/webp.sh makes them); the .png is the original, kept to make it from.
 const ART = "assets/cards/";
 export const cardArt = {
-  piece: (name) => `${ART}${PIECE_ART[name] ?? "back-piece"}.png`,
-  value: (v) => `${ART}value-${v === FAKE ? "fake" : v}.png`,
-  action: (card) => `${ART}${card.img ?? "back-action"}.png`,
+  piece: (name) => `${ART}${PIECE_ART[name] ?? "back-piece"}.webp`,
+  value: (v) => `${ART}value-${v === FAKE ? "fake" : v}.webp`,
+  action: (card) => `${ART}${card.img ?? "back-action"}.webp`,
   // piece, value, action. Each back carries its deck's mark in the middle --
   // the play mark, the price tag, the sword off the sword piece (made by
   // tools/back-piece.mjs) -- rather than small in the corners.
   back: (what) => `${ART}back-${what}.svg`,
   // The other side of a piece: its story, in the deck's own lettering.
-  story: (name) => `${ART}${PIECE_ART[name] ?? "back-piece"}${PIECE_ART[name] ? "-story" : ""}.png`,
+  story: (name) => `${ART}${PIECE_ART[name] ?? "back-piece"}${PIECE_ART[name] ? "-story" : ""}.webp`,
 };
 
 /** The design for a card, by the name the table knows it by. */

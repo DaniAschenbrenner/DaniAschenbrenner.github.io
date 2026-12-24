@@ -663,7 +663,7 @@ button, input { font: inherit; color: inherit; }
   width: 50%;
   aspect-ratio: 509 / 533;
   transform: translate(-50%, -50%);
-  background: url("../assets/cards/piece-sword.png") 34.15% 36.13% / 140.28% auto no-repeat;
+  background: url("../assets/cards/piece-sword.webp") 34.15% 36.13% / 140.28% auto no-repeat;
   filter: invert(1);
   mix-blend-mode: screen;
   opacity: 0.24;
