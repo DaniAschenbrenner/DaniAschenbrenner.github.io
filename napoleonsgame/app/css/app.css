@@ -75,6 +75,16 @@
   font-display: swap;
 }
 
+/* The same face drawn smaller, for the boxes you type in: they have to be set
+   at 16px, or an iPhone zooms the page, and at that size it is too wide for an
+   email address to fit. */
+@font-face {
+  font-family: "Mila Field";
+  src: url("../assets/fonts/mila-script-sans-bold.woff2") format("woff2");
+  font-display: swap;
+  size-adjust: 76%;
+}
+
 @font-face {
   font-family: "Itim";
   src: url("../assets/fonts/itim.woff2") format("woff2");
@@ -142,13 +152,16 @@ button, input { font: inherit; color: inherit; }
 .field {
   width: 100%;
   min-height: var(--tap);
-  padding: 0 14px;
+  padding: 0 10px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--line);
   border-bottom: 1px solid rgba(245, 242, 239, 0.6);
   border-radius: 3px;
   color: var(--white);
+  font-family: "Mila Field", var(--hand);
   font-size: 1rem;                 /* 16px, or iOS zooms the page */
+  letter-spacing: -0.19em;         /* the face's own gaps, closed up to read as words */
+  word-spacing: 0.1em;
   text-align: center;
 }
 
@@ -2329,6 +2342,7 @@ body.at-solo .brand, body.at-solo .corner { display: none; }
 /* A password being chosen, in a plain box (see index.html): its letters
    hidden here, but not the word in the box before anything is typed. */
 .field-secret:not(:placeholder-shown) { -webkit-text-security: disc; }
+.field-secret:not(:placeholder-shown), .field[type="password"]:not(:placeholder-shown) { letter-spacing: 0; }
 
 /* Kept narrow and centred, rather than the width of the page. */
 .narrow { width: min(100%, 240px); margin-left: auto; margin-right: auto; }
@@ -2479,6 +2493,7 @@ body:not(.at-start) .carousel { display: none; }
   flex-direction: column;
   gap: 22px;
 }
+@media (min-width: 700px) { .setup { width: min(100%, 320px); } }   /* larger lettering there */
 .setup-title {
   margin: 0 0 2px;
   text-align: center;
@@ -2509,7 +2524,7 @@ body:not(.at-start) .carousel { display: none; }
   text-align: center;
   font-size: 0.56rem;
   line-height: 1.6;
-  letter-spacing: 0;
+  letter-spacing: -0.1em;
   text-wrap: balance;
   color: rgba(245, 242, 239, 0.5);
 }
