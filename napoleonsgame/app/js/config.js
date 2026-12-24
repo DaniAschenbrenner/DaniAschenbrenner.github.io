@@ -24,7 +24,7 @@ export const T_SCORES = "dani_scores";
  * in Supabase first (README.md, "Password emails"); until then the link would
  * promise an email that never comes.
  */
-export const RESET_READY = false;
+export const RESET_READY = true;
 
 export function isSupabaseConfigured() {
   return Boolean(SUPABASE_URL?.trim() && SUPABASE_ANON_KEY?.trim());
