@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d1a19">
-<title>Dani's Game</title>
+<title>Napoleon's Game</title>
+<meta name="description" content="Bid, bluff and trade your way to a fortune. A card game for 3 to 5 players.">
+<!-- How a link to the game looks when it is sent to somebody. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Napoleon's Game">
+<meta property="og:title" content="Napoleon's Game">
+<meta property="og:description" content="Bid, bluff and trade your way to a fortune. A card game for 3 to 5 players.">
+<meta property="og:url" content="https://daniaschen.com/napoleonsgame/app/">
+<meta property="og:image" content="https://daniaschen.com/napoleonsgame/app/assets/brand/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/brand/icon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/icon-180.png">
 <link rel="stylesheet" href="css/app.css">
 <link rel="preload" href="assets/fonts/mila-script-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/itim.woff2" as="font" type="font/woff2" crossorigin>
@@ -335,6 +348,9 @@
     <div class="panel">
       <h2>Room code</h2>
       <p class="code-display" id="lobby-code">&mdash;</p>
+      <div class="quiet-links">
+        <button class="link-quiet" id="btn-invite" type="button">Send an invitation</button>
+      </div>
     </div>
 
     <div class="panel">

@@ -132,19 +132,31 @@ $("btn-join").addEventListener("click", async () => {
   if (!isSupabaseConfigured()) {
     return say($("start-msg"), "Not connected yet — see README.md. You can still play on your own.");
   }
+  await knock(code);
+});
+
+/** A knock on the door with the code, and either the way in or the slot in the door snapped shut. */
+async function knock(code) {
   say($("start-msg"), "");
-  // A knock on the door with the code, and either the way in or the slot in
-  // the door snapped shut.
   noise(sound.knockKnock);
   try {
     const found = await findRoom(code);
+    if (found.status === "playing") throw new Error("That game has already started.");
     intent = { room: found };
     askName(`Joining ${found.code}`);
   } catch (e) {
     noise(sound.turnedAway);
     say($("start-msg"), e.message);
   }
-});
+}
+
+/** The room somebody was invited to, if they came by a link from its lobby (?room=CODE). */
+const invited = (() => {
+  const code = new URLSearchParams(location.search).get("room")?.trim().toUpperCase();
+  // Out of the address at once: a refresh, or the way back from a game, is not another invitation.
+  if (code != null) history.replaceState(null, "", location.pathname + location.hash);
+  return /^[A-Z0-9]{4}$/.test(code ?? "") ? code : null;
+})();
 
 // On your own: tap how many are at the table and the game starts, with
 // nothing asked. A device that is signed in plays as its player; any other
@@ -314,6 +326,23 @@ $("btn-ready").addEventListener("click", async () => {
   try { await setReady(me.id, !me.ready); } catch (e) { say($("lobby-msg"), e.message); }
 });
 
+// The way in, sent to a friend however this phone sends things; where it
+// can't, the link is copied to be pasted.
+$("btn-invite").addEventListener("click", async () => {
+  noise(sound.click);
+  const url = `${location.origin}${location.pathname}?room=${room.code}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: "Napoleon's Game", text: "Join me at the table.", url }); return; }
+    catch (e) { if (e?.name === "AbortError") return; }      // thought better of it
+  }
+  const b = $("btn-invite");
+  try {
+    await navigator.clipboard.writeText(url);
+    b.textContent = "Link copied";
+    setTimeout(() => { b.textContent = "Send an invitation"; }, 2500);
+  } catch { say($("lobby-msg"), url); }
+});
+
 $("btn-leave").addEventListener("click", async () => {
   noise(sound.getUp);
   try { await leaveRoom(me.id); } catch { /* going anyway */ }
@@ -334,6 +363,11 @@ function goToTable() {
  */
 (async () => {
   const s = loadSession();
+  if (invited && isSupabaseConfigured() && s?.code !== invited) {
+    clearSession();
+    show("friends");                       // where Back leads, and where a room that isn't there is said
+    return knock(invited);
+  }
   if (s?.mode !== "online" || !s.code || !isSupabaseConfigured()) return;
   try {
     room = await findRoom(s.code);
