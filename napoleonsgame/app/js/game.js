@@ -18,7 +18,7 @@ import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
   reopenRoom, setReady,
 } from "./rooms.js";
-import { saveScores, fillBoard, fillAround, loadSoloPage, monthStart, SOLO } from "./leaderboard.js";
+import { saveScores, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js";
 import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js";
 import { blankStats, normal, countGame, toIntroduce, guestReads, keepGuestReads } from "./profile.js";
 import { byId, byName, chooseTable, levelOf, iconFor, iconSvg } from "./generals.js";
@@ -30,6 +30,7 @@ import * as pause from "./pause.js";
 import * as guide from "./guide.js";
 import * as music from "./music.js";
 import * as room from "./room.js";
+import * as sound from "./sound.js";
 
 const ui = new Table();
 const session = loadSession();
@@ -73,16 +74,46 @@ again.addEventListener("click", async () => {
   location.href = "index.html";
 });
 
-// The board is a tap away at the end -- the room's with friends, the one for
-// this many computer players on your own -- not in the way of the reckoning,
-// but there for "who's won the most this year".
-const boardBtn = document.getElementById("btn-board");
-boardBtn?.addEventListener("click", () => {
-  if (boardBtn.full) return boardBtn.full();
-  const host = document.getElementById("leaderboard");
-  const open = host?.classList.toggle("hidden") === false;
-  boardBtn.textContent = open ? "Hide leaderboard" : "Leaderboard";
-});
+/* ---------------- the end of a game ---------------- */
+
+/**
+ * Three steps, each in place of the last: who won (table.js, until a tap); a
+ * few lines of this month's leaderboard, with Play again and Main menu; and,
+ * from there, the whole leaderboard, with the way back and, for a guest, Sign
+ * up. `end` is what the last two show, once the score is in: `short` and
+ * `full` each fill the board they are given.
+ */
+let end = null;
+let endStep = "winner";
+const $ = (id) => document.getElementById(id);
+
+function showEnd(step) {
+  endStep = step;
+  const full = step === "full";
+  const see = (id, on) => $(id)?.classList.toggle("hidden", !on);
+  see("scoreboard", false);
+  see("leaderboard", true);
+  see("btn-board", !full && Boolean(end));
+  see("end-ways", !full);
+  see("end-signup", full && end?.guest);
+  see("btn-end-back", full);
+  $("overlay")?.classList.toggle("full", full);
+  const host = $("leaderboard");
+  if (!host) return;
+  if (!end) fillBoard(host, null, { waiting: "Finding your place…" });
+  else end[step](host);
+}
+
+/** What the end shows, once it is known. */
+function endWith(what) {
+  end = what;
+  if (endStep !== "winner") showEnd(endStep);
+}
+
+ui.winnerSeen.then(() => showEnd("short"));
+$("btn-board")?.addEventListener("click", () => { sound.page(); showEnd("full"); });
+$("btn-end-back")?.addEventListener("click", () => { sound.page(); showEnd("short"); });
+$("btn-signup")?.addEventListener("click", () => { location.href = "index.html#signup"; });
 
 // Back to the front page, tidying up on the way exactly as leaving does
 // (wireLeave, below, says what that means for this seat).
@@ -91,9 +122,13 @@ document.getElementById("btn-menu")?.addEventListener("click", async () => {
   else { clearSession(); location.href = "index.html"; }
 });
 
-/** The board for this room's code, a tap away at the end. */
-async function showBoard(code, fresh) {
-  await fillBoard(document.getElementById("leaderboard"), code, { fresh });
+/** The end of a game with friends: this room's board. `at`: when your line was written, if it was. */
+function showRoomEnd(scores, me, at) {
+  const total = scores?.find((sc) => sc.name === me)?.total ?? null;
+  endWith({
+    short: (host) => fillShort(host, { code: session.code, name: me, score: total, at }),
+    full: (host) => fillBoard(host, session.code, { fresh: at }),
+  });
 }
 
 /* ---------------- the way out ---------------- */
@@ -464,37 +499,17 @@ async function runSolo() {
   showYourPlace({ score: mine.total, at: when, account, stats });
 }
 
-/**
- * The end of a game on your own: your place on this month's board with the
- * players either side, a discreet way to the full board, and -- for a guest
- * -- Sign up, "to save your result".
- */
+/** The end of a game on your own: the board against the computer, where a guest is shown but not kept. */
 function showYourPlace({ score, at, account, stats }) {
-  const host = document.getElementById("leaderboard");
-  if (!host) return;
-  host.classList.remove("hidden");
-  const name = account?.username ?? "Guest";
-  const icon = account ? iconFor(stats, account.icon, account.username) : null;
-  if (isSupabaseConfigured()) fillAround(host, { score, at, name, icon });
-  // The whole board, a tap away and out of the way.
-  if (boardBtn) {
-    boardBtn.textContent = "Full leaderboard";
-    boardBtn.className = "link-quiet end-board";
-    document.querySelector?.("#overlay .btn-row")?.after(boardBtn);
-    boardBtn.full = () => {
-      boardBtn.remove();
-      fillBoard(host, SOLO, { fresh: at });
-    };
-  }
-  if (!account) {
-    const row = document.querySelector?.("#overlay .btn-row");
-    if (!row) return;
-    const up = document.createElement("div");
-    up.className = "save-result";
-    up.innerHTML = '<button class="btn" type="button" id="btn-signup">Sign up</button><p class="save-note">to save your result</p>';
-    row.before(up);
-    up.querySelector("button").addEventListener("click", () => { location.href = "index.html#signup"; });
-  }
+  const you = {
+    name: account?.username ?? "Guest", score, at,
+    icon: account ? iconFor(stats, account.icon, account.username) : null,
+  };
+  endWith({
+    guest: !account,
+    short: (host) => fillShort(host, { code: SOLO, ...you }),
+    full: (host) => fillBoard(host, SOLO, { fresh: at, guest: account ? null : you }),
+  });
 }
 
 /**
@@ -640,7 +655,7 @@ async function runHost() {
   link.boardAt = when ?? "none";
   link.publish();
   try { await setRoomStatus(session.roomId, "finished"); } catch { /* not important */ }
-  await showBoard(session.code, when);
+  showRoomEnd(s.scores, s.players[myIndex].name, when);
 }
 
 /* ---------------- guest ---------------- */
@@ -675,7 +690,7 @@ async function runGuest() {
     if (st.over && !ended) {
       ended = true;
       ui.showScores(st.scores ?? [], st.winners ?? []);
-      waitForBoard();
+      waitForBoard(st.scores, view?.you?.name);
       return;
     }
 
@@ -727,17 +742,17 @@ async function runGuest() {
    */
   // The host writes the scores just after the game ends. Look until they say
   // they have, or give up after a while and show whatever is there.
-  const waitForBoard = async () => {
+  const waitForBoard = async (scores, me) => {
     for (let i = 0; i < 8; i++) {
       try {
         const row = await getRoom(session.roomId);
         if (row?.state?.boardAt) {
-          return showBoard(session.code, row.state.boardAt === "none" ? null : row.state.boardAt);
+          return showRoomEnd(scores, me, row.state.boardAt === "none" ? null : row.state.boardAt);
         }
       } catch { /* offline for a moment */ }
       await new Promise((r) => setTimeout(r, 1500));
     }
-    showBoard(session.code, null);
+    showRoomEnd(scores, me, null);
   };
 
   let looking = false;

@@ -98,15 +98,23 @@
 </div>
 
 <!-- The end of the evening, on the table once everybody's pieces have been
-     turned over: who won, and what next. -->
+     turned over: who won, and after a tap, the leaderboard and what next. -->
 <div class="end-banner hidden" id="overlay" role="status" aria-live="polite">
   <div id="scoreboard"></div>
+  <!-- Then, once that has been tapped away, the leaderboard: a few lines of it,
+       with the way on; or all of it, with only the way back. See showEnd in
+       game.js. -->
   <div class="board hidden" id="leaderboard"></div>
-  <div class="btn-row">
+  <button class="link-quiet end-board hidden" id="btn-board" type="button">Full leaderboard</button>
+  <div class="btn-row hidden" id="end-ways">
     <button class="btn" id="btn-again">Play again</button>
-    <button class="btn btn-ghost" id="btn-board" type="button">Leaderboard</button>
     <button class="btn btn-ghost" id="btn-menu" type="button">Main menu</button>
   </div>
+  <div class="save-result hidden" id="end-signup">
+    <button class="btn" id="btn-signup" type="button">Sign up</button>
+    <p class="save-note">to save your result</p>
+  </div>
+  <button class="link-back end-back hidden" id="btn-end-back" type="button">Back</button>
 </div>
 
 <div class="overlay hidden" id="log-overlay">

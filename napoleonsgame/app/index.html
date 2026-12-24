@@ -66,6 +66,13 @@
   <!-- start: two ways in, and nothing else -->
   <section id="view-start">
     <div class="ways">
+      <button class="btn btn-ghost btn-way" id="btn-single" type="button">
+        <!-- One person. -->
+        <svg class="ico ico-way" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8.2" r="3.4"/><path d="M5.8 19.5a6.2 6.2 0 0 1 12.4 0"/>
+        </svg>
+        <span class="way-words"><span>Single player</span><small class="way-time">~4 min</small></span>
+      </button>
       <button class="btn btn-ghost btn-way" id="btn-friends" type="button">
         <!-- A group: one in front, two behind. -->
         <svg class="ico ico-way" viewBox="0 0 24 24" aria-hidden="true">
@@ -73,14 +80,7 @@
           <circle cx="5.4" cy="10.2" r="2.2"/><path d="M1.6 17.4a4 4 0 0 1 4.9-3.5"/>
           <circle cx="18.6" cy="10.2" r="2.2"/><path d="M22.4 17.4a4 4 0 0 0-4.9-3.5"/>
         </svg>
-        <span>Play with friends</span>
-      </button>
-      <button class="btn btn-ghost btn-way" id="btn-single" type="button">
-        <!-- One person. -->
-        <svg class="ico ico-way" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8.2" r="3.4"/><path d="M5.8 19.5a6.2 6.2 0 0 1 12.4 0"/>
-        </svg>
-        <span>Single player</span>
+        <span class="way-words"><span>Play with friends</span><small class="way-time">~8 min</small></span>
       </button>
     </div>
   </section>
@@ -118,28 +118,29 @@
     <button class="link-back" type="button" data-back>Back</button>
   </section>
 
-  <!-- single player: only how many sit at the table. Who they are, and how
-       good, is the generals' business (js/generals.js). -->
+  <!-- single player: how many sit at the table, and a tap on one starts the
+       game. Who they are, and how good, is the generals' business
+       (js/generals.js). -->
   <section id="view-solo" class="hidden">
-    <div class="setup">
-      <div class="opt">
-        <p class="opt-label" id="players-label">Players</p>
-        <div class="pace-pick" id="players-pick" role="group" aria-labelledby="players-label">
-          <button class="pace-btn" type="button" data-players="3" aria-label="3 players">3</button>
-          <button class="pace-btn" type="button" data-players="4" aria-label="4 players">4</button>
-          <button class="pace-btn" type="button" data-players="5" aria-label="5 players">5</button>
-        </div>
-        <p class="opt-hint">Everybody at the table, you included</p>
-      </div>
-
-      <button class="btn-play" id="btn-solo" type="button" aria-label="Play">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11l8.6-5.5z"/></svg>
-      </button>
+    <h2 class="sr-only">How many players, you included</h2>
+    <div class="seats-pick" id="players-pick">
+        <button class="seats-btn" type="button" data-players="3" aria-label="3 players">
+          <span class="seats-n">3</span>
+          <svg class="ico seats-ico" viewBox="0 0 36 24" style="width:51px" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
+        </button>
+        <button class="seats-btn" type="button" data-players="4" aria-label="4 players">
+          <span class="seats-n">4</span>
+          <svg class="ico seats-ico" viewBox="0 0 48 24" style="width:68px" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="42" cy="8.2" r="3.1"/><path d="M37.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
+        </button>
+        <button class="seats-btn" type="button" data-players="5" aria-label="5 players">
+          <span class="seats-n">5</span>
+          <svg class="ico seats-ico" viewBox="0 0 60 24" style="width:85px" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="42" cy="8.2" r="3.1"/><path d="M37.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="54" cy="8.2" r="3.1"/><path d="M49.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
+        </button>
     </div>
     <button class="link-back" type="button" data-back>Back</button>
   </section>
 
-  <!-- who you are: your username, or one of the two quiet ways round it -->
+  <!-- signed up already: your username or email, then your password -->
   <section id="view-who" class="hidden">
     <div class="setup">
       <div class="opt">
@@ -148,10 +149,6 @@
           <input class="field" id="who-name" placeholder="USERNAME OR EMAIL" maxlength="200"
                  autocomplete="username" autocapitalize="off" spellcheck="false" aria-labelledby="who-heading">
           <button class="btn" id="btn-who-next" type="button">Next</button>
-        </div>
-        <div class="quiet-links">
-          <button class="link-quiet" id="btn-first-time" type="button">First time playing?</button>
-          <button class="link-quiet" id="btn-guest" type="button">Continue as guest</button>
         </div>
       </div>
       <p class="msg" id="who-msg"></p>
@@ -184,8 +181,8 @@
       <div class="opt">
         <h2 class="opt-label" id="reset-heading">Choose a new password</h2>
         <div class="stack">
-          <input class="field" id="reset-pass" type="password" placeholder="NEW PASSWORD"
-                 autocomplete="new-password" aria-labelledby="reset-heading">
+          <input class="field field-secret" id="reset-pass" type="text" placeholder="NEW PASSWORD" autocomplete="off"
+                 autocapitalize="off" autocorrect="off" spellcheck="false" aria-labelledby="reset-heading">
           <button class="btn" id="btn-reset-go" type="button">Save</button>
         </div>
         <p class="opt-hint">At least 8 characters.</p>
@@ -195,42 +192,32 @@
     <button class="link-back" type="button" data-back>Back</button>
   </section>
 
-  <!-- first time: a username, then an email and a password -->
-  <section id="view-new-name" class="hidden">
+  <!-- signing up: a username, an email and a password, on one page. The
+       password is a plain box with its letters hidden by the stylesheet, not a
+       password box: a browser fills those with a long password of its own
+       making, and people want to choose theirs. -->
+  <section id="view-sign-up" class="hidden">
     <div class="setup">
       <div class="opt">
-        <h2 class="opt-label" id="new-name-heading">Choose a username</h2>
+        <h2 class="opt-label" id="sign-up-heading">Sign up</h2>
         <div class="stack">
           <input class="field" id="new-name" placeholder="USERNAME" maxlength="14"
-                 autocomplete="username" autocapitalize="off" spellcheck="false" aria-labelledby="new-name-heading">
-          <button class="btn" id="btn-new-name-next" type="button">Next</button>
-        </div>
-        <p class="opt-hint">This is the name on the leaderboard.</p>
-      </div>
-      <p class="msg" id="new-name-msg"></p>
-    </div>
-    <button class="link-back" type="button" id="btn-new-name-back">Back</button>
-  </section>
-
-  <section id="view-new-cred" class="hidden">
-    <div class="setup">
-      <div class="opt">
-        <h2 class="opt-label" id="new-cred-heading">Your email and a password</h2>
-        <div class="stack">
+                 autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Username">
           <input class="field" id="new-email" type="email" placeholder="EMAIL" autocomplete="email"
                  autocapitalize="off" spellcheck="false" aria-label="Email">
-          <input class="field" id="new-pass" type="password" placeholder="PASSWORD" autocomplete="new-password"
-                 aria-label="Password">
-          <button class="btn" id="btn-new-go" type="button">Start playing</button>
+          <input class="field field-secret" id="new-pass" type="text" placeholder="PASSWORD" autocomplete="off"
+                 autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password, your own choice">
+          <button class="btn" id="btn-new-go" type="button">Sign up</button>
         </div>
-        <p class="opt-hint">At least 8 characters. Your email is only used to sign in and to reset your password.</p>
-        <div class="quiet-links">
+        <p class="opt-hint" id="sign-up-hint">Your username is the name on the leaderboard. Choose any password of at least 8 characters.</p>
+        <div class="quiet-links" id="sign-up-links">
+          <button class="link-quiet" id="btn-have-account" type="button">Already signed up?</button>
           <button class="link-quiet" id="btn-privacy" type="button">What we keep</button>
         </div>
       </div>
-      <p class="msg" id="new-cred-msg"></p>
+      <p class="msg" id="new-msg"></p>
     </div>
-    <button class="link-back" type="button" id="btn-new-cred-back">Back</button>
+    <button class="link-back" type="button" data-back>Back</button>
   </section>
 
   <!-- what is kept, and why -->
@@ -296,7 +283,7 @@
       </div>
       <div class="opt hidden" id="pack-thanks">
         <h2 class="opt-label">Thank you</h2>
-        <p class="opt-hint pack-thanks-text">We&rsquo;ll be in touch promptly with your code. Our apologies for the wait.</p>
+        <p class="opt-hint pack-thanks-text">We&rsquo;ll be in touch promptly with your code.</p>
       </div>
     </div>
     <button class="link-back" type="button" id="btn-pack-back">Back</button>

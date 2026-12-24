@@ -114,20 +114,26 @@ export async function loadSoloPage({ since = null, from = 0, count = PAGE } = {}
 }
 
 /**
- * Where a score sits on the board this month, with the line above it and the
- * line below (supabase/accounts.sql, dani_board_around). `at`: when the line
- * was written, if it was. Null if it can't be worked out.
+ * The few lines the end of a game shows of this month's board: the top one,
+ * the one above yours, and yours, each with `pos`, its line on the board.
+ * Yours is marked `me`, and `kept` if it is on the board for everybody to
+ * see (a player has their best eight). `at`: when it was written, if it was.
  */
-export async function aroundScore(score, { at = null, since = monthStart() } = {}) {
-  try {
-    const sb = await getSupabase();
-    const { data, error } = await sb.rpc("dani_board_around", { p_score: score, p_since: since, p_at: at });
-    if (error) throw error;
-    return data ?? null;
-  } catch (e) {
-    console.error(e);
-    return null;
-  }
+async function shortSolo(score, at) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.rpc("dani_board_end", { p_score: score, p_since: monthStart(), p_at: at });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** The same of a room's board, which is short enough to look through here. */
+async function shortRoom(code, name, score, at) {
+  const rows = (await loadBoard(code, { since: monthStart(), count: 1000 })).map((r, i) => ({ ...r, pos: i + 1 }));
+  const mine = at && rows.find((r) => r.name === name && r.score === score
+    && Math.abs(Date.parse(r.played_at) - Date.parse(at)) < 2000);
+  if (!mine) return rows.slice(0, 3);
+  Object.assign(mine, { me: true, kept: true });
+  return rows.filter((r) => r.pos === 1 || r.pos === mine.pos - 1 || r === mine);
 }
 
 /* ---------------- showing them ---------------- */
@@ -154,13 +160,19 @@ const asks = new WeakMap();
  * Fetch a board and draw it into `host`, with its This month · All time
  * switch. Lines from the game just played (`fresh`, their played_at) are
  * picked out. Never throws: a board that can't be fetched says so. A `code`
- * of null empties the host, and drops anything still on its way to it.
+ * of null empties the host (or says `waiting`), and drops anything still on
+ * its way to it. `guest`, a `{ name, score }`: somebody playing without an
+ * account, shown to themselves where they would be, and kept nowhere.
  */
-export async function fillBoard(host, code, { fresh = null, only = null } = {}) {
+export async function fillBoard(host, code, { fresh = null, only = null, guest = null, waiting = "" } = {}) {
   if (!host) return;
   const ask = {};
   asks.set(host, ask);
-  if (!code) { host.innerHTML = ""; return; }
+  if (!code) {
+    host.innerHTML = "";
+    if (waiting) host.append(quiet(waiting));
+    return;
+  }
   // `only`: one period, for a page of its own (the front page's board, which
   // is swiped between the two), drawn without a heading or a switch.
   const shown = only ?? period;
@@ -172,13 +184,13 @@ export async function fillBoard(host, code, { fresh = null, only = null } = {}) 
   }
   if (asks.get(host) !== ask) return;
   drawBoard(host, rows, {
-    code, fresh, period: shown, bare: Boolean(only),
-    onPeriod: (p) => { period = p; fillBoard(host, code, { fresh }); },
+    code, fresh, guest, period: shown, bare: Boolean(only),
+    onPeriod: (p) => { period = p; fillBoard(host, code, { fresh, guest }); },
   });
 }
 
 /** Draw `rows` (null: they couldn't be fetched) into `host`. */
-function drawBoard(host, rows, { code, fresh, period: shown, onPeriod, bare = false }) {
+function drawBoard(host, rows, { code, fresh, guest = null, period: shown, onPeriod, bare = false }) {
   host.innerHTML = "";
   const bots = botsIn(code);
   const solo = code === SOLO;
@@ -215,7 +227,7 @@ function drawBoard(host, rows, { code, fresh, period: shown, onPeriod, bare = fa
     host.append(when);
   }
 
-  if (!rows.length) {
+  if (!rows.length && !guest) {
     const p = document.createElement("p");
     p.className = "board-empty";
     p.textContent = shown === "month" ? "No games this month yet."
@@ -229,7 +241,27 @@ function drawBoard(host, rows, { code, fresh, period: shown, onPeriod, bare = fa
   const list = document.createElement("div");
   list.className = "board-list";
   host.append(list);
-  const add = (page) => page.forEach((r) => list.append(boardRow(r, { fresh, solo })));
+  // A guest's line goes in above the first score it beats, and everybody
+  // under it is a place lower. Level scores share a place.
+  let waiting = guest;
+  let last = { place: 0, score: null };
+  let count = 0;
+  const line = (r, me = false) => {
+    list.append(boardRow(r, { fresh, solo, me }));
+    last = r;
+    count += 1;
+  };
+  const seat = () => {
+    line({ ...waiting, played_at: null, place: last.score === waiting.score ? last.place : count + 1 }, true);
+    waiting = null;
+  };
+  const add = (page) => {
+    for (const r of page) {
+      if (waiting && r.score < waiting.score) seat();
+      line(guest && !waiting ? { ...r, place: Number(r.place) + 1 } : r);
+    }
+    if (waiting && page.length < PAGE) seat();
+  };
   add(rows);
 
   // Every board goes on as far as anybody has played: a page at a time, and "See more" for the next.
@@ -255,6 +287,14 @@ function drawBoard(host, rows, { code, fresh, period: shown, onPeriod, bare = fa
     });
     host.append(more);
   }
+}
+
+/** A line of quiet words where a board would be. */
+function quiet(text) {
+  const p = document.createElement("p");
+  p.className = "board-empty";
+  p.textContent = text;
+  return p;
 }
 
 /** One line of a board: place, the player (icon, name, date), and the score. */
@@ -342,31 +382,46 @@ export async function showPlayer(usernameKey, shownName = "") {
 /* ---------------- your place, at the end of a game ---------------- */
 
 /**
- * The end of a game against the computer: you, where you came on this
- * month's board, and the line above and below you, each with their place
- * and score. `name` is your username, or "Guest".
+ * This month's board in brief, at the end of a game: the top line, three dots
+ * for however many are left out, the line above you, and you. `name` is
+ * yours, or "Guest"; `at`, when your line was written, if it was.
  */
-export async function fillAround(host, { score, at = null, name, icon = null }) {
+export async function fillShort(host, { code, name, score, at = null, icon = null }) {
   if (!host) return;
-  host.innerHTML = '<p class="board-empty">Finding your place…</p>';
-  const rows = await aroundScore(score, { at });
+  const ask = {};
+  asks.set(host, ask);
+  const solo = code === SOLO;
+  host.innerHTML = "";
+  host.append(quiet("Finding your place…"));
+  let rows = null;
+  try {
+    rows = solo ? await shortSolo(score, at) : await shortRoom(code, name, score, at);
+  } catch (e) {
+    console.error(e);
+  }
+  if (asks.get(host) !== ask) return;                // gone on to the full board
   host.innerHTML = "";
   const h = document.createElement("h3");
   h.textContent = "This month's leaderboard";
   host.append(h);
-  if (!rows) {
-    const p = document.createElement("p");
-    p.className = "board-empty";
-    p.textContent = "Couldn’t reach the leaderboard just now.";
-    host.append(p);
-    return;
-  }
+  if (!rows) { host.append(quiet("Couldn’t reach the leaderboard just now.")); return; }
   const list = document.createElement("div");
   list.className = "board-list";
+  let before = 0;
   for (const r of rows) {
-    list.append(boardRow(r.me ? { ...r, name, played_at: null, icon, username_key: null } : r, { solo: true, me: r.me }));
+    if (before && r.pos > before + 1) {
+      const dots = document.createElement("div");
+      dots.className = "board-dots";
+      dots.textContent = "...";
+      list.append(dots);
+    }
+    before = Number(r.pos);
+    list.append(boardRow(r.me ? { ...r, name, icon, played_at: null, username_key: null } : r, { solo, me: r.me }));
   }
   host.append(list);
+  const mine = rows.find((r) => r.me);
+  if (!mine) host.append(quiet("Your score couldn’t be saved this time."));
+  else if (at && !mine.kept) host.append(quiet("Not one of your best 8 this month, so it isn’t on the board."));
 }
 
 /* ---------------- one person per name ---------------- */

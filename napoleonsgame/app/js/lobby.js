@@ -7,7 +7,7 @@ import {
 import { saveSession, clearSession, loadSession } from "./session.js";
 import { fillBoard, saveScores, SOLO } from "./leaderboard.js";
 import {
-  me as account, usernameFree, checkNewName, signUp, finishSignUp, signUpHalfway, logIn, logOut, fetchProfile, saveProfile,
+  me as account, usernameFree, signUp, finishSignUp, signUpHalfway, logIn, logOut, fetchProfile, saveProfile,
   someoneElses, sendReset, openReset, newPassword, deleteAccount, requestPackCode, AccountError,
 } from "./account.js";
 import { normal, blankStats, countGame } from "./profile.js";
@@ -34,8 +34,7 @@ const views = {
   solo: $("view-solo"),
   who: $("view-who"),
   pass: $("view-pass"),
-  newName: $("view-new-name"),
-  newCred: $("view-new-cred"),
+  signUp: $("view-sign-up"),
   newPass: $("view-new-pass"),
   privacy: $("view-privacy"),
   profile: $("view-profile"),
@@ -50,6 +49,8 @@ function show(which) {
   // The pieces fanned out belong to the front door only: the screens behind
   // it are a few choices each, and nothing else.
   document.body.classList.toggle("at-start", which === "start");
+  // And how many players is asked on a page with nothing else on it.
+  document.body.classList.toggle("at-solo", which === "solo");
 }
 show("start");
 
@@ -62,17 +63,6 @@ const NAME_KEY = "dani_name";
 const lastName = () => { try { return localStorage.getItem(NAME_KEY) ?? ""; } catch { return ""; } };
 const keepName = (n) => { try { localStorage.setItem(NAME_KEY, n); } catch { /* private window */ } };
 
-/** How many sit at the table on your own, you included: three, four or five. */
-const PLAYERS_KEY = "dani_players";
-let players = (() => {
-  try {
-    const n = Number(localStorage.getItem(PLAYERS_KEY));
-    if ([3, 4, 5].includes(n)) return n;
-    // From before: how many computer players, so one more at the table.
-    const bots = Number(localStorage.getItem("dani_bots"));
-    return [2, 3, 4].includes(bots) ? bots + 1 : 4;
-  } catch { return 4; }
-})();
 
 /**
  * The pack code from Dani, needed only to start a room. Kept on this phone
@@ -139,13 +129,20 @@ $("btn-join").addEventListener("click", async () => {
   }
 });
 
-// On your own: how many at the table, then -- unless this device already
-// knows you -- who you are.
-$("btn-solo").addEventListener("click", () => {
+// On your own: tap how many are at the table and the game starts, with
+// nothing asked. A device that is signed in plays as its player; any other
+// plays as a guest. The first game on a device has Napoleon to show you
+// round, unless the account it is signed in to has played before.
+$("players-pick").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-players]");
+  if (!b) return;
   noise(sound.click);
-  if (account()) return startSolo();
-  want = "solo";
-  askWho();
+  const who = account();
+  saveSession({
+    mode: "solo", players: Number(b.dataset.players), guest: !who,
+    learn: neverLearned() && !(normal(who?.stats).games > 0),
+  });
+  location.href = "game.html";
 });
 
 /* ---------------- name ---------------- */
@@ -318,42 +315,17 @@ $("join-code").addEventListener("input", (e) => {
   e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 });
 
-/* ---------------- how many at the table ---------------- */
-
-function showPlayers() {
-  for (const b of $("players-pick")?.querySelectorAll("[data-players]") ?? []) {
-    const on = Number(b.dataset.players) === players;
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
-  }
-}
-
-$("players-pick")?.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-players]");
-  if (!b) return;
-  if (Number(b.dataset.players) !== players) noise(sound.page);   // another page of the book
-  players = Number(b.dataset.players);
-  try { localStorage.setItem(PLAYERS_KEY, String(players)); } catch { /* private window */ }
-  showPlayers();
-});
-showPlayers();
-
 /* ---------------- who you are ---------------- */
 
 /**
- * What signing in is for: "solo" (then the game), "profile" (then your
- * profile), or "save" (a guest who has just finished a game and wants it
- * kept: then their profile, with the game on it).
+ * What signing in is for: "profile" (then your profile), or "save" (a guest
+ * who has just finished a game and wants it kept: then their profile, with
+ * the game on it).
  */
-let want = "solo";
+let want = "profile";
 
-/** A first game, shown round by Napoleon, until a guided game has been played to the end. */
+/** A first game, shown round by Napoleon, until one has been played to the end or he has been told to skip it. */
 const neverLearned = () => { try { return localStorage.getItem("dani_learn") !== "no"; } catch { return false; } };
-
-function startSolo({ learn = false, guest = false } = {}) {
-  saveSession({ mode: "solo", players, guest, learn });
-  location.href = "game.html";
-}
 
 function askWho() {
   say($("who-msg"), "");
@@ -361,21 +333,21 @@ function askWho() {
   $("who-name").focus();
 }
 
-$("btn-who-back").addEventListener("click", () => { noise(sound.click); show(want === "solo" ? "solo" : "start"); });
+$("btn-who-back").addEventListener("click", () => { noise(sound.click); askSignUp(); });
 
 let signingIn = "";                 // the username a password is being asked for
 
 $("btn-who-next").addEventListener("click", async () => {
   const name = $("who-name").value.trim();
   if (!name) return say($("who-msg"), "Please put in your username or email.");
-  if (!isSupabaseConfigured()) return say($("who-msg"), "Accounts are kept online, and this copy of the game is not. Continue as a guest.");
+  if (!isSupabaseConfigured()) return say($("who-msg"), "Accounts are kept online, and this copy of the game is not.");
   $("btn-who-next").disabled = true;
   try {
     // An email goes straight on: whether it has an account is not for saying.
     const byEmail = name.includes("@");
     if (!byEmail && await usernameFree(name)) {
       noise(sound.turnedAway);
-      return say($("who-msg"), "There's no player with that username. First time playing?");
+      return say($("who-msg"), "There's no player with that username. Go back to sign up.");
     }
     signingIn = name;
     $("pass-heading").textContent = byEmail ? "Welcome back" : `Welcome back, ${name}`;
@@ -398,7 +370,7 @@ $("btn-pass-go").addEventListener("click", async () => {
     noise(sound.letIn);
     await signedIn();
   } catch (e) {
-    if (e.about === "name") return askNewName(e.message);
+    if (e.about === "name") return askSignUp(e.message);
     noise(sound.turnedAway);
     say($("pass-msg"), e instanceof AccountError ? e.message : "Couldn't sign in just now. Please try again.");
   } finally {
@@ -435,95 +407,65 @@ $("btn-reset-go").addEventListener("click", async () => {
   }
 });
 
-/** An account with no username yet: only that is asked for. */
-function askNewName(why) {
-  say($("new-name-msg"), why);
-  show("newName");
+/**
+ * Signing up: a username, an email and a password, on one page. An account
+ * made already but with no username yet is asked for that alone, and `why`.
+ */
+function askSignUp(why = "") {
+  const half = signUpHalfway();
+  for (const id of ["new-email", "new-pass", "sign-up-hint", "sign-up-links"]) $(id).classList.toggle("hidden", half);
+  $("sign-up-heading").textContent = half ? "Choose a username" : "Sign up";
+  say($("new-msg"), why);
+  show("signUp");
   $("new-name").focus();
 }
 
-// First time: a username, then an email and a password.
-$("btn-first-time").addEventListener("click", () => {
-  noise(sound.page);
-  $("new-name").value = $("who-name").value.trim();
-  say($("new-name-msg"), "");
-  show("newName");
-  $("new-name").focus();
-});
-$("btn-new-name-back").addEventListener("click", () => { noise(sound.click); show(want === "save" ? "start" : "who"); });
-$("btn-new-name-next").addEventListener("click", async () => {
-  const name = $("new-name").value.trim();
-  if (!name) return say($("new-name-msg"), "Please choose a username.");
-  if (!isSupabaseConfigured()) return say($("new-name-msg"), "Accounts are kept online, and this copy of the game is not.");
-  $("btn-new-name-next").disabled = true;
-  try {
-    if (signUpHalfway()) {
-      await finishSignUp(name);
-      noise(sound.letIn);
-      return await signedIn({ fresh: true });
-    }
-    await checkNewName(name);
-    say($("new-cred-msg"), "");
-    show("newCred");
-    $("new-email").focus();
-  } catch (e) {
-    noise(sound.turnedAway);
-    say($("new-name-msg"), e instanceof AccountError ? e.message : "Couldn't reach the game just now. Please try again.");
-  } finally {
-    $("btn-new-name-next").disabled = false;
-  }
-});
-$("btn-new-cred-back").addEventListener("click", () => { noise(sound.click); show("newName"); });
+$("btn-have-account").addEventListener("click", () => { noise(sound.page); askWho(); });
 $("btn-new-go").addEventListener("click", async () => {
+  if (!$("new-name").value.trim()) return say($("new-msg"), "Please choose a username.");
+  if (!isSupabaseConfigured()) return say($("new-msg"), "Accounts are kept online, and this copy of the game is not.");
+  say($("new-msg"), "");
   $("btn-new-go").disabled = true;
   try {
-    await signUp({ username: $("new-name").value, email: $("new-email").value, password: $("new-pass").value });
+    if (signUpHalfway()) await finishSignUp($("new-name").value);
+    else await signUp({ username: $("new-name").value, email: $("new-email").value, password: $("new-pass").value });
     noise(sound.letIn);
     await signedIn({ fresh: true });
   } catch (e) {
-    if (e.about === "name") return askNewName(e.message);
     noise(sound.turnedAway);
-    say($("new-cred-msg"), e instanceof AccountError ? e.message : "Couldn't make your account just now. Please try again.");
+    askSignUp(e instanceof AccountError ? e.message : "Couldn't make your account just now. Please try again.");
   } finally {
     $("btn-new-go").disabled = false;
   }
 });
 
 $("btn-privacy").addEventListener("click", () => { noise(sound.page); show("privacy"); });
-$("btn-privacy-back").addEventListener("click", () => { noise(sound.click); show("newCred"); });
-
-// As a guest: straight to the table, nothing asked and nothing kept.
-$("btn-guest").addEventListener("click", () => {
-  noise(sound.click);
-  startSolo({ guest: true, learn: neverLearned() });
-});
+$("btn-privacy-back").addEventListener("click", () => { noise(sound.click); show("signUp"); });
 
 /** Signed in (or just signed up): on to whatever it was for. */
 async function signedIn({ fresh = false } = {}) {
-  if (want === "save") {
-    await savePendingResult();
-    return showProfile("Your result has been saved.");
-  }
-  if (want === "profile") return showProfile();
-  // A new account is a first game: Napoleon shows them round.
-  startSolo({ learn: fresh });
+  // A guest's last game goes with them, whichever way they came to sign up.
+  const saved = (want === "save" || fresh) && await savePendingResult();
+  showProfile(saved ? "Your result has been saved." : "");
 }
 
 /**
  * A guest's last game, kept on this device for a while after it ended in
  * case they signed up: counted on their new profile and put on the board.
+ * Whether there was one.
  */
 async function savePendingResult() {
   let pending = null;
   try { pending = JSON.parse(localStorage.getItem("dani_pending_result") ?? "null"); } catch { /* junk */ }
   try { localStorage.removeItem("dani_pending_result"); } catch { /* private window */ }
   const who = account();
-  if (!pending?.game || !who || Date.now() - pending.at > 6 * 3600_000) return;
+  if (!pending?.game || !who || Date.now() - pending.at > 6 * 3600_000) return false;
   const { stats } = countGame(normal(who.stats), pending.game);
   await saveProfile({ stats, icon: who.icon ?? iconFor(stats, null, who.username) });
   try {
     await saveScores(SOLO, [{ name: who.username, total: pending.game.score }], { userId: who.id, players: pending.players });
   } catch (e) { console.error(e); }
+  return true;
 }
 
 /* ---------------- your profile ---------------- */
@@ -532,7 +474,7 @@ $("btn-profile")?.addEventListener("click", () => {
   noise(sound.page);
   if (account()) return showProfile();
   want = "profile";
-  askWho();
+  askSignUp();
 });
 
 const fmtDate = (iso) => {
@@ -654,7 +596,11 @@ $("btn-no-code")?.addEventListener("click", () => {
   say($("pack-msg"), "");
   show("pack");
 });
-$("btn-pack-back").addEventListener("click", () => { noise(sound.click); show("name"); });
+// Back to the name while it is being filled in; once it has gone, to the front door.
+$("btn-pack-back").addEventListener("click", () => {
+  noise(sound.click);
+  show($("pack-thanks").classList.contains("hidden") ? "name" : "start");
+});
 $("btn-pack-send").addEventListener("click", async () => {
   if (!isSupabaseConfigured()) return say($("pack-msg"), "This copy of the game isn't connected.");
   $("btn-pack-send").disabled = true;
@@ -684,15 +630,14 @@ if (/[#&](type=recovery|error_code=)/.test(location.hash)) {
   });
 }
 
-// "Sign up, to save your result": the first time playing screens.
+// "Sign up, to save your result".
 if (location.hash === "#signup") {
   history.replaceState(null, "", location.pathname);
   want = "save";
   if (account()) {
-    savePendingResult().then(() => showProfile("Your result has been saved."));
+    savePendingResult().then((saved) => showProfile(saved ? "Your result has been saved." : ""));
   } else {
-    $("new-name").value = "";
-    show("newName");
+    askSignUp();
   }
 }
 

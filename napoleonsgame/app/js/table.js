@@ -144,6 +144,8 @@ function fillStack(host, count, per, kind) {
 
 export class Table {
   constructor() {
+    /** Settles once who won has been shown and tapped away (#banner). */
+    this.winnerSeen = new Promise((done) => { this.sayWinnerSeen = done; });
     // Every card's picture, on its way now rather than when it is first dealt.
     if (globalThis.document && !globalThis.__DANI_FAST__) preloadCards();
     this.view = null;
@@ -1888,21 +1890,22 @@ export class Table {
       }
       depth = Math.max(depth, h);
 
-      // In from the rim until every corner is on the felt.
+      // In from the rim until the name, which is nearest it, is on the felt.
+      const head = seat.querySelector?.(".seat-head");
+      const headW = head?.offsetWidth || w;
+      const headH = head?.offsetHeight || 14;
       let d = EDGE + h / 2;
-      let cx = bx - nx * d;
-      let cy = by - ny * d;
-      for (let k = 0; k < 150 && !cornersOf(cx, cy, w, h, rot).every(([x, y]) => inside(x, y)); k++) {
-        d += 2;
-        cx = bx - nx * d;
-        cy = by - ny * d;
-      }
+      const nameAt = () => cornersOf(bx - nx * (d - h / 2 + headH / 2), by - ny * (d - h / 2 + headH / 2), headW, headH, rot);
+      for (let k = 0; k < 150 && !nameAt().every(([x, y]) => inside(x, y)); k++) d += 1;
+      const cx = bx - nx * d;
+      const cy = by - ny * d;
       seat.style.transform =
         `translate(${(cx - w / 2).toFixed(1)}px, ${(cy - h / 2).toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`;
       // So your marks on their pieces can turn back upright: a thumbs up at
       // the far side of the table must not read as a thumbs down.
       seat.style.setProperty?.("--seat-rot", `${rot.toFixed(1)}deg`);
-      seatBoxes.push(boxOf(cornersOf(cx, cy, w, h, rot)));
+      seatBoxes.push(boxOf(nameAt()));
+      seatBoxes.push(...this.#curveSeat(seat, { cx, cy, w, h, d, rot, bx, by, nx, ny, R, H, cornersOf }).map(boxOf));
     });
 
     /* ---- the cards in the middle, from the room the seats leave ---- */
@@ -1930,6 +1933,93 @@ export class Table {
       wCard = lo;
       fit(wCard);
     }
+  }
+
+  /**
+   * One seat's money and pieces, each laid along the rim where it lies: round
+   * the curve at the ends of the table, straight along its sides, the way
+   * your own are. The seat itself is a straight row turned to the rim at its
+   * middle; here each card is moved from its place in that row to the same
+   * distance along the rim, and turned to face it there. Moved with the
+   * `translate` and `rotate` properties, because `transform` is what the cards
+   * are dealt and turned over with. Returns the corners of each card.
+   */
+  #curveSeat(seat, { cx, cy, w, h, d, rot, bx, by, nx, ny, R, H, cornersOf }) {
+    const row = seat.querySelector?.(".seat-cards");
+    const cards = [...(row?.querySelectorAll?.(".cash, .card-mini") ?? [])];
+    const old = seat.querySelector?.(".seat-ring");
+    old?.remove?.();
+    seat.classList?.remove("curved");
+    if (!cards.length || !row.offsetWidth) return [];
+    const deep = Math.max(...cards.map((c) => c.offsetHeight));
+    const mid = d - (row.offsetTop + row.offsetHeight / 2 - h / 2);   // the row's middle, in from the rim
+    // Spaced along their inner edges, which is where cards on a curve crowd.
+    const r = Math.max(12, R - mid - deep / 2);
+    const L = Math.max(0, H - 2 * R);
+    const Q = (r * Math.PI) / 2;
+    const all = 4 * Q + 2 * L;
+    // Along the rim, clockwise from the middle of the far end: the way out at
+    // that point, and the point itself `r` out from the table's spine.
+    const at = (s) => {
+      s = ((s % all) + all) % all;
+      const arc = (a, y) => ({ n: [Math.sin(a), -Math.cos(a)], c: [R, y] });
+      if (s < Q) return arc(s / r, R);
+      if (s < Q + L) return { n: [1, 0], c: [R, R + s - Q] };
+      if (s < 3 * Q + L) return arc((s - L) / r, H - R);
+      if (s < 3 * Q + 2 * L) return { n: [-1, 0], c: [R, H - R - (s - 3 * Q - L)] };
+      return arc((s - 2 * L) / r, R);
+    };
+    const s0 = by < R ? r * Math.atan2(nx, -ny)
+      : by > H - R ? L + r * ((Math.atan2(nx, -ny) + 2 * Math.PI) % (2 * Math.PI))
+      : nx > 0 ? Q + by - R : 3 * Q + L + (H - R - by);
+    const spot = (u, out) => {                      // `u` along the seat's own row, `out` from the spine
+      const { n, c } = at(s0 - u);
+      const turn = (Math.atan2(n[1], n[0]) * 180) / Math.PI - 90;
+      return { x: c[0] + n[0] * out, y: c[1] + n[1] * out, turn: ((((turn - rot) % 360) + 540) % 360) - 180 };
+    };
+    // From the table's own terms into the seat's, which is turned.
+    const a = (-rot * Math.PI) / 180;
+    const local = (x, y) => [
+      (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a),
+      (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a),
+    ];
+    let most = 0;
+    let lo = Infinity;
+    let hi = -Infinity;
+    const shapes = cards.map((card) => {
+      const cw = card.offsetWidth;
+      const u = row.offsetLeft + card.offsetLeft + cw / 2 - w / 2;
+      const v = row.offsetTop + card.offsetTop + card.offsetHeight / 2 - h / 2;
+      lo = Math.min(lo, u - cw / 2);
+      hi = Math.max(hi, u + cw / 2);
+      const p = spot(u, R - mid);
+      const [x, y] = local(p.x, p.y);
+      most = Math.max(most, Math.abs(p.turn));
+      card.style.translate = `${(x - u).toFixed(1)}px ${(y - v).toFixed(1)}px`;
+      card.style.rotate = `${p.turn.toFixed(1)}deg`;
+      // So your mark on it still turns back upright.
+      card.style.setProperty?.("--seat-rot", `${(rot + p.turn).toFixed(1)}deg`);
+      return cornersOf(p.x, p.y, cw, card.offsetHeight, rot + p.turn);
+    });
+    // The line drawn round a seat that is bidding or being sold from is a box;
+    // round a curved row it has to be curved too (.seat-ring, app.css).
+    if (most > 1 && globalThis.document?.createElementNS) {
+      const from = R - mid - deep / 2 - 4;
+      const to = R - (d - h / 2) + 3;
+      const pts = [];
+      for (let k = 0; k <= 24; k++) pts.push(spot(lo - 5 + ((hi - lo + 10) * k) / 24, to));
+      for (let k = 24; k >= 0; k--) pts.push(spot(lo - 5 + ((hi - lo + 10) * k) / 24, from));
+      const NS = "http://www.w3.org/2000/svg";
+      const ring = document.createElementNS(NS, "svg");
+      ring.setAttribute("class", "seat-ring");
+      ring.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", `M${pts.map((p) => local(p.x, p.y).map((z) => z.toFixed(1)).join(" ")).join("L")}Z`);
+      ring.append(path);
+      seat.append(ring);
+      seat.classList.add("curved");
+    }
+    return shapes;
   }
 
   /**
@@ -3774,10 +3864,15 @@ export class Table {
     if (old.dataset?.amount === String(amount)) return;
     const fresh = cashCard(amount, { size: "cash-mini", extra: "settle" });
     if (fresh.dataset && old.dataset) fresh.dataset.owner = old.dataset.owner ?? "";
+    // Where it lies along the rim goes with it (#curveSeat).
+    for (const k of ["translate", "rotate"]) if (old.style?.[k]) fresh.style[k] = old.style[k];
     old.replaceWith(fresh);
   }
 
-  /** Who won, on the table, with the way on from here. */
+  /**
+   * Who won, on the table, and nothing else until a tap anywhere: then the
+   * leaderboard takes its place (game.js, which `winnerSeen` tells).
+   */
   #banner(scores, winners) {
     this.els.logOverlay?.classList.add("hidden");
     this.els.leaveOverlay?.classList.add("hidden");
@@ -3794,7 +3889,17 @@ export class Table {
       box.append(row);
       (sc.id === this.view?.youId ? this.els.you : this.seatEls?.get(sc.id))?.classList?.add("won");
     }
+    box.append(el("p", "tap-on", "Tap to continue"));
     this.els.overlay.classList.remove("hidden");
+    const layer = div("end-tap");
+    document.body?.append(layer);
+    // The first moment is ignored, so a tap to skip the reckoning can't take
+    // the winner away as well.
+    pause.dismissible(layer, () => {
+      layer.remove();
+      sound.page();
+      this.sayWinnerSeen();
+    }, { after: 900 });
   }
 }
 
@@ -3888,6 +3993,7 @@ function turnOf(node) {
     const t = getComputedStyle(n).transform;
     const m = t && t !== "none" ? /^matrix\(\s*([^,]+),\s*([^,]+)/.exec(t) : null;
     if (m) turn += (Math.atan2(Number(m[2]), Number(m[1])) * 180) / Math.PI;
+    turn += parseFloat(getComputedStyle(n).rotate) || 0;     // a card on the curve: #curveSeat
   }
   return turn;
 }

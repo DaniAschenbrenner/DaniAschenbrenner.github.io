@@ -28,7 +28,7 @@ export function setup({ on: wanted = false } = {}) {
   on = Boolean(wanted) && !globalThis.__DANI_FAST__ && Boolean(globalThis.document?.body);
 }
 
-/** A guided game played to the end: the next one is not a first game. */
+/** A guided game played to the end, or skipped: the next one is not a first game. */
 export function learned() {
   try { localStorage.setItem("dani_learn", "no"); } catch { /* private window */ }
 }
@@ -246,6 +246,7 @@ function talk(lines, { skip = false, action = null, guest = null } = {}) {
       ev?.stopPropagation?.();
       sound.page();
       on = false;                               // nothing more from him this game
+      learned();                                // nor by himself in the next
       finish();
     });
 

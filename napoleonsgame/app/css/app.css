@@ -725,7 +725,12 @@ button, input { font: inherit; color: inherit; }
 
 /* A general's head, beside their name and turned the same way as it. */
 .seat-face { flex: 0 0 auto; display: block; line-height: 0; }
-.seat-face .gen-icon { display: block; width: 16px; height: 16px; }
+.seat-face .gen-icon { display: block; width: 20px; height: 20px; border-radius: 0; background: none; }
+/* Here the head alone, in white: no disc behind it. Some of each drawing
+   carries its own black, so that is turned white as well. */
+.seat-face .gen-head g,
+.seat-face .gen-head [fill="#111"] { fill: var(--white); }
+.seat-face .gen-head [stroke="#111"] { stroke: var(--white); }
 
 /* The three things that can be true of a seat, drawn round the whole of it. */
 .seat.selling::before,
@@ -740,6 +745,24 @@ button, input { font: inherit; color: inherit; }
 
 /* Whose piece is being sold out from under them. */
 .seat.selling::before { border: 1px dashed rgba(245, 242, 239, 0.6); }
+
+/* The same two lines round a row laid along the curve of the table, drawn by
+   table.js to its shape. */
+.seat-ring {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.seat-ring path { fill: none; stroke: var(--white); stroke-linejoin: round; }
+.seat.curved.selling::before, .seat.curved.bidding::before { content: none; }
+.seat.curved.selling .seat-ring, .seat.curved.bidding .seat-ring { display: block; }
+.seat.curved.selling .seat-ring path { stroke: rgba(245, 242, 239, 0.6); stroke-dasharray: 3 3; }
+.seat.curved.bidding .seat-ring { animation: breathe 1.4s ease-in-out infinite; }
 
 /* Whose go it is: the lamp over their place brightens (see "the light"). */
 
@@ -877,7 +900,7 @@ button, input { font: inherit; color: inherit; }
    so one count, under the gap between them. */
 .stack-n-between {
   position: absolute;
-  bottom: 0;
+  top: calc(100% + 3px);              /* level with the count under the first deck */
   right: calc(var(--deck-gap, 8px) / -2);
   transform: translateX(50%);
 }
@@ -2247,6 +2270,8 @@ body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
 /* The front page's two ways in: quiet outlined buttons, one over the other,
    each with a line drawing of who you play with -- your friends, or you. */
 .ways {
+  position: relative;
+  top: 0.5cm;                         /* Dani's: these two only, not the page above them */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2271,7 +2296,39 @@ body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
   stroke-width: 1.5;
   opacity: 0.85;
 }
+@media (min-width: 700px) { .btn-way { width: min(100%, 312px); } }   /* larger lettering there */
 .btn-way span { margin-right: -0.06em; }
+/* And about how long a game takes, small under the words. */
+.way-words { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.way-time { font-size: 0.54rem; font-weight: 500; letter-spacing: 0.04em; opacity: 0.55; }
+
+/* On your own: three, four or five at the table, one over the other in the
+   middle of the screen, and nothing else but the way back. */
+body.at-solo .brand, body.at-solo .corner { display: none; }
+#view-solo { min-height: calc(100svh - 56px - var(--safe-top) - var(--safe-bottom)); display: grid; place-items: center; position: relative; }
+#view-solo > .link-back { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); margin: 0; }
+.seats-pick { display: flex; flex-direction: column; gap: 18px; width: min(100%, 280px); }
+.seats-btn {
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 112px;
+  padding: 12px;
+  background: none;
+  border: 1px solid rgba(245, 242, 239, 0.45);
+  border-radius: 3px;
+  color: var(--white);
+  cursor: pointer;
+}
+.seats-btn:hover, .seats-btn:active { border-color: var(--white); background: rgba(255, 255, 255, 0.05); }
+.seats-n { font-family: var(--hand); font-size: 2.3rem; line-height: 1; }
+.seats-btn .seats-ico { height: 34px; stroke-width: 1.3; opacity: 0.85; }
+
+/* A password being chosen, in a plain box (see index.html): its letters
+   hidden here, but not the word in the box before anything is typed. */
+.field-secret:not(:placeholder-shown) { -webkit-text-security: disc; }
 
 /* Kept narrow and centred, rather than the width of the page. */
 .narrow { width: min(100%, 240px); margin-left: auto; margin-right: auto; }
@@ -2458,7 +2515,6 @@ body:not(.at-start) .carousel { display: none; }
 }
 .opt .pace-pick { margin-top: 0; }
 .opt .pace-btn { min-height: 38px; font-size: 0.7rem; letter-spacing: 0.06em; }
-#bots-pick .pace-btn { font-size: 0.86rem; }
 .btn-wide { width: 100%; }
 
 /* "or", between hosting and joining: a hairline either side of it. */
@@ -2473,25 +2529,6 @@ body:not(.at-start) .carousel { display: none; }
   color: rgba(245, 242, 239, 0.45);
 }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-
-/* Play: a round button, the one solid thing on the screen. */
-.btn-play {
-  display: grid;
-  place-items: center;
-  width: 62px;
-  height: 62px;
-  margin: 6px auto 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--white);
-  color: var(--bg);
-  cursor: pointer;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4);
-  transition: transform 0.15s ease;
-}
-.btn-play svg { width: 26px; height: 26px; fill: currentColor; margin-left: 3px; }
-.btn-play:active { transform: scale(0.96); }
 
 /* No boxes -- a hairline parts one thing from the next. */
 .panel { padding: 0 0 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
@@ -2626,7 +2663,9 @@ body:not(.at-start) .carousel { display: none; }
   box-shadow: 0 0 0 2px var(--white), 0 0 22px rgba(245, 242, 239, 0.45);
 }
 
-/* Who won, on the table, and what next. */
+/* Who won, and after a tap the leaderboard and what next. The tap may land
+   anywhere: a clear sheet over everything takes it. */
+.end-tap { position: fixed; inset: 0; z-index: 31; cursor: pointer; }
 .end-banner {
   position: fixed;
   left: 50%;
@@ -2655,7 +2694,11 @@ body:not(.at-start) .carousel { display: none; }
 .end-name { font-size: 1.25rem; }
 .end-total { font-size: 0.95rem; letter-spacing: var(--num-track, -0.3em); padding-right: 0.3em; }
 
-.end-banner .board { margin-top: 0; max-height: 38vh; overflow-y: auto; }
+.end-banner .board { margin-top: 0; max-height: 44vh; overflow-y: auto; }
+.end-banner.full .board { max-height: 56vh; }
+.end-back { margin-top: 0; }
+.board-dots { padding: 3px 0 5px; color: rgba(245, 242, 239, 0.55); border-bottom: 1px solid var(--line); line-height: 1; }
+.board-list + .board-empty { margin-top: 10px; font-size: 0.6rem; line-height: 1.5; }
 .end-banner .btn { font-size: 0.72rem; min-height: 38px; }
 
 /* On a phone, narrow enough that the seats either side -- and the values
@@ -2987,10 +3030,10 @@ body:not(.at-start) .carousel { display: none; }
 }
 
 /* The end of a game on your own, for a guest: sign up, to save it. */
-.save-result { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 12px; }
+.save-result { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; }
 .save-note { margin: 0; font-size: 0.6rem; letter-spacing: 0.06em; color: rgba(245, 242, 239, 0.55); }
-/* The way to the full board at the end of a game: a small line under the buttons. */
-.end-board { display: block; margin: 8px auto 0; }
+/* The way to the full board at the end of a game: a small line under the few shown. */
+.end-board { display: block; margin: -4px auto 0; }
 .msg-ok { color: var(--soft); }
 
 /* No scroll bars anywhere: everything still scrolls, by wheel, finger or key. */

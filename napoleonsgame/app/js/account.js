@@ -147,7 +147,7 @@ export async function signUp({ username, email, password }) {
     try {
       await openSession(mail, password);
     } catch {
-      throw new AccountError("There is already an account with that email. Go back and sign in with it.");
+      throw new AccountError("There is already an account with that email. Tap \u201cAlready signed up?\u201d to sign in.");
     }
     const had = await fetchProfile();
     if (had) return had;
