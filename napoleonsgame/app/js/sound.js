@@ -83,7 +83,12 @@ function audio() {
       bus = ctx.createGain();
       bus.gain.value = 0.9;
       bus.connect(comp);
-      comp.connect(ctx.destination);
+      // The room's noises as a whole, a little quieter than they were (Dani,
+      // Dec 2026). After the limiter, so loud and soft come down alike.
+      const level = ctx.createGain();
+      level.gain.value = 0.72;
+      comp.connect(level);
+      level.connect(ctx.destination);
     } catch {
       bus = null;                          // straight out, then
     }

@@ -19,6 +19,13 @@ export const T_ROOMS = "dani_rooms";
 export const T_PLAYERS = "dani_players";
 export const T_SCORES = "dani_scores";
 
+/**
+ * Whether "Forgot your password?" is offered. It needs an email sender set up
+ * in Supabase first (README.md, "Password emails"); until then the link would
+ * promise an email that never comes.
+ */
+export const RESET_READY = false;
+
 export function isSupabaseConfigured() {
   return Boolean(SUPABASE_URL?.trim() && SUPABASE_ANON_KEY?.trim());
 }

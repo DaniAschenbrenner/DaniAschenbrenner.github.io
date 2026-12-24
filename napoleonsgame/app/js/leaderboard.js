@@ -18,9 +18,11 @@
  * with these five-letter ones.)
  *
  * They are all shown as one, though (SOLO): every game against the computer,
- * however many and however hard, on one board, one line per player with
- * their best. Each game is still written under its own code, so the boards
- * could be pulled apart again without losing anything.
+ * however many and however hard, on one board. Since Dani's December notes
+ * every game is its own line -- the same player can be on it many times --
+ * and new games are written under SOLO itself, with the account they belong
+ * to (user_id) and how many sat at the table. The board is long, so it comes
+ * a page at a time (supabase/accounts.sql, dani_board_page).
  *
  * Every board can be seen two ways: this month's games, which is what it
  * opens on, so a newcomer has a board they can get onto; and all time. The
@@ -32,6 +34,7 @@
 import { getSupabase } from "./supabaseClient.js";
 import { T_SCORES } from "./config.js";
 import { money } from "./engine/cards.js";
+import { iconSvg } from "./generals.js";
 
 export const BOTS = "BOTS";
 
@@ -47,26 +50,38 @@ export const isHard = (code) => /^HARD[2-4]$/.test(code ?? "");
 
 /** The one board everybody playing alone goes on: every one of the codes above. */
 export const SOLO = "SOLO";
-export const SOLO_CODES = ["BOTS", "BOT2", "BOT4", "HARD2", "HARD3", "HARD4"];
+export const SOLO_CODES = ["SOLO", "BOTS", "BOT2", "BOT4", "HARD2", "HARD3", "HARD4"];
 
-const SHOWN = 10;
+/** How many lines of a board come at a time. */
+export const PAGE = 50;
 
 /* ---------------- keeping them ---------------- */
 
-/** Put a finished game's scores on a board. Returns when it was played. */
-export async function saveScores(code, scores) {
+/**
+ * Put a finished game's scores on a board. Returns when it was played.
+ * `userId` and `players`: whose account the line is (against the computer),
+ * and how many were at the table.
+ */
+export async function saveScores(code, scores, { userId = null, players = null } = {}) {
   const when = new Date().toISOString();
-  const rows = scores.map((sc) => ({ room_code: code, name: sc.name, score: sc.total, played_at: when }));
+  const rows = scores.map((sc) => ({
+    room_code: code, name: sc.name, score: sc.total, played_at: when,
+    ...(userId ? { user_id: userId } : {}),
+    ...(players ? { players } : {}),
+  }));
   if (!rows.length) return when;
   const sb = await getSupabase();
-  const { error } = await sb.from(T_SCORES).insert(rows);
+  const { data, error } = await sb.from(T_SCORES).insert(rows).select("played_at");
   if (error) throw new Error(error.message);
-  return when;
+  return data?.[0]?.played_at ?? when;               // the database's own clock
 }
 
-/** The best scores made under this code, highest first: ever, or `since` a time. */
-export async function loadBoard(code, { since = null } = {}) {
-  if (code === SOLO) return loadSoloBoard({ since });
+/**
+ * A page of the scores made under this code, best first, each with its place:
+ * ever, or `since` a time. From `from`, `count` lines.
+ */
+export async function loadBoard(code, { since = null, from = 0, count = PAGE } = {}) {
+  if (code === SOLO) return loadSoloPage({ since, from, count });
   const sb = await getSupabase();
   let q = sb
     .from(T_SCORES)
@@ -76,38 +91,43 @@ export async function loadBoard(code, { since = null } = {}) {
   const { data, error } = await q
     .order("score", { ascending: false })
     .order("played_at", { ascending: true })
-    .limit(SHOWN);
+    .order("name", { ascending: true })              // level lines keep one order from page to page
+    .range(from, from + count - 1);
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []).map((r, i) => ({ ...r, place: from + i + 1 }));
 }
 
 /**
- * Everybody's best against the computer, highest first: one line a player,
- * however many games they have played. Names are told apart without minding
- * capitals or spaces, as the names on the board are kept (see lobby.js).
+ * A page of the board against the computer: every game its own line, best
+ * first, with its place and the player's icon. From `from`, `count` lines.
+ * If the database hasn't the paging function yet, the plain lines, no icons.
  */
-async function loadSoloBoard({ since = null } = {}) {
+export async function loadSoloPage({ since = null, from = 0, count = PAGE } = {}) {
   const sb = await getSupabase();
-  let q = sb
-    .from(T_SCORES)
-    .select("name, score, played_at")
-    .in("room_code", SOLO_CODES);
+  const { data, error } = await sb.rpc("dani_board_page", { p_since: since, p_from: from, p_count: count });
+  if (!error) return data ?? [];
+  let q = sb.from(T_SCORES).select("name, score, played_at").in("room_code", SOLO_CODES);
   if (since) q = q.gte("played_at", since);
-  const { data, error } = await q
-    .order("score", { ascending: false })
-    .order("played_at", { ascending: true })
-    .limit(400);
-  if (error) throw new Error(error.message);
-  const seen = new Set();
-  const out = [];
-  for (const r of data ?? []) {
-    const key = String(r.name ?? "").trim().toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(r);
-    if (out.length >= SHOWN) break;
+  const res = await q.order("score", { ascending: false }).order("played_at", { ascending: true }).range(from, from + count - 1);
+  if (res.error) throw new Error(res.error.message);
+  return (res.data ?? []).map((r, i) => ({ ...r, place: from + i + 1 }));
+}
+
+/**
+ * Where a score sits on the board this month, with the line above it and the
+ * line below (supabase/accounts.sql, dani_board_around). `at`: when the line
+ * was written, if it was. Null if it can't be worked out.
+ */
+export async function aroundScore(score, { at = null, since = monthStart() } = {}) {
+  try {
+    const sb = await getSupabase();
+    const { data, error } = await sb.rpc("dani_board_around", { p_score: score, p_since: since, p_at: at });
+    if (error) throw error;
+    return data ?? null;
+  } catch (e) {
+    console.error(e);
+    return null;
   }
-  return out;
 }
 
 /* ---------------- showing them ---------------- */
@@ -122,7 +142,7 @@ const fmtDate = (iso) => {
 let period = "month";
 
 /** The first moment of this month, by this phone's clock. */
-const monthStart = () => {
+export const monthStart = () => {
   const d = new Date();
   return new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
 };
@@ -206,24 +226,147 @@ function drawBoard(host, rows, { code, fresh, period: shown, onPeriod, bare = fa
 
   // Three columns: where they came, who (with when, small, under the name),
   // and what they made, on the right where the eye runs down the scores.
-  rows.forEach((r, i) => {
-    const row = document.createElement("div");
-    const mine = fresh && Math.abs(Date.parse(r.played_at) - Date.parse(fresh)) < 2000;
-    row.className = "board-row" + (mine ? " fresh" : "") + (i < 3 ? " podium" : "");
-    const cell = (parent, cls, text) => {
-      const c = document.createElement("span");
-      c.className = cls;
-      c.textContent = text;
-      parent.append(c);
-      return c;
-    };
-    cell(row, "board-rank", String(i + 1));
-    const who = cell(row, "board-who", "");
+  const list = document.createElement("div");
+  list.className = "board-list";
+  host.append(list);
+  const add = (page) => page.forEach((r) => list.append(boardRow(r, { fresh, solo })));
+  add(rows);
+
+  // Every board goes on as far as anybody has played: a page at a time, and "See more" for the next.
+  if (rows.length >= PAGE) {
+    let from = rows.length;
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "link-back board-more";
+    more.textContent = "See more";
+    more.addEventListener("click", async () => {
+      more.disabled = true;
+      more.textContent = "Fetching…";
+      try {
+        const next = await loadBoard(code, { since: shown === "month" ? monthStart() : null, from, count: PAGE });
+        add(next);
+        from += next.length;
+        if (next.length < PAGE) more.remove();
+      } catch (e) {
+        console.error(e);
+      }
+      more.disabled = false;
+      more.textContent = "See more";
+    });
+    host.append(more);
+  }
+}
+
+/** One line of a board: place, the player (icon, name, date), and the score. */
+export function boardRow(r, { fresh = null, solo = false, me = false } = {}) {
+  const row = document.createElement("div");
+  const mine = me || (fresh && r.played_at && Math.abs(Date.parse(r.played_at) - Date.parse(fresh)) < 2000);
+  row.className = "board-row" + (mine ? " fresh" : "") + (r.place <= 3 ? " podium" : "");
+  const cell = (parent, cls, text) => {
+    const c = document.createElement("span");
+    c.className = cls;
+    c.textContent = text;
+    parent.append(c);
+    return c;
+  };
+  cell(row, "board-rank", r.place == null ? "" : String(r.place));
+  const who = cell(row, "board-who", "");
+  if (solo) {
+    const line = cell(who, "board-line", "");
+    line.insertAdjacentHTML("beforeend", iconSvg(r.icon ?? null, "gen-icon board-icon"));
+    const name = cell(line, "board-name", r.name);
+    // A player with an account: tap the name for their profile.
+    if (r.username_key) {
+      name.classList.add("board-link");
+      name.setAttribute("role", "button");
+      name.tabIndex = 0;
+      const open = () => showPlayer(r.username_key, r.name);
+      name.addEventListener("click", open);
+      name.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    }
+  } else {
     cell(who, "board-name", r.name);
-    cell(who, "board-date", fmtDate(r.played_at));
-    cell(row, "board-score", money(r.score));
-    host.append(row);
-  });
+  }
+  if (r.played_at) cell(who, "board-date", fmtDate(r.played_at));
+  cell(row, "board-score", money(r.score));
+  return row;
+}
+
+/* ---------------- a player, from the board ---------------- */
+
+/**
+ * Somebody's name tapped on the board: a small card with their icon, their
+ * best score, how many games they have played, and the day they joined.
+ */
+export async function showPlayer(usernameKey, shownName = "") {
+  const doc = globalThis.document;
+  if (!doc?.body) return;
+  const box = doc.createElement("div");
+  box.className = "overlay player-overlay";
+  box.setAttribute("role", "dialog");
+  box.innerHTML = `<div class="player-card"><p class="board-empty">Fetching…</p></div>
+    <div class="overlay-foot btn-row"><button class="link-back" type="button">Back</button></div>`;
+  doc.body.append(box);
+  const close = () => box.remove();
+  box.querySelector(".link-back").addEventListener("click", close);
+  box.addEventListener("click", (e) => { if (!e.target.closest(".player-card > *, button")) close(); });
+  const card = box.querySelector(".player-card");
+  try {
+    const sb = await getSupabase();
+    const { data, error } = await sb.from("dani_public_profiles").select("*").eq("username_key", usernameKey).maybeSingle();
+    if (error || !data) throw error ?? new Error("no profile");
+    card.innerHTML = "";
+    card.insertAdjacentHTML("beforeend", iconSvg(data.icon ?? null, "gen-icon player-icon"));
+    const h = doc.createElement("h2");
+    h.className = "smallcaps player-name";
+    h.textContent = data.username;
+    card.append(h);
+    const facts = doc.createElement("dl");
+    facts.className = "player-facts";
+    for (const [k, v] of [["Highest score", money(Number(data.best) || 0)], ["Games played", String(data.games ?? 0)], ["Joined", fmtDate(data.joined)]]) {
+      const dt = doc.createElement("dt"); dt.textContent = k;
+      const dd = doc.createElement("dd"); dd.textContent = v;
+      facts.append(dt, dd);
+    }
+    card.append(facts);
+  } catch (e) {
+    console.error(e);
+    card.innerHTML = "";
+    const p = doc.createElement("p");
+    p.className = "board-empty";
+    p.textContent = `Couldn’t fetch ${shownName || "that player"} just now.`;
+    card.append(p);
+  }
+}
+
+/* ---------------- your place, at the end of a game ---------------- */
+
+/**
+ * The end of a game against the computer: you, where you came on this
+ * month's board, and the line above and below you, each with their place
+ * and score. `name` is your username, or "Guest".
+ */
+export async function fillAround(host, { score, at = null, name, icon = null }) {
+  if (!host) return;
+  host.innerHTML = '<p class="board-empty">Finding your place…</p>';
+  const rows = await aroundScore(score, { at });
+  host.innerHTML = "";
+  const h = document.createElement("h3");
+  h.textContent = "This month's leaderboard";
+  host.append(h);
+  if (!rows) {
+    const p = document.createElement("p");
+    p.className = "board-empty";
+    p.textContent = "Couldn’t reach the leaderboard just now.";
+    host.append(p);
+    return;
+  }
+  const list = document.createElement("div");
+  list.className = "board-list";
+  for (const r of rows) {
+    list.append(boardRow(r.me ? { ...r, name, played_at: null, icon, username_key: null } : r, { solo: true, me: r.me }));
+  }
+  host.append(list);
 }
 
 /* ---------------- one person per name ---------------- */

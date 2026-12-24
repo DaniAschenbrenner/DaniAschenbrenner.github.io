@@ -25,6 +25,7 @@ import * as music from "./music.js";
 import * as room from "./room.js";
 import * as pace from "./pace.js";
 import * as pause from "./pause.js";
+import { FIGURE } from "./guide.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,7 +41,7 @@ const motion = () => pace.factor("motion");
 const HAMMER_MS = 2300;
 
 /**
- * How long you get to bid before the go passes itself, at Medium. The player
+ * How long you get to bid before the go passes itself, by default. The player
  * can set it shorter or longer (pace.js), and online the host's setting is the
  * one everybody plays to.
  *
@@ -50,7 +51,7 @@ const HAMMER_MS = 2300;
  * enough to do any of that. Moving the slider restarts it, so this is only
  * the time to begin.
  */
-export const BID_SECONDS = 15;
+export const BID_SECONDS = 20;
 
 /* ---------------- small builders ---------------- */
 
@@ -344,6 +345,29 @@ export class Table {
       row.append(slider);
       host.append(row);
     }
+
+    // Napoleon showing you round, for this game: on by itself only for a
+    // first game, and here for anybody who wants him back (Dani, Dec 2026).
+    if (this.solo && this.guide?.setOn) {
+      const row = div("pace-row");
+      row.append(el("p", "pace-label", "Napoleon's guidance"));
+      row.append(el("p", "pace-hint", "He explains the table as it happens, for this game"));
+      const pick = div("pace-pick two");
+      for (const [label, want] of [["Off", false], ["On", true]]) {
+        const b = el("button", "pace-btn" + (this.guide.active() === want ? " on" : ""), label);
+        b.type = "button";
+        b.setAttribute?.("aria-pressed", String(this.guide.active() === want));
+        b.addEventListener("click", () => {
+          if (this.guide.active() === want) return;
+          this.guide.setOn(want);
+          sound.click();
+          this.#drawSettings();
+        });
+        pick.append(b);
+      }
+      row.append(pick);
+      host.append(row);
+    }
   }
 
   /* ---------------- drawing ---------------- */
@@ -553,6 +577,25 @@ export class Table {
   }
 
   /**
+   * Before the next go begins, playing alone: every event so far performed,
+   * and anything they put up to be read (something done to you, Napoleon)
+   * tapped away. So the card the next player draws never turns up behind a
+   * notice you haven't read yet (Dani, Dec 2026).
+   */
+  async beforeTurn() {
+    if (globalThis.__DANI_FAST__ || !globalThis.document?.body) return;
+    for (let i = 0; i < 400; i++) {
+      const wait = Math.max(0, (this.playedBy ?? 0) - Date.now());
+      if (this.flushing || this.queue.length || wait) {
+        await new Promise((r) => setTimeout(r, Math.max(30, wait)));
+        continue;
+      }
+      if (!pause.held()) return;
+      await pause.clear();
+    }
+  }
+
+  /**
    * Is anybody looking at this?
    *
    * A phone face down on the table, or with somebody's messages in front of
@@ -578,6 +621,7 @@ export class Table {
     const q = this.queue;
     const batch = q.length > 6 ? [...q.slice(0, -3).filter((e) => e.kind === "story"), ...q.slice(-3)] : q;
     this.queue = [];
+    this.playedBy = Date.now() + Math.max(0, batch.length - 1) * 260 + 30;
     batch.forEach((e, i) => {
       if (i === 0) { this.#playEvent(e); return; }
       setTimeout(() => this.#playEvent(e), i * 260);
@@ -639,15 +683,19 @@ export class Table {
     pause.turn(() => new Promise((done) => {
       const k = reducedMotion() ? 0.6 : motion();
       const fade = Math.round(400 * k);
+      // In the middle of the screen, over a layer the size of the screen: a
+      // tap anywhere is "go on", not only a tap on the box itself.
+      const layer = div("notice-layer");
       const node = div("notice");
       node.append(el("p", "notice-text", text), el("p", "tap-on", "Tap to continue"));
       node.setAttribute?.("role", "alertdialog");
       node.setAttribute?.("aria-live", "assertive");
-      document.body.append(node);
-      pause.dismissible(node, () => {
+      layer.append(node);
+      document.body.append(layer);
+      pause.dismissible(layer, () => {
         sound.click();
-        node.classList.add("out");
-        setTimeout(() => { node.remove?.(); release(); done(); }, fade);
+        layer.classList.add("out");
+        setTimeout(() => { layer.remove?.(); release(); done(); }, fade);
       });
     }));
   }
@@ -668,6 +716,12 @@ export class Table {
       release();
       this.reading -= 1;
       if (!this.reading) this.activeClock?.reset();
+      // A card drawn while this was up, now dealt.
+      if (!this.reading && this.drawnLater) {
+        const [text, extra] = this.drawnLater;
+        this.drawnLater = null;
+        if (!this.awaiting) this.showWaiting(text, extra);
+      }
     };
   }
 
@@ -675,6 +729,8 @@ export class Table {
   #playEvent(e) {
     const you = this.view?.youId;
     this.#notice(this.#aboutYou(e));
+    // Gone into debt before an auction came up for it: said now instead.
+    if ((this.view?.you?.money ?? 0) < 0) this.guide?.overdraft();
     // Anything else happening means the pack has been opened, whether or not
     // this phone saw it opened.
     if (this.unpacking && !this.packing && !(e.kind === "story" && e.what === "deal")) this.#unpacked();
@@ -693,6 +749,8 @@ export class Table {
       case "lot":
         this.bidStep = 0;
         this.passes = 0;
+        // Bidding with less than £500k left: the moment the overdraft matters.
+        if ((this.view?.you?.money ?? Infinity) < 500_000) this.guide?.overdraft();
         sound.lot();
         music.tension(true);
         room.hush(true);
@@ -719,6 +777,7 @@ export class Table {
 
       case "won":
         if (e.who === you) this.guide?.won();
+        else this.guide?.markers();
         sound.hammer();
         music.tension(false);
         room.hush(false);
@@ -1589,7 +1648,21 @@ export class Table {
 
     const head = div("seat-head");
     head.append(div("turn-dot"));
+    // A general's head beside their name (Dani, Dec 2026).
+    if (this.reads?.has(r.name) && this.reads.icon) {
+      const face = el("span", "seat-face");
+      face.setAttribute?.("aria-hidden", "true");
+      face.innerHTML = this.reads.icon(r.name);
+      head.append(face);
+    }
     head.append(el("span", "seat-name", r.name));
+    // A computer player you can keep a read on: tap their name.
+    if (this.reads?.has(r.name)) {
+      head.classList.add("readable");
+      head.setAttribute?.("role", "button");
+      head.setAttribute?.("aria-label", `Your read on ${r.name}`);
+      head.addEventListener?.("click", (ev) => { ev?.stopPropagation?.(); this.#readPanel(r.name); });
+    }
     if (r.holdsLock) head.append(div("mark-lock"));
     if (r.hasEye) head.append(div("mark-eye"));
     seat.append(head);
@@ -2876,9 +2949,12 @@ export class Table {
       else amountInto(w, valueWords(worth));
     }
     const p = $("help-text");
-    if (p) {
-      p.textContent = text;
-      p.hidden = !text;
+    if (p) p.textContent = text;
+    const say = $("help-say");
+    if (say) {
+      say.hidden = !text;
+      const man = $("help-napoleon");
+      if (man && !man.firstElementChild) man.innerHTML = FIGURE;
     }
     this.#markPicker(d.look === "piece" && d.theirs === "1" && !down ? d.name : null);
     box.classList.remove("hidden");
@@ -2915,6 +2991,51 @@ export class Table {
       });
       host.append(b);
     }
+  }
+
+  /**
+   * Your read on a computer player: conservative or risky, honest or a
+   * bluffer, as two sliders. They start in the middle, faded, until you
+   * first move them; whatever you set is kept the moment you go back to the
+   * table (no Save), and is there again the next time -- this game or any
+   * other. `this.reads` (set by game.js) keeps them.
+   */
+  #readPanel(name) {
+    const box = $("read-overlay");
+    if (!box || !this.reads) return;
+    const saved = this.reads.get(name);
+    const icon = $("read-icon");
+    if (icon) icon.innerHTML = this.reads.icon?.(name) ?? "";
+    const title = $("read-name");
+    if (title) title.textContent = name;
+    const sliders = { risk: $("read-risk"), bluff: $("read-bluff") };
+    const touched = new Set();
+    for (const [k, s] of Object.entries(sliders)) {
+      if (!s) continue;
+      const v = saved?.[k];
+      s.value = String(v == null ? 50 : Math.round(v * 100));
+      s.classList.toggle("unset", v == null);
+      const fill = () => s.style?.setProperty?.("--run", `${s.value}%`);
+      fill();
+      s.oninput = () => { touched.add(k); s.classList.remove("unset"); fill(); };
+      s.onchange = () => sound.click();
+    }
+    const close = () => {
+      box.classList.add("hidden");
+      box.onclick = null;
+      if (touched.size) {
+        const next = { ...(saved ?? {}) };
+        for (const k of touched) next[k] = Number(sliders[k].value) / 100;
+        this.reads.set(name, next);
+      }
+      if (!this.reading) this.activeClock?.reset();
+    };
+    $("btn-close-read").onclick = () => { sound.click(); close(); };
+    // Or a tap anywhere round the panel itself.
+    box.onclick = (ev) => { if (!ev?.target?.closest?.(".read-body > *, button")) close(); };
+    box.classList.remove("hidden");
+    this.activeClock?.pause();
+    sound.click();
   }
 
   /** A piece on the table that can be tapped to choose it, while a choice is open. */
@@ -3000,6 +3121,12 @@ export class Table {
       this.drawLot(st, a);
       line = "";
       ctrl.classList?.add("bowl");          // the bowl, where the bidding is done
+    } else if (inPlay && this.reading && this.shownName !== inPlay.name) {
+      // A card just drawn while something done to you is still up to be
+      // read: kept off the table until it has been tapped away (online the
+      // others play on; playing alone the next go waits, see beforeTurn).
+      this.drawnLater = [text, extra];
+      line = "";
     } else if (inPlay) {
       const node = this.inPlayEl(inPlay);
       st.append(node);
@@ -3014,9 +3141,6 @@ export class Table {
         this.shown = inPlay.name + inPlay.state;
         this.shownName = inPlay.name;
         if (drawn) {
-          // A first game: what this kind of card does, the first time it is seen.
-          if (inPlay.who !== this.view?.youId) this.guide?.theirGo();
-          if (inPlay.cardKind) this.guide?.card(inPlay.cardKind);
           node.card.classList.add("down");
           this.#dealFrom(node.card, this.els.bankDeck, { turn: -8, hold });
           this.#flip(node.card, true, 480 * motion() + hold);
@@ -3144,9 +3268,12 @@ export class Table {
 
     // The host's countdown online, or your own setting.
     const SECONDS = this.bidSeconds ?? pace.bidSeconds();
+    // Only the last five seconds are shown (Dani, Dec 2026): until then there
+    // is no clock to watch, only the lot. The bar keeps its place, unseen.
+    const SHOWN = Math.min(5, SECONDS);
     const bar = div("clock");
     const fill = div("clock-fill");
-    fill.style.animationDuration = `${SECONDS}s`;
+    fill.style.animationDuration = `${SHOWN}s`;
     bar.append(fill);
     host.append(bar);
 
@@ -3158,6 +3285,12 @@ export class Table {
       for (const t of ticks) clearTimeout(t);
       ticks = [];
     };
+    const appear = () => {
+      fill.classList.remove("running");
+      void fill.offsetWidth;                 // let the animation start over
+      fill.classList.add("running");
+      bar.classList.add("near");
+    };
     // Held while you look at a card close up: reading is thinking, and you
     // come back to a full clock.
     const pause = () => {
@@ -3168,8 +3301,8 @@ export class Table {
       halt();
       fill.style.animationPlayState = "";
       fill.classList.remove("running");
-      void fill.offsetWidth;                 // let the animation start over
-      fill.classList.add("running");
+      bar.classList.remove("near");
+      ticks.push(setTimeout(appear, (SECONDS - SHOWN) * 1000));
       timer = setTimeout(() => { sound.timeUp(); onExpire(); }, SECONDS * 1000);
       // A bar draining is no use to somebody reading the lot rather than
       // watching the clock, so the last three seconds are audible as well.
@@ -3291,7 +3424,6 @@ export class Table {
   askCard(req) {
     const { card, isFirst, playable } = req;
     this.guide?.yourCard();
-    this.guide?.card(card.kind);
     return this.#ask((stage, ctrl, done) => {
       // An unplayable card is greyed out rather than explained.
       const drawn = actionCard(card.name, { extra: "down" + (playable ? "" : " card-dead") });

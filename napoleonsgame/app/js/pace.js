@@ -25,7 +25,9 @@ export const DIALS = {
   auction: {
     label: "Time to bid",
     hint: "How long you have before your go passes. Playing on your own there is no clock",
-    base: 15, min: 8, max: 30, step: 1,
+    // A little longer than the rulebook's feel by default (Dani, Dec 2026);
+    // the clock only shows itself for the last five seconds (table.js).
+    base: 20, min: 8, max: 40, step: 1,
   },
   cards: {
     label: "Computer players",

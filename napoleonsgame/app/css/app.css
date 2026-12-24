@@ -723,6 +723,10 @@ button, input { font: inherit; color: inherit; }
 
 .seat.turn .seat-name { color: var(--white); }
 
+/* A general's head, beside their name and turned the same way as it. */
+.seat-face { flex: 0 0 auto; display: block; line-height: 0; }
+.seat-face .gen-icon { display: block; width: 16px; height: 16px; }
+
 /* The three things that can be true of a seat, drawn round the whole of it. */
 .seat.selling::before,
 .seat.turn::after,
@@ -867,6 +871,15 @@ button, input { font: inherit; color: inherit; }
   font-weight: 600;
   color: rgba(245, 242, 239, 0.66);
   line-height: 1;
+}
+
+/* The bank's pieces and the value deck always hold the same number of cards,
+   so one count, under the gap between them. */
+.stack-n-between {
+  position: absolute;
+  bottom: 0;
+  right: calc(var(--deck-gap, 8px) / -2);
+  transform: translateX(50%);
 }
 
 /* --- the lot --- */
@@ -1075,7 +1088,11 @@ button, input { font: inherit; color: inherit; }
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.28);
   overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.25s ease;
 }
+/* Seen only for the last five seconds of a go. */
+.clock.near { opacity: 1; }
 
 .clock-fill {
   height: 100%;
@@ -1481,10 +1498,18 @@ button, input { font: inherit; color: inherit; }
 /* Something done to you, said on the table: a dark band across the middle,
    above the lot, in the table's own lettering. It stays until it is tapped
    (or Space or Enter), and the table waits for it. */
+.notice-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  cursor: pointer;
+}
+.notice-layer.out { animation: story-out calc(0.4s * var(--motion, 1)) ease forwards; }
+
 .notice {
   position: fixed;
   left: 50%;
-  top: 34%;
+  top: 50%;
   z-index: 24;
   transform: translate(-50%, -50%);
   width: max-content;
@@ -1492,7 +1517,7 @@ button, input { font: inherit; color: inherit; }
   padding: 10px 18px;
   border: 1px solid rgba(245, 242, 239, 0.35);
   border-radius: 6px;
-  background: rgba(20, 18, 17, 0.9);
+  background: rgba(20, 18, 17, 0.97);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   color: var(--white);
   font-size: 0.82rem;
@@ -1517,7 +1542,6 @@ button, input { font: inherit; color: inherit; }
 }
 @keyframes tap-on { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 
-.notice.out { animation: story-out calc(0.4s * var(--motion, 1)) ease forwards; }
 
 @keyframes story-in  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes story-out { from { opacity: 1; } to { opacity: 0; } }
@@ -1824,12 +1848,28 @@ button, input { font: inherit; color: inherit; }
 }
 .help-worth[hidden] { display: none; }
 
+/* What the card does, said by Napoleon: the guide's own figure and bubble,
+   smaller, under the card. */
+.help-say {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: min(90vw, 380px);
+  text-align: left;
+  cursor: default;
+}
+.help-say[hidden] { display: none; }
+.help-napoleon { flex: 0 0 auto; }
+.help-napoleon .guide-man { width: 44px; height: 61px; }
+.help-say .help-bubble { margin-bottom: 22px; padding: 9px 13px; }
 .help-text {
   margin: 0;
-  max-width: 360px;
-  font-size: 0.6rem;
-  line-height: 1.5;
-  color: rgba(245, 242, 239, 0.6);
+  font-family: var(--hand);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  text-wrap: pretty;
+  color: var(--white);
 }
 
 /* Your mark on somebody else's piece: three round buttons under it. */
@@ -2037,6 +2077,36 @@ button, input { font: inherit; color: inherit; }
 }
 .board-when-btn.on { color: var(--white); border-bottom-color: rgba(245, 242, 239, 0.6); cursor: default; }
 .board-row.fresh .board-name { font-weight: 700; }
+/* The player's icon, then their name, on one line. */
+.board-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.board-icon { width: 26px; height: 26px; }
+.board-link { cursor: pointer; text-decoration: underline; text-decoration-color: rgba(245, 242, 239, 0.25); text-underline-offset: 3px; }
+.board-link:hover { text-decoration-color: var(--white); }
+.board-more { margin-top: 10px; }
+
+/* Somebody's profile, from the board: a small card in the middle. */
+.player-overlay { z-index: 35; cursor: pointer; }
+.player-card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.player-card > * { cursor: default; }
+.player-icon { width: 72px; height: 72px; }
+.player-name { margin: 0; font-size: 1.05rem; color: var(--white); }
+.player-facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 18px;
+  row-gap: 8px;
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+}
+.player-facts dt { color: rgba(245, 242, 239, 0.55); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.58rem; align-self: center; }
+.player-facts dd { margin: 0; color: var(--white); text-align: right; }
 .board-empty { text-align: center; color: rgba(245, 242, 239, 0.5); font-size: 0.8rem; margin: 0; }
 
 /* ---------- the front page (this page may scroll) ---------- */
@@ -2073,10 +2143,23 @@ body.page-lobby { height: auto; min-height: 100%; overflow-x: clip; }
 .corner-right { right: calc(env(safe-area-inset-right, 0px) + 6px); }
 .corner-left { left: calc(env(safe-area-inset-left, 0px) + 6px); }
 
+/* The front door, Dani's placing: on a phone the logo, the fan and the two
+   ways in sit 1.5cm lower; on a computer 1cm higher, with the corners drawn
+   in from the window's edges to a band round the middle. */
+body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
+@media (min-width: 700px) {
+  body.page-lobby.at-start .brand { margin-top: 18px; }
+  body.page-lobby.at-start .brand,
+  body.page-lobby.at-start .carousel,
+  body.page-lobby.at-start #view-start { position: relative; top: -1cm; }
+  .corner-right { right: max(calc(env(safe-area-inset-right, 0px) + 6px), calc(50% - 480px)); }
+  .corner-left { left: max(calc(env(safe-area-inset-left, 0px) + 6px), calc(50% - 480px)); }
+}
+
 /* The leaderboards, opened from the corner: on a page of its own, with
    nothing of the front page showing through behind the names. */
 #boards-overlay { background: var(--bg); }
-.boards-body { max-width: 360px; }
+.boards-body { max-width: 420px; }
 .boards-title {
   margin: 4px 0 14px;
   font-size: 0.66rem;
@@ -2147,6 +2230,8 @@ body.page-lobby { height: auto; min-height: 100%; overflow-x: clip; }
   align-items: center;
   margin: 18px -8px 18px;              /* clear of the corners, and of the fan's turned corners */
 }
+
+.brand-link { display: block; }
 
 .brand-logo {
   display: block;
@@ -2478,7 +2563,13 @@ body:not(.at-start) .carousel { display: none; }
 .overlay-body {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  /* With no bar to say there is more, the foot of the list fades out. The
+     padding lets the very last line come up clear of the fade. */
+  padding-bottom: 30px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
   width: 100%;
   max-width: 420px;
   margin: 0 auto;
@@ -2619,6 +2710,45 @@ body:not(.at-start) .carousel { display: none; }
   white-space: nowrap;
 }
 
+/* ---------- your read on a computer player ---------- */
+
+.seat-head.readable { cursor: pointer; }
+
+.read-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  width: min(100%, 300px);
+  margin: 0 auto;
+}
+.read-body::before,
+.read-body::after { content: ""; flex: 1 0 0; }
+#read-overlay { cursor: pointer; }
+.read-body > * { cursor: default; }
+.read-who { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.read-icon .gen-icon { width: 64px; height: 64px; display: block; }
+.read-name { margin: 0; font-size: 1.1rem; color: var(--white); }
+.read-hint { margin: -6px 0 6px; text-align: center; font-size: 0.6rem; line-height: 1.5; color: rgba(245, 242, 239, 0.55); }
+.read-scale { display: flex; flex-direction: column; gap: 6px; }
+.read-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 242, 239, 0.6);
+}
+/* Faded until it has been set: a read you haven't made yet. */
+.read-slider.unset { opacity: 0.3; }
+.read-slider { transition: opacity 0.25s ease; }
+
+/* The generals' icons, wherever they are shown. */
+.gen-icon { display: inline-block; vertical-align: middle; flex: 0 0 auto; }
+.gen-head { border-radius: 50%; background: #fff; }      /* a head, on its white disc */
+.gen-none { color: rgba(245, 242, 239, 0.7); }
+
 /* ---------- Napoleon, showing a newcomer round ---------- */
 
 /* The table dims a little behind him -- far less than a chapter title -- and
@@ -2651,6 +2781,15 @@ body:not(.at-start) .carousel { display: none; }
   height: 81px;                    /* a card's own shape: 1 by 1.397 */
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
   animation: guide-up calc(0.45s * var(--motion, 1)) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Somebody new to the table, across from him and facing him. */
+.guide-guest { position: relative; flex: 0 0 auto; margin-left: 4px; }
+.guide-guest .guide-man { display: block; transform: scaleX(-1); animation-name: guest-up; }
+.guide-guest-name { position: absolute; right: 0; top: 100%; margin: 6px 0 0; font-size: 0.56rem; white-space: nowrap; color: var(--white); }
+@keyframes guest-up {
+  from { opacity: 0; transform: translateY(10px) scaleX(-1); }
+  to   { opacity: 1; transform: scaleX(-1); }
 }
 
 /* What he says: the table's dark band, with a tail pointing down at him. */
@@ -2686,7 +2825,33 @@ body:not(.at-start) .carousel { display: none; }
   text-wrap: balance;
   color: var(--white);
 }
-.guide-bubble .tap-on { text-align: right; }
+.guide-bubble .tap-on { margin-left: auto; text-align: right; white-space: nowrap; }
+
+/* Under what he says: "Back" and, on the first line of a first game, "Skip
+   instructions" -- small and quiet, on the left -- and "Tap to continue". */
+.guide-foot { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+.guide-bubble { min-width: 0; }
+.guide-link {
+  margin: 7px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: var(--ui);
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: rgba(245, 242, 239, 0.5);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(245, 242, 239, 0.3);
+  cursor: pointer;
+}
+.guide-link[hidden] { display: none; }
+.guide-act { display: block; margin: 10px 0 2px; width: 100%; font-size: 0.66rem; }
+.guide-act[hidden] { display: none; }
+.guide-link:hover { color: var(--white); }
 
 @keyframes guide-up {
   from { opacity: 0; transform: translateY(10px); }
@@ -2696,3 +2861,148 @@ body:not(.at-start) .carousel { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .guide-man, .guide-bubble.next .guide-text, .tap-on { animation: none; }
 }
+
+/* ---------- a review, written ---------- */
+
+.review-overlay { z-index: 40; }
+.review-body { display: flex; flex-direction: column; align-items: stretch; gap: 12px; max-width: 360px; padding-top: 8vh; }
+.review-title { margin: 0; text-align: center; color: var(--white); font-size: 0.9rem; }
+.review-hint { margin: 0; text-align: center; font-size: 0.7rem; line-height: 1.5; color: rgba(245, 242, 239, 0.7); }
+.review-text { min-height: 150px; padding: 12px; text-align: left; font-size: 1rem; line-height: 1.45; resize: vertical; }
+.review-send { align-self: center; min-width: 140px; }
+
+/* ---------- accounts, the profile, a pack without a code ---------- */
+
+/* Two small underlined lines under a box: "First time playing?", "Continue
+   as guest", "My pack doesn't have a code". Quieter than Back. */
+.quiet-links { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 14px; }
+.link-quiet {
+  min-height: 32px;
+  padding: 4px 10px;
+  background: none;
+  border: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  color: rgba(245, 242, 239, 0.62);
+  text-decoration: underline;
+  text-decoration-color: rgba(245, 242, 239, 0.3);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.link-quiet:hover, .link-quiet:active { color: var(--white); text-decoration-color: var(--white); }
+
+.pack-where { min-height: 84px; padding: 10px 12px; text-align: left; line-height: 1.4; resize: vertical; }
+.pack-thanks-text { font-size: 0.78rem; line-height: 1.6; }
+
+/* The corner on the left holds two now: the leaderboard and your profile. */
+.corner-left { gap: 2px; }
+
+/* Your profile. */
+.profile { display: flex; flex-direction: column; align-items: stretch; gap: 16px; width: min(100%, 340px); margin: 0 auto; }
+.profile-head { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.profile-icon { padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.profile-icon:disabled { cursor: default; }
+.profile-icon-svg { width: 84px; height: 84px; display: block; }
+.profile-name { margin: 0; font-size: 1.2rem; letter-spacing: 0.12em; color: var(--white); text-transform: uppercase; }
+.profile-head .opt-hint { margin: 0; }
+.profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+.profile-k { margin: 0 0 4px; font-size: 0.56rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(245, 242, 239, 0.55); }
+.profile-v {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 1.5rem;
+  line-height: 1;
+  letter-spacing: var(--num-track, -0.3em);
+  padding-right: calc(-1 * var(--num-track, -0.3em));
+  color: var(--white);
+}
+.profile-sub { margin: 6px 0 -6px; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; color: var(--soft); }
+.profile-review { align-self: center; min-width: 200px; margin-top: 6px; }
+.profile-out { align-self: center; }
+
+/* The sixteen, met and not. */
+.gen-list { list-style: none; margin: 0; padding: 0; }
+.gen-row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.gen-row:last-child { border-bottom: 0; }
+.gen-row-icon { width: 34px; height: 34px; }
+.gen-name { font-size: 0.8rem; letter-spacing: 0.08em; }
+.gen-rec { font-size: 0.66rem; color: rgba(245, 242, 239, 0.7); white-space: nowrap; }
+.gen-row.unmet { color: rgba(245, 242, 239, 0.28); }
+.gen-row.unmet .gen-name { font-style: italic; letter-spacing: 0.04em; font-size: 0.72rem; }
+
+/* Choosing your icon. */
+.icon-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+.icon-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--white);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.icon-choice .gen-icon { width: 52px; height: 52px; }
+.icon-choice.on { border-color: rgba(245, 242, 239, 0.5); }
+
+/* The leaderboard's pages, and a bare arrow at the side to say they swipe. */
+.swipe-wrap { position: relative; padding: 0 30px; }   /* room for the arrows */
+.swipe-arrow {
+  position: absolute;
+  top: 40px;
+  width: 26px;
+  height: 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: rgba(245, 242, 239, 0.55);
+  cursor: pointer;
+}
+.swipe-arrow[hidden] { display: none; }
+.swipe-arrow svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Inside the box, never hanging out of it: that made the page scroll sideways. */
+.swipe-prev { left: 0; }
+.swipe-next { right: 0; }
+@media (max-width: 440px) {
+  .swipe-wrap { padding: 0 20px; }
+  .swipe-prev { left: -4px; }
+  .swipe-next { right: -4px; }
+}
+
+/* The end of a game on your own, for a guest: sign up, to save it. */
+.save-result { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 12px; }
+.save-note { margin: 0; font-size: 0.6rem; letter-spacing: 0.06em; color: rgba(245, 242, 239, 0.55); }
+/* The way to the full board at the end of a game: a small line under the buttons. */
+.end-board { display: block; margin: 8px auto 0; }
+.msg-ok { color: var(--soft); }
+
+/* No scroll bars anywhere: everything still scrolls, by wheel, finger or key. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+
+/* What we keep: a few plain paragraphs, set to be read rather than looked at. */
+.setup.privacy { display: block; }
+.privacy .opt-label { text-align: center; }
+.privacy p {
+  margin: 12px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  word-spacing: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: rgba(245, 242, 239, 0.75);
+}
+.privacy b { color: var(--white); font-weight: 600; }

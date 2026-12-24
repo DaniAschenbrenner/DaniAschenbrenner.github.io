@@ -65,11 +65,11 @@ export function turn(show) {
  */
 const open = [];                      // what is up, newest last: a key goes to that one
 
-export function dismissible(node, onDone, { after = 350 } = {}) {
+export function dismissible(node, onDone, { after = 350, ignore = null } = {}) {
   const since = Date.now();
   let over = false;
   const finish = (ev) => {
-    if (over || Date.now() - since < after) return;
+    if (over || Date.now() - since < after || ignore?.(ev)) return;
     over = true;
     ev?.preventDefault?.();
     ev?.stopPropagation?.();

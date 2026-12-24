@@ -9,15 +9,22 @@
  * same arrangement Pay Up uses, and it means the host has to stay connected.
  */
 
-import { createGame, runOpening, takeTurn, viewFor, makeRng } from "./engine/engine.js";
-import { basicAgent, hardAgent } from "./engine/agents.js";
+import { createGame, runOpening, takeTurn, viewFor, makeRng, bankPieces, piecesOf } from "./engine/engine.js";
+import { generalAgent, paramsFor } from "./engine/general-agent.js";
+import { FAKE } from "./engine/cards.js";
 import { Table } from "./table.js";
-import { loadSession, clearSession } from "./session.js";
+import { loadSession, saveSession, clearSession } from "./session.js";
 import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
   reopenRoom, setReady,
 } from "./rooms.js";
-import { botsCode, saveScores, fillBoard, SOLO } from "./leaderboard.js";
+import { saveScores, fillBoard, fillAround, loadSoloPage, monthStart, SOLO } from "./leaderboard.js";
+import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js";
+import { blankStats, normal, countGame, toIntroduce, guestReads, keepGuestReads } from "./profile.js";
+import { byId, byName, chooseTable, levelOf, iconFor, iconSvg } from "./generals.js";
+import { openReview } from "./review.js";
+import { getSupabase } from "./supabaseClient.js";
+import { isSupabaseConfigured } from "./config.js";
 import * as pace from "./pace.js";
 import * as pause from "./pause.js";
 import * as guide from "./guide.js";
@@ -39,6 +46,8 @@ ui.solo = session?.mode === "solo";
 music.setup({ track: "game", on: false, key: "dani_music_table" });
 
 // A first game: Napoleon at your elbow, explaining the table as it happens.
+// Somebody who has just signed up is shown round; anybody can have him back
+// from the table's settings.
 guide.setup({ on: session?.mode === "solo" && Boolean(session?.learn) });
 ui.guide = guide;
 
@@ -69,6 +78,7 @@ again.addEventListener("click", async () => {
 // but there for "who's won the most this year".
 const boardBtn = document.getElementById("btn-board");
 boardBtn?.addEventListener("click", () => {
+  if (boardBtn.full) return boardBtn.full();
   const host = document.getElementById("leaderboard");
   const open = host?.classList.toggle("hidden") === false;
   boardBtn.textContent = open ? "Hide leaderboard" : "Leaderboard";
@@ -164,8 +174,9 @@ const PACE = {
 const LONG_THINK = 0.15;
 const LONG_THINK_MS = [1000, 2600];
 
-function pacedAgent(seed, hard = false) {
-  const inner = hard ? hardAgent(seed) : basicAgent(seed);
+function pacedAgent(seed, general) {
+  // Each general plays at their own strength, in their own character.
+  const inner = generalAgent(paramsFor({ level: levelOf(general.id), risk: general.risk, bluff: general.bluff }), seed);
   const rng = makeRng(seed ^ 0x5bd1);
 
   /**
@@ -207,6 +218,8 @@ function pacedAgent(seed, hard = false) {
   };
 
   return {
+    // Everything announced at the table, as it happens: their memory.
+    notice: (e) => inner.notice?.(e),
     bid: paced((r) => inner.bid(r), (req, answer) =>
       answer == null ? PACE.bidPass : req.currentHigh ? PACE.bidRaise : PACE.bidOpen),
     chooseCard: paced((r) => inner.chooseCard(r), PACE.card),
@@ -218,73 +231,270 @@ function pacedAgent(seed, hard = false) {
 
 /* ---------------- solo ---------------- */
 
+/**
+ * A game left close to its end (Dani: still recorded), written down while it
+ * is played so that closing the tab counts too: the next page load settles
+ * it as a loss against everybody at the table.
+ */
+const LIVE_KEY = "dani_live_game";
+const LATE = 3;                          // pieces left in the bank or fewer: close to the end
+
+function keepLive(live) {
+  try {
+    if (live) localStorage.setItem(LIVE_KEY, JSON.stringify(live));
+    else localStorage.removeItem(LIVE_KEY);
+  } catch { /* private window */ }
+}
+
+/** A game left late last time, by this account: counted now, as a loss to all. */
+async function settleLeftGame(account) {
+  let live = null;
+  try { live = JSON.parse(localStorage.getItem(LIVE_KEY) ?? "null"); } catch { /* junk */ }
+  keepLive(null);
+  if (!live?.late || !account || live.userId !== account.id) return;
+  const { stats } = countGame(normal(account.stats), { abandoned: true, opponents: live.opponents.map((id) => ({ id })) });
+  await saveProfile({ stats });
+}
+
+/** Whether you have ever finished a month top of the board: Napoleon's way to the table. */
+async function wonAMonth() {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const sb = await getSupabase();
+    const { data, error } = await sb.rpc("dani_won_a_month");
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether `usernameKey` is in this month's top ten. */
+async function inTopTen(usernameKey) {
+  if (!isSupabaseConfigured() || !usernameKey) return false;
+  try {
+    const rows = await loadSoloPage({ since: monthStart(), from: 0, count: 10 });
+    return rows.some((r) => r.username_key === usernameKey);
+  } catch {
+    return false;
+  }
+}
+
+/** Napoleon asking for a review, once: after a first top ten, or 25 wins. */
+const REVIEW = {
+  top10: [
+    "A word before we begin. I noticed you have just appeared in the top ten of this month's leaderboard.",
+    "It is an honour to have you there.",
+    "Would you help the game keep growing, by writing a few words about how your experience has been so far?",
+  ],
+  wins25: [
+    "A word before we begin. Twenty-five victories at this table.",
+    "It is an honour to see you enjoy the game so much.",
+    "Would you help it keep growing, by writing a few words about how your experience has been so far?",
+  ],
+};
+
 async function runSolo() {
-  wireLeave({ note: "This game won't go on the board. The next one starts from scratch." });
+  // Signed in, your record is kept and earns you new generals; as a guest,
+  // the first four every time and nothing kept.
+  let account = session.guest ? null : signedIn();
+  if (account) {
+    await settleLeftGame(account);
+    account = (await fetchProfile().catch(() => null)) ?? signedIn() ?? account;
+  }
+  let stats = account ? normal(account.stats) : blankStats();
+  const me = account?.username?.slice(0, 14) || "You";
 
-  // Your own name, so the board against the computer says who played. The
-  // bots -- two, three or four of them, as picked on the front page -- take
-  // names that aren't yours.
-  const me = (session.name ?? "").trim().slice(0, 14) || "You";
-  const nBots = Math.min(4, Math.max(2, Math.round(Number(session.bots) || 3)));
-  const hard = Boolean(session.hard);
-  const board = botsCode(nBots, hard);
-  const bots = guests(nBots, me);
-  const names = [me, ...bots];
+  // Napoleon has his own way to the table: top of the board for any month, once it is over.
+  if (account && !stats.unlocked.includes("napoleon") && await wonAMonth()) {
+    stats.unlocked.push("napoleon");
+  }
+
+  // Who sits down: everybody newly come to the table first, then a draw that
+  // favours the strongest you have earned.
+  const seats = Math.min(4, Math.max(2, Math.round(Number(session.players) || 4) - 1));
+  const fresh = account ? toIntroduce(stats) : [];
+  const table = chooseTable(stats, seats, { fresh });
+  const introduce = fresh.filter((id) => table.includes(id))
+    // Napoleon last: his entrance is the grand one.
+    .sort((x, y) => (x === "napoleon") - (y === "napoleon"));
+  const generals = table.map((id) => byId.get(id));
+  // Never two players of one name: a username that is a general's is "You".
+  const shownMe = generals.some((g) => g.name.toLowerCase() === me.toLowerCase()) ? "You" : me;
+  const names = [shownMe, ...generals.map((g) => g.name)];
   const seed = Math.floor(Math.random() * 1e9);
-  const agents = [humanAgent(), ...bots.map((_, i) => pacedAgent(seed + (i + 1) * 977, hard))];
+  const agents = [humanAgent(), ...generals.map((g, i) => pacedAgent(seed + (i + 1) * 977, g))];
 
-  const s = createGame({
+  // Your read on each of them, kept from game to game.
+  const reads = account ? stats.reads : guestReads();
+  ui.reads = {
+    has: (name) => name !== shownMe && byName.has(String(name).toLowerCase()) && names.includes(name),
+    get: (name) => reads[byName.get(String(name).toLowerCase())?.id] ?? null,
+    set: (name, value) => {
+      const id = byName.get(String(name).toLowerCase())?.id;
+      if (!id) return;
+      reads[id] = value;
+      if (account) { stats.reads = reads; saveProfile({ stats }); }
+      else keepGuestReads(reads);
+    },
+    icon: (name) => iconSvg(byName.get(String(name).toLowerCase())?.id ?? null),
+  };
+
+  // What the game did, for the record: the least money you had, the most
+  // pieces you held at once, and whether you traded a Fake for the million.
+  const track = { lowest: Infinity, most: 0, fakeForMillion: false, seq: 0 };
+  let s = null;
+  const watch = () => {
+    const p0 = s.players[0];
+    track.lowest = Math.min(track.lowest, p0.money);
+    track.most = Math.max(track.most, piecesOf(s, p0.id).length);
+    for (const e of s.events) {
+      if (e.seq <= track.seq) continue;
+      track.seq = e.seq;
+      if (e.kind === "piece" && e.why === "trade" && e.by === p0.id && e.from === p0.id) {
+        const gave = s.pieces.find((pc) => pc.id === e.pieceId);
+        const got = s.pieces.find((pc) => pc.name === e.swapName);
+        if (gave?.value === FAKE && got?.value === 1_000_000) track.fakeForMillion = true;
+      }
+    }
+    // Close to the end: from here, leaving still counts.
+    const late = bankPieces(s).length <= LATE;
+    if (account && late !== track.late) {
+      track.late = late;
+      keepLive({ userId: account.id, opponents: table, late });
+    }
+  };
+
+  s = createGame({
     names, agents, seed,
     hooks: {
       onLog: () => {
+        watch();
         ui.setView(viewFor(s, "p0"));
         ui.drawLog(s.log);
         if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s));
       },
       // A chapter of the evening: the game waits until it has been said.
       onStory: (e) => ui.tell(e),
+      // And each go waits for anything done to you to be read first.
+      beforeTurn: () => ui.beforeTurn(),
     },
   });
+
+  // Leaving: early, it is as if it never happened; close to the end, it
+  // still goes on your record, as a loss against everybody at the table.
+  const lateNow = () => account && s && !s.over && bankPieces(s).length <= LATE;
+  Object.defineProperty(ui, "leaveNote", {
+    configurable: true,
+    get: () => (lateNow()
+      ? "This game is nearly over, so it will still be recorded on your profile, as a loss against everybody at the table."
+      : account ? "This game won't be recorded. The next one starts from scratch."
+        : "This game won't go on the board. The next one starts from scratch."),
+  });
+  ui.onLeave = async () => {
+    if (lateNow()) {
+      keepLive(null);
+      const { stats: next } = countGame(stats, { abandoned: true, opponents: table.map((id) => ({ id })) });
+      await saveProfile({ stats: next });
+    } else {
+      keepLive(null);
+    }
+    clearSession();
+    location.href = "index.html";
+  };
+
+  // Before the pack is opened: anybody new to the table, introduced.
+  for (const id of introduce) {
+    const g = byId.get(id);
+    await guide.announce(g.why, { guest: id === "napoleon" ? null : g });
+    stats.introduced.push(id);
+  }
+  if (introduce.length && account) saveProfile({ stats });
+
+  // A word about a review, once.
+  if (account && !stats.flags.top10Asked && await inTopTen(nameKey(account.username))) {
+    stats.flags.top10Asked = true;
+    saveProfile({ stats });
+    await guide.announce(REVIEW.top10, { action: { label: "Write a review", run: () => openReview() } });
+  } else if (account && !stats.flags.top10Asked && !stats.flags.wins25Asked && stats.wins >= 25) {
+    stats.flags.wins25Asked = true;
+    saveProfile({ stats });
+    await guide.announce(REVIEW.wins25, { action: { label: "Write a review", run: () => openReview() } });
+  }
 
   // A first game opens with Napoleon saying what the evening is about.
   await guide.intro();
   await play(s, () => viewFor(s, "p0"));
+  keepLive(null);
   // Played to the end: the next game is not a first one.
-  if (session.learn) guide.learned();
-  // Only you go on the board, never the bots. The tests play with `test` set,
-  // so they never write to the real one.
-  let when = null;
-  if (!session.test) {
-    when = await saveScores(board, s.scores.filter((sc) => sc.name === me)).catch((e) => {
-      console.error(e);
-      return null;
-    });
+  // (and "Play again" starts from this same session).
+  if (session.learn) {
+    guide.learned();
+    session.learn = false;
+    saveSession(session);
   }
-  await showBoard(SOLO, when);
+
+  const mine = s.scores.find((sc) => sc.id === "p0");
+  const game = {
+    score: mine.total,
+    won: mine.total === Math.max(...s.scores.map((sc) => sc.total)),
+    lowest: track.lowest,
+    mostPieces: track.most,
+    fakeForMillion: track.fakeForMillion,
+    opponents: table.map((id, i) => ({ id, score: s.scores.find((sc) => sc.id === `p${i + 1}`)?.total ?? 0 })),
+  };
+
+  // Only you go on the board, never the generals. The tests play with `test`
+  // set, so they never write to the real one.
+  let when = null;
+  if (account) {
+    const { stats: next } = countGame(stats, game);
+    stats = next;
+    // With no icon chosen, the one you are shown with is kept, so everybody
+    // else sees it on the board too.
+    if (!account.icon) account.icon = iconFor(stats, null, account.username);
+    await saveProfile({ stats, icon: account.icon });
+    if (!session.test) {
+      when = await saveScores(SOLO, [{ name: me, total: mine.total }], { userId: account.id, players: names.length })
+        .catch((e) => { console.error(e); return null; });
+    }
+  } else {
+    // A guest's result waits here in case they sign up straight away.
+    try { localStorage.setItem("dani_pending_result", JSON.stringify({ game, players: names.length, at: Date.now() })); } catch { /* private window */ }
+  }
+  showYourPlace({ score: mine.total, at: when, account, stats });
 }
 
 /**
- * Who sits down with you against the computer: first names of people out of
- * history, a different few every game, from every age and every part of the
- * world. Never your own name, and never Napoleon -- he is the one showing a
- * newcomer round the table.
+ * The end of a game on your own: your place on this month's board with the
+ * players either side, a discreet way to the full board, and -- for a guest
+ * -- Sign up, "to save your result".
  */
-const GUESTS = [
-  "Cleopatra", "Leonardo", "Ada", "Frida", "Winston", "Marie", "Amelia", "Galileo",
-  "Josephine", "Nikola", "Harriet", "Wolfgang", "Boudica", "Confucius", "Hypatia",
-  "Simón", "Florence", "Ludwig", "Grace", "Akbar", "Elizabeth", "Isaac", "Rosa",
-  "Charles", "Catherine", "Albert", "Joan", "Pablo", "Coco", "Vincent", "Nelson",
-  "Emmeline", "Marco", "Sojourner", "Horatio", "Agatha", "Mansa", "Hokusai",
-  "Zheng", "Nefertiti", "Rembrandt", "Indira", "Ernest", "Jane", "Abraham",
-];
-
-function guests(n, me) {
-  const pool = GUESTS.filter((g) => g.toLowerCase() !== me.toLowerCase());
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+function showYourPlace({ score, at, account, stats }) {
+  const host = document.getElementById("leaderboard");
+  if (!host) return;
+  host.classList.remove("hidden");
+  const name = account?.username ?? "Guest";
+  const icon = account ? iconFor(stats, account.icon, account.username) : null;
+  if (isSupabaseConfigured()) fillAround(host, { score, at, name, icon });
+  // The whole board, a tap away and out of the way.
+  if (boardBtn) {
+    boardBtn.textContent = "Full leaderboard";
+    boardBtn.className = "link-quiet end-board";
+    document.querySelector?.("#overlay .btn-row")?.after(boardBtn);
+    boardBtn.full = () => {
+      boardBtn.remove();
+      fillBoard(host, SOLO, { fresh: at });
+    };
   }
-  return pool.slice(0, n);
+  if (!account) {
+    const row = document.querySelector?.("#overlay .btn-row");
+    if (!row) return;
+    const up = document.createElement("div");
+    up.className = "save-result";
+    up.innerHTML = '<button class="btn" type="button" id="btn-signup">Sign up</button><p class="save-note">to save your result</p>';
+    row.before(up);
+    up.querySelector("button").addEventListener("click", () => { location.href = "index.html#signup"; });
+  }
 }
 
 /**

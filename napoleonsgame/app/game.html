@@ -60,7 +60,9 @@
         <div class="bank-slot">
           <div class="deck-stack" id="bank-pieces"></div>
           <div class="deck-top" id="deck-top"></div>
-          <span class="stack-n" id="bank-pieces-n">8</span>
+          <!-- The pieces and their values always number the same, so one count
+               serves both, set between the two decks. -->
+          <span class="stack-n stack-n-between" id="bank-pieces-n">8</span>
         </div>
         <div class="bank-slot">
           <div class="deck-stack" id="bank-pool"></div>
@@ -122,12 +124,40 @@
     <h2 class="smallcaps" id="help-title" style="margin:0">&nbsp;</h2>
     <!-- One of your own pieces: what is in its pouch, large. -->
     <p class="help-worth" id="help-worth" hidden></p>
-    <p class="help-text" id="help-text"></p>
+    <!-- What it does, in Napoleon's words: he explains a card when it is tapped. -->
+    <div class="help-say" id="help-say" hidden>
+      <div class="help-napoleon" id="help-napoleon" aria-hidden="true"></div>
+      <div class="guide-bubble help-bubble"><p class="help-text" id="help-text"></p></div>
+    </div>
     <!-- Somebody else's piece: your own note on it, for you alone. -->
     <div class="mark-pick" id="help-marks" role="group" aria-label="Your mark on this piece" hidden></div>
   </div>
   <div class="overlay-foot btn-row">
     <button class="link-back" id="btn-close-help" type="button">Back</button>
+  </div>
+</div>
+
+<!-- Your read on a computer player: how they bid, as you see it, for you
+     alone. Two sliders, faded until you first set them; kept when you go
+     back to the table, and there again next time you sit down with them. -->
+<div class="overlay hidden" id="read-overlay">
+  <div class="overlay-body read-body">
+    <div class="read-who">
+      <span class="read-icon" id="read-icon" aria-hidden="true"></span>
+      <h2 class="smallcaps read-name" id="read-name">&nbsp;</h2>
+    </div>
+    <p class="read-hint">Your read on how they play. Only you can see it.</p>
+    <div class="read-scale">
+      <input class="pace-slider read-slider" id="read-risk" type="range" min="0" max="100" step="1" aria-label="Conservative to risky">
+      <div class="read-ends"><span>Conservative</span><span>Risky</span></div>
+    </div>
+    <div class="read-scale">
+      <input class="pace-slider read-slider" id="read-bluff" type="range" min="0" max="100" step="1" aria-label="Honest to bluffer">
+      <div class="read-ends"><span>Honest</span><span>Bluffer</span></div>
+    </div>
+  </div>
+  <div class="overlay-foot btn-row">
+    <button class="link-back" id="btn-close-read" type="button">Back</button>
   </div>
 </div>
 

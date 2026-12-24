@@ -187,8 +187,16 @@ function topOfPile(s, p) {
  * that happened rather than replaying the whole evening at you.
  */
 function emit(s, kind, data = {}) {
-  s.events.push({ seq: ++s.eventSeq, kind, ...data });
+  const ev = { seq: ++s.eventSeq, kind, ...data };
+  s.events.push(ev);
   if (s.events.length > 12) s.events.shift();
+  // Everybody at the table sees everything announced, as it happens -- not
+  // only the last few things by the time they are next asked. Computer
+  // players who keep a memory listen here. Nothing secret is ever in an event
+  // (they are on every screen already).
+  for (const p of s.players ?? []) {
+    try { p.agent?.notice?.(ev); } catch { /* a player's memory is its own affair */ }
+  }
 }
 
 /**
@@ -765,7 +773,8 @@ async function playCard(s, p, card) {
       const pc = piece(s, o.pieceId);
       const amount = pc.value;
       receive(s, p, amount, "sells");
-      emit(s, "piece", { pieceId: pc.id, pieceName: pc.name, from: p.id, to: BANK, why: "sell" });
+      // What the bank paid is what was under it: everybody sees the money.
+      emit(s, "piece", { pieceId: pc.id, pieceName: pc.name, from: p.id, to: BANK, why: "sell", value: amount });
       lockFollows(s, pc, p.id);
       retireValue(s, pc);
       pc.status = "out"; pc.ownerId = null;
@@ -840,6 +849,9 @@ async function lockStep(s, p) {
 /* ===================== turns ===================== */
 
 export async function takeTurn(s) {
+  // The screen may want the table to wait before the next go begins -- for
+  // something done to you to be read -- so the next card is not drawn behind it.
+  await s.hooks?.beforeTurn?.(s);
   const p = s.players[s.turnIndex];
 
   // The bank down to its last piece: whoever takes it ends the game. Said

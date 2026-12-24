@@ -5,9 +5,16 @@ import {
   watchRoom, setRoomStatus, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
 } from "./rooms.js";
 import { saveSession, clearSession, loadSession } from "./session.js";
-import { fillBoard, SOLO, claimName, NameTaken } from "./leaderboard.js";
-import { isSupabaseConfigured } from "./config.js";
-import { PIECES } from "./engine/cards.js";
+import { fillBoard, saveScores, SOLO } from "./leaderboard.js";
+import {
+  me as account, usernameFree, checkNewName, signUp, finishSignUp, signUpHalfway, logIn, logOut, fetchProfile, saveProfile,
+  someoneElses, sendReset, openReset, newPassword, deleteAccount, requestPackCode, AccountError,
+} from "./account.js";
+import { normal, blankStats, countGame } from "./profile.js";
+import { GENERALS, byId, iconSvg, iconFor, iconChoices, rate } from "./generals.js";
+import { openReview } from "./review.js";
+import { isSupabaseConfigured, RESET_READY } from "./config.js";
+import { PIECES, money } from "./engine/cards.js";
 import { pieceCard } from "./cardviews.js";
 import * as music from "./music.js";
 import * as sound from "./sound.js";
@@ -25,6 +32,15 @@ const views = {
   start: $("view-start"),
   friends: $("view-friends"),
   solo: $("view-solo"),
+  who: $("view-who"),
+  pass: $("view-pass"),
+  newName: $("view-new-name"),
+  newCred: $("view-new-cred"),
+  newPass: $("view-new-pass"),
+  privacy: $("view-privacy"),
+  profile: $("view-profile"),
+  icons: $("view-icons"),
+  pack: $("view-pack"),
   name: $("view-name"),
   lobby: $("view-lobby"),
 };
@@ -46,13 +62,17 @@ const NAME_KEY = "dani_name";
 const lastName = () => { try { return localStorage.getItem(NAME_KEY) ?? ""; } catch { return ""; } };
 const keepName = (n) => { try { localStorage.setItem(NAME_KEY, n); } catch { /* private window */ } };
 
-/** How many computer players you last played against: two, three or four. */
-const BOTS_KEY = "dani_bots";
-const lastBots = () => {
-  try { return [2, 3, 4].includes(Number(localStorage.getItem(BOTS_KEY))) ? Number(localStorage.getItem(BOTS_KEY)) : 3; }
-  catch { return 3; }
-};
-let bots = lastBots();
+/** How many sit at the table on your own, you included: three, four or five. */
+const PLAYERS_KEY = "dani_players";
+let players = (() => {
+  try {
+    const n = Number(localStorage.getItem(PLAYERS_KEY));
+    if ([3, 4, 5].includes(n)) return n;
+    // From before: how many computer players, so one more at the table.
+    const bots = Number(localStorage.getItem("dani_bots"));
+    return [2, 3, 4].includes(bots) ? bots + 1 : 4;
+  } catch { return 4; }
+})();
 
 /**
  * The pack code from Dani, needed only to start a room. Kept on this phone
@@ -65,9 +85,11 @@ const forgetPack = () => { try { localStorage.removeItem(PACK_KEY); } catch { /*
 
 function askName(heading) {
   $("name-heading").textContent = heading;
-  if (!$("player-name").value) $("player-name").value = lastName();
+  // Signed in, your username is your name at a friend's table too.
+  if (!$("player-name").value) $("player-name").value = account()?.username ?? lastName();
   const starting = intent === "create";
   $("pack-code").classList.toggle("hidden", !starting);
+  $("no-code-row")?.classList.toggle("hidden", !starting);
   if (starting && !$("pack-code").value) $("pack-code").value = lastPack();
   show("name");
   $("player-name").focus();
@@ -117,44 +139,27 @@ $("btn-join").addEventListener("click", async () => {
   }
 });
 
-// Against the computer: your name first, because it goes on the board.
+// On your own: how many at the table, then -- unless this device already
+// knows you -- who you are.
 $("btn-solo").addEventListener("click", () => {
-  intent = "solo";
-  say($("start-msg"), "");
-  askName("Your name, for the board");
+  noise(sound.click);
+  if (account()) return startSolo();
+  want = "solo";
+  askWho();
 });
 
 /* ---------------- name ---------------- */
 
 // Back to whichever way in you came by.
 $("btn-name-back").addEventListener("click", () => {
-  const from = intent === "solo" ? "solo" : "friends";
   intent = null;
-  show(from);
+  show("friends");
 });
 
 $("btn-name-go").addEventListener("click", async () => {
   const name = $("player-name").value.trim();
   if (!name) return say($("name-msg"), "Please put in a name.");
   say($("name-msg"), "");
-  if (intent === "solo") {
-    // Against the computer your name goes on the leaderboard, and a name on
-    // it is one person's: asked for before anything else.
-    $("btn-name-go").disabled = true;
-    try {
-      if (isSupabaseConfigured()) await claimName(name);
-    } catch (e) {
-      noise(sound.turnedAway);
-      if (e instanceof NameTaken) return say($("name-msg"), e.message);
-    } finally {
-      $("btn-name-go").disabled = false;
-    }
-    keepName(name);
-    saveSession({ mode: "solo", name, bots, hard: level === "hard", learn: learn === "yes" });
-    location.href = "game.html";
-    return;
-  }
-  keepName(name);
   const pack = $("pack-code").value.trim();
   if (intent === "create" && !pack) {
     noise(sound.turnedAway);
@@ -162,6 +167,11 @@ $("btn-name-go").addEventListener("click", async () => {
   }
   $("btn-name-go").disabled = true;
   try {
+    if (await someoneElses(name)) {
+      noise(sound.turnedAway);
+      throw new Error("That is another player's username. If it's yours, sign in from Profile first.");
+    }
+    keepName(name);
     if (intent === "create") {
       try {
         room = await createRoom(pack);
@@ -308,76 +318,383 @@ $("join-code").addEventListener("input", (e) => {
   e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 });
 
-/* ---------------- how many computer players ---------------- */
+/* ---------------- how many at the table ---------------- */
 
-function showBots() {
-  for (const b of $("bots-pick")?.querySelectorAll("[data-bots]") ?? []) {
-    const on = Number(b.dataset.bots) === bots;
+function showPlayers() {
+  for (const b of $("players-pick")?.querySelectorAll("[data-players]") ?? []) {
+    const on = Number(b.dataset.players) === players;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   }
 }
 
-/** Normal or Hard computer players, kept on this phone like how many. */
-const LEVEL_KEY = "dani_level";
-let level = (() => { try { return localStorage.getItem(LEVEL_KEY) === "hard" ? "hard" : "normal"; } catch { return "normal"; } })();
+$("players-pick")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-players]");
+  if (!b) return;
+  if (Number(b.dataset.players) !== players) noise(sound.page);   // another page of the book
+  players = Number(b.dataset.players);
+  try { localStorage.setItem(PLAYERS_KEY, String(players)); } catch { /* private window */ }
+  showPlayers();
+});
+showPlayers();
 
-function showLevel() {
-  for (const b of $("level-pick")?.querySelectorAll("[data-level]") ?? []) {
-    const on = b.dataset.level === level;
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
+/* ---------------- who you are ---------------- */
+
+/**
+ * What signing in is for: "solo" (then the game), "profile" (then your
+ * profile), or "save" (a guest who has just finished a game and wants it
+ * kept: then their profile, with the game on it).
+ */
+let want = "solo";
+
+/** A first game, shown round by Napoleon, until a guided game has been played to the end. */
+const neverLearned = () => { try { return localStorage.getItem("dani_learn") !== "no"; } catch { return false; } };
+
+function startSolo({ learn = false, guest = false } = {}) {
+  saveSession({ mode: "solo", players, guest, learn });
+  location.href = "game.html";
+}
+
+function askWho() {
+  say($("who-msg"), "");
+  show("who");
+  $("who-name").focus();
+}
+
+$("btn-who-back").addEventListener("click", () => { noise(sound.click); show(want === "solo" ? "solo" : "start"); });
+
+let signingIn = "";                 // the username a password is being asked for
+
+$("btn-who-next").addEventListener("click", async () => {
+  const name = $("who-name").value.trim();
+  if (!name) return say($("who-msg"), "Please put in your username or email.");
+  if (!isSupabaseConfigured()) return say($("who-msg"), "Accounts are kept online, and this copy of the game is not. Continue as a guest.");
+  $("btn-who-next").disabled = true;
+  try {
+    // An email goes straight on: whether it has an account is not for saying.
+    const byEmail = name.includes("@");
+    if (!byEmail && await usernameFree(name)) {
+      noise(sound.turnedAway);
+      return say($("who-msg"), "There's no player with that username. First time playing?");
+    }
+    signingIn = name;
+    $("pass-heading").textContent = byEmail ? "Welcome back" : `Welcome back, ${name}`;
+    $("pass-word").value = "";
+    say($("pass-msg"), "");
+    show("pass");
+    $("pass-word").focus();
+  } catch (e) {
+    say($("who-msg"), e.message);
+  } finally {
+    $("btn-who-next").disabled = false;
   }
+});
+
+$("btn-pass-back").addEventListener("click", () => { noise(sound.click); show("who"); });
+$("btn-pass-go").addEventListener("click", async () => {
+  $("btn-pass-go").disabled = true;
+  try {
+    await logIn(signingIn, $("pass-word").value);
+    noise(sound.letIn);
+    await signedIn();
+  } catch (e) {
+    if (e.about === "name") return askNewName(e.message);
+    noise(sound.turnedAway);
+    say($("pass-msg"), e instanceof AccountError ? e.message : "Couldn't sign in just now. Please try again.");
+  } finally {
+    $("btn-pass-go").disabled = false;
+  }
+});
+
+// Forgotten: a link by email. The answer is the same whoever it was.
+$("forgot-row").classList.toggle("hidden", !RESET_READY);
+$("btn-forgot").addEventListener("click", async () => {
+  noise(sound.click);
+  $("btn-forgot").disabled = true;
+  try {
+    await sendReset(signingIn);
+    say($("pass-msg"), "If there is an account, a link is on its way to its email.");
+  } catch (e) {
+    say($("pass-msg"), e.message);
+  } finally {
+    $("btn-forgot").disabled = false;
+  }
+});
+$("btn-reset-go").addEventListener("click", async () => {
+  $("btn-reset-go").disabled = true;
+  try {
+    const who = await newPassword($("reset-pass").value);
+    noise(sound.letIn);
+    if (who) return showProfile("Your new password is saved.");
+    askWho();                                       // no username yet: signing in asks for one
+  } catch (e) {
+    noise(sound.turnedAway);
+    say($("reset-msg"), e.message);
+  } finally {
+    $("btn-reset-go").disabled = false;
+  }
+});
+
+/** An account with no username yet: only that is asked for. */
+function askNewName(why) {
+  say($("new-name-msg"), why);
+  show("newName");
+  $("new-name").focus();
+}
+
+// First time: a username, then an email and a password.
+$("btn-first-time").addEventListener("click", () => {
+  noise(sound.page);
+  $("new-name").value = $("who-name").value.trim();
+  say($("new-name-msg"), "");
+  show("newName");
+  $("new-name").focus();
+});
+$("btn-new-name-back").addEventListener("click", () => { noise(sound.click); show(want === "save" ? "start" : "who"); });
+$("btn-new-name-next").addEventListener("click", async () => {
+  const name = $("new-name").value.trim();
+  if (!name) return say($("new-name-msg"), "Please choose a username.");
+  if (!isSupabaseConfigured()) return say($("new-name-msg"), "Accounts are kept online, and this copy of the game is not.");
+  $("btn-new-name-next").disabled = true;
+  try {
+    if (signUpHalfway()) {
+      await finishSignUp(name);
+      noise(sound.letIn);
+      return await signedIn({ fresh: true });
+    }
+    await checkNewName(name);
+    say($("new-cred-msg"), "");
+    show("newCred");
+    $("new-email").focus();
+  } catch (e) {
+    noise(sound.turnedAway);
+    say($("new-name-msg"), e instanceof AccountError ? e.message : "Couldn't reach the game just now. Please try again.");
+  } finally {
+    $("btn-new-name-next").disabled = false;
+  }
+});
+$("btn-new-cred-back").addEventListener("click", () => { noise(sound.click); show("newName"); });
+$("btn-new-go").addEventListener("click", async () => {
+  $("btn-new-go").disabled = true;
+  try {
+    await signUp({ username: $("new-name").value, email: $("new-email").value, password: $("new-pass").value });
+    noise(sound.letIn);
+    await signedIn({ fresh: true });
+  } catch (e) {
+    if (e.about === "name") return askNewName(e.message);
+    noise(sound.turnedAway);
+    say($("new-cred-msg"), e instanceof AccountError ? e.message : "Couldn't make your account just now. Please try again.");
+  } finally {
+    $("btn-new-go").disabled = false;
+  }
+});
+
+$("btn-privacy").addEventListener("click", () => { noise(sound.page); show("privacy"); });
+$("btn-privacy-back").addEventListener("click", () => { noise(sound.click); show("newCred"); });
+
+// As a guest: straight to the table, nothing asked and nothing kept.
+$("btn-guest").addEventListener("click", () => {
+  noise(sound.click);
+  startSolo({ guest: true, learn: neverLearned() });
+});
+
+/** Signed in (or just signed up): on to whatever it was for. */
+async function signedIn({ fresh = false } = {}) {
+  if (want === "save") {
+    await savePendingResult();
+    return showProfile("Your result has been saved.");
+  }
+  if (want === "profile") return showProfile();
+  // A new account is a first game: Napoleon shows them round.
+  startSolo({ learn: fresh });
 }
 
 /**
- * A first game, shown round by Napoleon. Asked until a guided game has been
- * played to the end (game.js clears it then), so somebody who stops half way
- * through is offered it again.
+ * A guest's last game, kept on this device for a while after it ended in
+ * case they signed up: counted on their new profile and put on the board.
  */
-const LEARN_KEY = "dani_learn";
-let learn = (() => {
-  try { return localStorage.getItem(LEARN_KEY) ?? (localStorage.getItem(NAME_KEY) ? "no" : "yes"); }
-  catch { return "no"; }
-})();
+async function savePendingResult() {
+  let pending = null;
+  try { pending = JSON.parse(localStorage.getItem("dani_pending_result") ?? "null"); } catch { /* junk */ }
+  try { localStorage.removeItem("dani_pending_result"); } catch { /* private window */ }
+  const who = account();
+  if (!pending?.game || !who || Date.now() - pending.at > 6 * 3600_000) return;
+  const { stats } = countGame(normal(who.stats), pending.game);
+  await saveProfile({ stats, icon: who.icon ?? iconFor(stats, null, who.username) });
+  try {
+    await saveScores(SOLO, [{ name: who.username, total: pending.game.score }], { userId: who.id, players: pending.players });
+  } catch (e) { console.error(e); }
+}
 
-function showLearn() {
-  for (const b of $("learn-pick")?.querySelectorAll("[data-learn]") ?? []) {
-    const on = b.dataset.learn === learn;
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
+/* ---------------- your profile ---------------- */
+
+$("btn-profile")?.addEventListener("click", () => {
+  noise(sound.page);
+  if (account()) return showProfile();
+  want = "profile";
+  askWho();
+});
+
+const fmtDate = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+};
+
+/** Your username and icon, your best and your games, and every general: met, or a secret still. */
+async function showProfile(note = "") {
+  show("profile");
+  delete $("btn-delete").dataset.sure;
+  $("btn-delete").textContent = "Delete my account";
+  say($("profile-msg"), note);
+  drawProfile(account());
+  const fresh = await fetchProfile().catch(() => null);
+  if (fresh) drawProfile(fresh);
+}
+
+function drawProfile(account) {
+  if (!account) return;
+  const stats = normal(account.stats);
+  const icon = iconFor(stats, account.icon, account.username);
+  $("profile-icon").innerHTML = iconSvg(icon, "gen-icon profile-icon-svg");
+  $("profile-name").textContent = account.username;
+  const can = iconChoices(stats);
+  $("profile-icon-hint").textContent = can.length ? "Tap your icon to change it" : "Beat a general to earn an icon";
+  $("profile-icon").disabled = !can.length;
+  $("profile-best").textContent = stats.games ? money(stats.best) : "—";
+  $("profile-games").textContent = String(stats.games);
+  const list = $("profile-generals");
+  list.innerHTML = "";
+  for (const g of GENERALS) {
+    const r = stats.records[g.id];
+    const met = (r?.played ?? 0) > 0;
+    const li = document.createElement("li");
+    li.className = "gen-row" + (met ? "" : " unmet");
+    if (met) {
+      li.insertAdjacentHTML("beforeend", iconSvg(g.id, "gen-icon gen-row-icon"));
+      const name = document.createElement("span");
+      name.className = "gen-name";
+      name.textContent = g.name;
+      const rec = document.createElement("span");
+      rec.className = "gen-rec";
+      rec.textContent = `${r.played} ${r.played === 1 ? "game" : "games"} · ${Math.round(rate(stats, g.id) * 100)}%`;
+      li.append(name, rec);
+    } else {
+      // Not met yet: no name, no icon.
+      li.insertAdjacentHTML("beforeend", '<svg class="gen-icon gen-row-icon" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3"/></svg>');
+      const name = document.createElement("span");
+      name.className = "gen-name";
+      name.textContent = "Not yet met";
+      li.append(name);
+    }
+    list.append(li);
   }
 }
 
-$("learn-pick")?.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-learn]");
-  if (!b || b.dataset.learn === learn) return;
+// Your icon: any general you are ahead of, right now. Once chosen it stays
+// yours, even if they later get the better of you.
+$("profile-icon").addEventListener("click", () => {
+  const who = account();
+  if (!who) return;
+  const stats = normal(who.stats);
+  const host = $("icon-pick");
+  host.innerHTML = "";
+  for (const id of iconChoices(stats)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "icon-choice" + (who.icon === id ? " on" : "");
+    b.innerHTML = `${iconSvg(id, "gen-icon")}<span>${byId.get(id).name}</span>`;
+    b.addEventListener("click", async () => {
+      noise(sound.page);
+      await saveProfile({ icon: id });
+      showProfile();
+    });
+    host.append(b);
+  }
   noise(sound.page);
-  learn = b.dataset.learn;
-  try { localStorage.setItem(LEARN_KEY, learn); } catch { /* private window */ }
-  showLearn();
+  show("icons");
 });
-showLearn();
+$("btn-icons-back").addEventListener("click", () => { noise(sound.click); show("profile"); });
 
-$("level-pick")?.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-level]");
-  if (!b || b.dataset.level === level) return;
+$("btn-review").addEventListener("click", () => { noise(sound.page); openReview(); });
+
+$("btn-logout").addEventListener("click", async () => {
+  noise(sound.click);
+  await logOut();
+  show("start");
+});
+
+// Asked twice, on the button itself: there is no undoing it.
+$("btn-delete").addEventListener("click", async () => {
+  const b = $("btn-delete");
+  noise(sound.click);
+  if (!b.dataset.sure) {
+    b.dataset.sure = "yes";
+    b.textContent = "Tap again to delete everything";
+    say($("profile-msg"), "Your username, record, scores and reviews will be gone for good.");
+    return;
+  }
+  b.disabled = true;
+  try {
+    await deleteAccount();
+    show("start");
+  } catch (e) {
+    say($("profile-msg"), e.message);
+  } finally {
+    b.disabled = false;
+  }
+});
+
+/* ---------------- my pack doesn't have a code ---------------- */
+
+$("btn-no-code")?.addEventListener("click", () => {
   noise(sound.page);
-  level = b.dataset.level;
-  try { localStorage.setItem(LEVEL_KEY, level); } catch { /* private window */ }
-  showLevel();
+  $("pack-form").classList.remove("hidden");
+  $("pack-thanks").classList.add("hidden");
+  if (!$("pack-name").value) $("pack-name").value = $("player-name").value.trim();
+  say($("pack-msg"), "");
+  show("pack");
 });
-showLevel();
+$("btn-pack-back").addEventListener("click", () => { noise(sound.click); show("name"); });
+$("btn-pack-send").addEventListener("click", async () => {
+  if (!isSupabaseConfigured()) return say($("pack-msg"), "This copy of the game isn't connected.");
+  $("btn-pack-send").disabled = true;
+  try {
+    await requestPackCode({ name: $("pack-name").value, email: $("pack-email").value, situation: $("pack-where").value });
+    noise(sound.page);
+    $("pack-form").classList.add("hidden");
+    $("pack-thanks").classList.remove("hidden");
+  } catch (e) {
+    say($("pack-msg"), e.message);
+  } finally {
+    $("btn-pack-send").disabled = false;
+  }
+});
 
-$("bots-pick")?.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-bots]");
-  if (!b) return;
-  if (Number(b.dataset.bots) !== bots) noise(sound.page);   // another page of the book
-  bots = Number(b.dataset.bots);
-  try { localStorage.setItem(BOTS_KEY, String(bots)); } catch { /* private window */ }
-  showBots();
-});
-showBots();
+/* ---------------- straight in from the end of a game ---------------- */
+
+// Back from the link in a "forgot your password" email.
+if (/[#&](type=recovery|error_code=)/.test(location.hash)) {
+  want = "profile";
+  const tooOld = location.hash.includes("error_code=");
+  (tooOld ? Promise.resolve(false) : openReset().catch(() => false)).then((ok) => {
+    history.replaceState(null, "", location.pathname);
+    if (ok) return show("newPass");
+    askWho();
+    say($("who-msg"), "That link has run out. Please ask for a new one.");
+  });
+}
+
+// "Sign up, to save your result": the first time playing screens.
+if (location.hash === "#signup") {
+  history.replaceState(null, "", location.pathname);
+  want = "save";
+  if (account()) {
+    savePendingResult().then(() => showProfile("Your result has been saved."));
+  } else {
+    $("new-name").value = "";
+    show("newName");
+  }
+}
 
 /* ---------------- the leaderboard, from the corner ---------------- */
 
@@ -393,6 +710,8 @@ showBots();
   if (!overlay || !strip) return;
 
   let page = 0;
+  const prev = $("board-prev");
+  const next = $("board-next");
   const mark = (i) => {
     if (i !== page) noise(sound.page);
     page = i;
@@ -400,6 +719,9 @@ showBots();
       t.classList.toggle("on", k === i);
       t.setAttribute("aria-selected", String(k === i));
     });
+    // A bare arrow on whichever side there is another page.
+    if (prev) prev.hidden = i === 0;
+    if (next) next.hidden = i === pages.length - 1;
   };
   // The underline slides with the strip as it is swiped, not only once it stops.
   const follow = () => {
@@ -412,6 +734,8 @@ showBots();
   strip.addEventListener("scroll", () => requestAnimationFrame(follow), { passive: true });
   const go = (i, smooth = true) => strip.scrollTo?.({ left: i * strip.clientWidth, behavior: smooth ? "smooth" : "auto" });
   tabs.forEach((t, i) => t.addEventListener("click", () => go(i)));
+  prev?.addEventListener("click", () => go(page - 1));
+  next?.addEventListener("click", () => go(page + 1));
 
   $("btn-boards")?.addEventListener("click", () => {
     noise(sound.page);
@@ -535,10 +859,10 @@ showBots();
     frame = globalThis.requestAnimationFrame?.(mark) ?? 0;
   }, { passive: true });
 
-  // Start on a piece somewhere in the middle of the row, not the first.
-  // On a wide screen, where the whole row shows, from nearer its middle.
+  // On a phone, start on a piece somewhere in the middle of the row. On a
+  // computer, where the whole row shows, on the first: Napoleon's Sword.
   const wide = globalThis.matchMedia?.("(min-width: 700px)")?.matches;
-  globalThis.requestAnimationFrame?.(() => { go(wide ? 3 : 2, false); mark(); });
+  globalThis.requestAnimationFrame?.(() => { go(wide ? 0 : 2, false); mark(); });
 
   // Along by one every few seconds, until it is touched.
   const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;

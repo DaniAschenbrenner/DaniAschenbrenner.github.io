@@ -36,12 +36,22 @@
       </svg>
       <span>Leaderboard</span>
     </button>
+    <!-- Your profile: your record, your icon, the generals you have met. -->
+    <button class="tab tab-board" id="btn-profile" type="button">
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8.4" r="3.6" class="fill"/>
+        <path d="M5 20.5a7 7 0 0 1 14 0z" class="fill"/>
+      </svg>
+      <span>Profile</span>
+    </button>
   </div>
 
   <!-- The game's own mark, the sword behind the name. -->
   <header class="brand">
     <h1 class="sr-only">Napoleon&rsquo;s Game</h1>
-    <img class="brand-logo" src="assets/brand/logo.png" alt="Napoleon's Game" width="704" height="321">
+    <a class="brand-link" href="https://daniaschen.com/napoleonsgame" aria-label="Napoleon's Game, on daniaschen.com">
+      <img class="brand-logo" src="assets/brand/logo.png" alt="Napoleon's Game" width="704" height="321">
+    </a>
   </header>
 
   <!-- The pieces up for auction, fanned out: flick through them. Tap the one
@@ -108,37 +118,18 @@
     <button class="link-back" type="button" data-back>Back</button>
   </section>
 
-  <!-- single player: who you play, how good they are, and whether to be shown round -->
+  <!-- single player: only how many sit at the table. Who they are, and how
+       good, is the generals' business (js/generals.js). -->
   <section id="view-solo" class="hidden">
     <div class="setup">
-      <h2 class="setup-title">Single player</h2>
-
       <div class="opt">
-        <p class="opt-label" id="bots-label">Computer opponents</p>
-        <div class="pace-pick" id="bots-pick" role="group" aria-labelledby="bots-label">
-          <button class="pace-btn" type="button" data-bots="2" aria-label="2 computer players">2</button>
-          <button class="pace-btn" type="button" data-bots="3" aria-label="3 computer players">3</button>
-          <button class="pace-btn" type="button" data-bots="4" aria-label="4 computer players">4</button>
+        <p class="opt-label" id="players-label">Players</p>
+        <div class="pace-pick" id="players-pick" role="group" aria-labelledby="players-label">
+          <button class="pace-btn" type="button" data-players="3" aria-label="3 players">3</button>
+          <button class="pace-btn" type="button" data-players="4" aria-label="4 players">4</button>
+          <button class="pace-btn" type="button" data-players="5" aria-label="5 players">5</button>
         </div>
-        <p class="opt-hint">Computer players at the table with you</p>
-      </div>
-
-      <!-- Hard ones remember every value they have seen and read the bidding. -->
-      <div class="opt">
-        <p class="opt-label" id="level-label">Difficulty</p>
-        <div class="pace-pick two" id="level-pick" role="group" aria-labelledby="level-label">
-          <button class="pace-btn" type="button" data-level="normal">Normal</button>
-          <button class="pace-btn" type="button" data-level="hard">Hard</button>
-        </div>
-      </div>
-
-      <!-- A first game: Napoleon shows you round the table as you play. -->
-      <div class="opt">
-        <p class="opt-label" id="learn-label">First time playing?</p>
-        <div class="pace-pick two" id="learn-pick" role="group" aria-labelledby="learn-label">
-          <button class="pace-btn" type="button" data-learn="no">No</button>
-          <button class="pace-btn" type="button" data-learn="yes">Yes</button>
-        </div>
+        <p class="opt-hint">Everybody at the table, you included</p>
       </div>
 
       <button class="btn-play" id="btn-solo" type="button" aria-label="Play">
@@ -148,7 +139,170 @@
     <button class="link-back" type="button" data-back>Back</button>
   </section>
 
-  <!-- name -->
+  <!-- who you are: your username, or one of the two quiet ways round it -->
+  <section id="view-who" class="hidden">
+    <div class="setup">
+      <div class="opt">
+        <h2 class="opt-label" id="who-heading">Your username or email</h2>
+        <div class="stack">
+          <input class="field" id="who-name" placeholder="USERNAME OR EMAIL" maxlength="200"
+                 autocomplete="username" autocapitalize="off" spellcheck="false" aria-labelledby="who-heading">
+          <button class="btn" id="btn-who-next" type="button">Next</button>
+        </div>
+        <div class="quiet-links">
+          <button class="link-quiet" id="btn-first-time" type="button">First time playing?</button>
+          <button class="link-quiet" id="btn-guest" type="button">Continue as guest</button>
+        </div>
+      </div>
+      <p class="msg" id="who-msg"></p>
+    </div>
+    <button class="link-back" type="button" id="btn-who-back">Back</button>
+  </section>
+
+  <!-- your password, on a device you haven't signed in on before -->
+  <section id="view-pass" class="hidden">
+    <div class="setup">
+      <div class="opt">
+        <h2 class="opt-label" id="pass-heading">Welcome back</h2>
+        <div class="stack">
+          <input class="field" id="pass-word" type="password" placeholder="PASSWORD"
+                 autocomplete="current-password" aria-labelledby="pass-heading">
+          <button class="btn" id="btn-pass-go" type="button">Sign in</button>
+        </div>
+        <div class="quiet-links hidden" id="forgot-row">
+          <button class="link-quiet" id="btn-forgot" type="button">Forgot your password?</button>
+        </div>
+      </div>
+      <p class="msg" id="pass-msg"></p>
+    </div>
+    <button class="link-back" type="button" id="btn-pass-back">Back</button>
+  </section>
+
+  <!-- a new password, from the link in the email -->
+  <section id="view-new-pass" class="hidden">
+    <div class="setup">
+      <div class="opt">
+        <h2 class="opt-label" id="reset-heading">Choose a new password</h2>
+        <div class="stack">
+          <input class="field" id="reset-pass" type="password" placeholder="NEW PASSWORD"
+                 autocomplete="new-password" aria-labelledby="reset-heading">
+          <button class="btn" id="btn-reset-go" type="button">Save</button>
+        </div>
+        <p class="opt-hint">At least 8 characters.</p>
+      </div>
+      <p class="msg" id="reset-msg"></p>
+    </div>
+    <button class="link-back" type="button" data-back>Back</button>
+  </section>
+
+  <!-- first time: a username, then an email and a password -->
+  <section id="view-new-name" class="hidden">
+    <div class="setup">
+      <div class="opt">
+        <h2 class="opt-label" id="new-name-heading">Choose a username</h2>
+        <div class="stack">
+          <input class="field" id="new-name" placeholder="USERNAME" maxlength="14"
+                 autocomplete="username" autocapitalize="off" spellcheck="false" aria-labelledby="new-name-heading">
+          <button class="btn" id="btn-new-name-next" type="button">Next</button>
+        </div>
+        <p class="opt-hint">This is the name on the leaderboard.</p>
+      </div>
+      <p class="msg" id="new-name-msg"></p>
+    </div>
+    <button class="link-back" type="button" id="btn-new-name-back">Back</button>
+  </section>
+
+  <section id="view-new-cred" class="hidden">
+    <div class="setup">
+      <div class="opt">
+        <h2 class="opt-label" id="new-cred-heading">Your email and a password</h2>
+        <div class="stack">
+          <input class="field" id="new-email" type="email" placeholder="EMAIL" autocomplete="email"
+                 autocapitalize="off" spellcheck="false" aria-label="Email">
+          <input class="field" id="new-pass" type="password" placeholder="PASSWORD" autocomplete="new-password"
+                 aria-label="Password">
+          <button class="btn" id="btn-new-go" type="button">Start playing</button>
+        </div>
+        <p class="opt-hint">At least 8 characters. Your email is only used to sign in and to reset your password.</p>
+        <div class="quiet-links">
+          <button class="link-quiet" id="btn-privacy" type="button">What we keep</button>
+        </div>
+      </div>
+      <p class="msg" id="new-cred-msg"></p>
+    </div>
+    <button class="link-back" type="button" id="btn-new-cred-back">Back</button>
+  </section>
+
+  <!-- what is kept, and why -->
+  <section id="view-privacy" class="hidden">
+    <div class="setup privacy">
+      <h2 class="opt-label">What we keep</h2>
+      <p><b>Your username, your icon and your scores.</b> Everybody can see these on the leaderboard, with the day you joined and how many games you have played.</p>
+      <p><b>Your email.</b> Only Dani and Theo, who make this game, can see it. It is used to sign you in and to reset your password. We never sell it or pass it on.</p>
+      <p><b>Your password</b> is kept scrambled. Nobody can read it, us included.</p>
+      <p><b>Your record against the generals</b>, so the game knows who to sit you with, any review you write, and anything you send us to ask for a pack code.</p>
+      <p>It is all stored with Supabase, the service that runs our database. You can delete everything at any time, at the bottom of your profile. Questions: dani.aschenbrenner@gmail.com</p>
+    </div>
+    <button class="link-back" type="button" id="btn-privacy-back">Back</button>
+  </section>
+
+  <!-- your profile -->
+  <section id="view-profile" class="hidden">
+    <div class="profile">
+      <div class="profile-head">
+        <button class="profile-icon" id="profile-icon" type="button" aria-label="Choose your icon"></button>
+        <h2 class="profile-name" id="profile-name">&nbsp;</h2>
+        <p class="opt-hint" id="profile-icon-hint">&nbsp;</p>
+      </div>
+      <div class="profile-stats">
+        <div><p class="profile-k">Highest score</p><p class="profile-v" id="profile-best">&mdash;</p></div>
+        <div><p class="profile-k">Games played</p><p class="profile-v" id="profile-games">&mdash;</p></div>
+      </div>
+      <h3 class="profile-sub">The generals</h3>
+      <ul class="gen-list" id="profile-generals"></ul>
+      <button class="btn btn-ghost profile-review" id="btn-review" type="button">Write a review</button>
+      <p class="msg msg-ok" id="profile-msg"></p>
+      <button class="link-quiet profile-out" id="btn-logout" type="button">Sign out</button>
+      <button class="link-quiet profile-out" id="btn-delete" type="button">Delete my account</button>
+    </div>
+    <button class="link-back" type="button" data-back>Back</button>
+  </section>
+
+  <!-- choosing your icon: the generals you are ahead of -->
+  <section id="view-icons" class="hidden">
+    <div class="setup">
+      <h2 class="opt-label" style="text-align:center">Your icon</h2>
+      <p class="opt-hint" style="text-align:center">Any general you have the better of.</p>
+      <div class="icon-pick" id="icon-pick"></div>
+    </div>
+    <button class="link-back" type="button" id="btn-icons-back">Back</button>
+  </section>
+
+  <!-- my pack doesn't have a code -->
+  <section id="view-pack" class="hidden">
+    <div class="setup">
+      <div class="opt" id="pack-form">
+        <h2 class="opt-label">Your pack has no code?</h2>
+        <p class="opt-hint">Tell us who you are and where you bought it, and we&rsquo;ll send you one.</p>
+        <div class="stack">
+          <input class="field" id="pack-name" placeholder="NAME" maxlength="80" autocomplete="name" aria-label="Your name">
+          <input class="field" id="pack-email" type="email" placeholder="EMAIL" maxlength="200" autocomplete="email"
+                 autocapitalize="off" spellcheck="false" aria-label="Your email">
+          <textarea class="field pack-where" id="pack-where" rows="3" maxlength="1000"
+                    placeholder="Where did you buy it? e.g. at the AA fundraiser" aria-label="Where you bought it"></textarea>
+          <button class="btn" id="btn-pack-send" type="button">Send</button>
+        </div>
+        <p class="msg" id="pack-msg"></p>
+      </div>
+      <div class="opt hidden" id="pack-thanks">
+        <h2 class="opt-label">Thank you</h2>
+        <p class="opt-hint pack-thanks-text">We&rsquo;ll be in touch promptly with your code. Our apologies for the wait.</p>
+      </div>
+    </div>
+    <button class="link-back" type="button" id="btn-pack-back">Back</button>
+  </section>
+
+  <!-- name: playing with friends -->
   <section id="view-name" class="hidden">
     <!-- The same narrow column as the screens before it. -->
     <div class="setup">
@@ -161,6 +315,9 @@
           <input class="field hidden" id="pack-code" placeholder="PACK CODE" maxlength="32"
                  autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Pack code">
           <button class="btn" id="btn-name-go">Take a seat</button>
+        </div>
+        <div class="quiet-links hidden" id="no-code-row">
+          <button class="link-quiet" id="btn-no-code" type="button">My pack doesn&rsquo;t have a code</button>
         </div>
       </div>
       <p class="msg" id="name-msg"></p>
@@ -200,9 +357,18 @@
       <button class="swipe-tab" type="button" role="tab" data-page="1" aria-selected="false">All time</button>
       <span class="swipe-bar" aria-hidden="true"></span>
     </div>
-    <div class="swipe" id="board-swipe">
-      <div class="swipe-page board" id="board-month" role="tabpanel"></div>
-      <div class="swipe-page board" id="board-all" role="tabpanel"></div>
+    <!-- Swiped between, and a bare arrow at the side to say so. -->
+    <div class="swipe-wrap">
+      <div class="swipe" id="board-swipe">
+        <div class="swipe-page board" id="board-month" role="tabpanel"></div>
+        <div class="swipe-page board" id="board-all" role="tabpanel"></div>
+      </div>
+      <button class="swipe-arrow swipe-prev" id="board-prev" type="button" aria-label="Monthly" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button class="swipe-arrow swipe-next" id="board-next" type="button" aria-label="All time">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
     </div>
   </div>
   <div class="overlay-foot">
