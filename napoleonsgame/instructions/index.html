@@ -17,54 +17,84 @@
 
 .game-basics{width:min(760px,100%);margin:0 auto 62px}
 .game-basics>h2{margin:0 0 25px;color:var(--white);font:500 clamp(20px,2.4vw,25px)/1.2 var(--mont)}
-.basics-list{display:grid;gap:0}
-.basic-item{position:relative}
-.basic-item summary{list-style:none;display:flex;align-items:baseline;gap:18px;min-height:54px;padding:13px 0;cursor:pointer;user-select:none}
-.basic-item summary::-webkit-details-marker{display:none}
-.basic-number{flex:0 0 30px;color:var(--muted);font:400 12px/1.3 var(--mont)}
-.basic-title{color:var(--white);font:500 clamp(16px,1.8vw,19px)/1.3 var(--mont)}
-.basic-item p{display:none;margin:0 0 18px 48px;max-width:620px;color:#e3ded9;font:300 14px/1.7 var(--lato)}
-.basic-item[open] p{display:block}
-.basic-item[open] summary{color:var(--white)}
-@media(min-width:700px){
-  .basics-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:54px;row-gap:8px}
-  .basic-item{display:grid;grid-template-columns:minmax(115px, .7fr) minmax(0,1.3fr);align-items:start;gap:14px}
-  .basic-item summary{min-height:0;padding:10px 0;gap:12px}
-  .basic-item p{display:none;margin:10px 0 16px;max-width:none}
-  .basic-item[open] p{display:block}
-}
+.nutshell-carousel{position:relative;width:100%;overflow:hidden}
+.nutshell-track{display:flex;width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.nutshell-track::-webkit-scrollbar{display:none}
+.nutshell-slide{flex:0 0 100%;width:100%;min-width:100%;min-height:220px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:24px clamp(22px,5vw,54px) 28px;border:1px solid rgba(245,242,239,.13);background:rgba(245,242,239,.018)}
+.nutshell-slide-number{color:#aaa19a;font:400 12px/1.2 var(--mont);letter-spacing:.08em;margin-bottom:19px}
+.nutshell-slide h3{margin:0 0 14px;color:var(--white);font:500 clamp(19px,2.2vw,23px)/1.25 var(--mont)}
+.nutshell-slide p{max-width:610px;margin:0;color:#e3ded9;font:300 14px/1.75 var(--lato)}
+.nutshell-controls{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 2px 0}
+.nutshell-hint{display:flex;align-items:center;gap:10px;color:#a9a19b;font:400 10px/1.2 var(--mont);letter-spacing:.09em;text-transform:uppercase}
+.nutshell-hint-arrow{font-size:15px;line-height:1;color:#e5dfda}
+.nutshell-navigation{display:flex;align-items:center;gap:17px}
+.nutshell-arrow{width:30px;height:30px;padding:0;border:1px solid rgba(245,242,239,.32);border-radius:50%;background:transparent;color:var(--white);font:400 16px/1 var(--mont);cursor:pointer;transition:opacity .2s,border-color .2s}
+.nutshell-arrow:hover:not(:disabled){border-color:rgba(245,242,239,.8)}
+.nutshell-arrow:disabled{opacity:.25;cursor:default}
+.nutshell-count{display:flex;align-items:center;gap:8px;color:var(--white);font:400 12px/1 var(--mont);letter-spacing:.06em;min-width:42px;justify-content:center}
+.nutshell-count-divider{color:#807872}
 @media(max-width:699px){
   .game-basics{margin-bottom:44px}
-  .basic-item summary{min-height:49px;gap:12px;padding:11px 0}
-  .basic-number{flex-basis:25px}
-  .basic-item p{margin:0 8px 18px 37px;font-size:13px;line-height:1.7}
+  .nutshell-slide{min-height:230px;padding:25px 22px}
+  .nutshell-slide p{font-size:13px;line-height:1.75}
+  .nutshell-controls{padding-top:14px}
+  .nutshell-hint{font-size:9px;gap:7px}
+  .nutshell-navigation{gap:11px}
 }
 
-</style></head><body>
-<nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links"><a href="../instructions/" aria-current="page">Instructions</a><a href="../#order">Order</a><a href="../artwork/">Artwork</a><a href="../faq/">FAQ</a></div></div></nav>
+</style>
+<style id="navigation-readable-size">
+  /* Slightly larger navigation labels on desktop and phone */
+  .site-nav-links a { font-size: 14px !important; }
+  @media (max-width: 700px) {
+    .site-nav-links a { font-size: 13px !important; }
+  }
+</style>
+
+</head><body>
+<nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links">
+<a href="https://daniaschen.com/napoleonsgame/app">App</a>
+<a href="../instructions/" aria-current="page">Instructions</a>
+<a href="../artwork/">Artwork</a>
+<a href="../faq/">FAQ</a>
+</div></div></nav>
 <main class="page-shell">
 
 
 
 <section class="game-basics" aria-labelledby="nutshell-heading">
   <h2 id="nutshell-heading">In a Nutshell</h2>
-  <div class="basics-list">
-    <details class="basic-item">
-      <summary><span class="basic-number">I.</span><span class="basic-title">Concept</span></summary>
-      <p>Napoleon's Game is an auction game with 8 historical pieces. These start in the bank and make their way to players' hands, and are then moved between players or sold to the bank.</p>
-    </details>
-    <details class="basic-item">
-      <summary><span class="basic-number">II.</span><span class="basic-title">Goal</span></summary>
-      <p>The goal of the game is to have the most amount of capital at the end of the game (cash + their pieces’ value).</p>
-    </details>
-    <details class="basic-item">
-      <summary><span class="basic-number">III.</span><span class="basic-title">Mechanic</span></summary>
-      <p>In the auctions, three possible values are placed next to the auctioned piece (between 0 and 1,000,000). Players call out bids to win the piece. The winner receives one of the 3 values at random and attaches it to their acquired piece.</p>
-    </details>
-    <details class="basic-item">
-      <summary><span class="basic-number">IV.</span><span class="basic-title">Strategy</span></summary>
-      <p>Only the winner of an auction is allowed to see the drawn value. It thus becomes a game of bluff and intuition, with players trying to acquire the high value pieces and get rid of their low value pieces.</p>
-    </details>
+  <div class="nutshell-carousel" aria-label="Four-part overview. Swipe or use the arrows to navigate.">
+    <div class="nutshell-track" id="nutshellTrack">
+      <article class="nutshell-slide" aria-label="I. Concept">
+        <span class="nutshell-slide-number">I.</span>
+        <h3>Concept</h3>
+        <p>Napoleon's Game is an auction game with 8 historical pieces. These start in the bank and make their way to players' hands, and are then moved between players or sold to the bank.</p>
+      </article>
+      <article class="nutshell-slide" aria-label="II. Goal">
+        <span class="nutshell-slide-number">II.</span>
+        <h3>Goal</h3>
+        <p>The goal of the game is to have the most amount of capital at the end of the game (cash + their pieces’ value).</p>
+      </article>
+      <article class="nutshell-slide" aria-label="III. Mechanic">
+        <span class="nutshell-slide-number">III.</span>
+        <h3>Mechanic</h3>
+        <p>In the auctions, three possible values are placed next to the auctioned piece (between 0 and 1,000,000). Players call out bids to win the piece. The winner receives one of the 3 values at random and attaches it to their acquired piece.</p>
+      </article>
+      <article class="nutshell-slide" aria-label="IV. Strategy">
+        <span class="nutshell-slide-number">IV.</span>
+        <h3>Strategy</h3>
+        <p>Only the winner of an auction is allowed to see the drawn value. It thus becomes a game of bluff and intuition, with players trying to acquire the high value pieces and get rid of their low value pieces.</p>
+      </article>
+    </div>
+    <div class="nutshell-controls">
+      <span class="nutshell-hint"><span class="nutshell-hint-arrow" aria-hidden="true">←</span> Swipe to explore <span class="nutshell-hint-arrow" aria-hidden="true">→</span></span>
+      <div class="nutshell-navigation">
+        <button class="nutshell-arrow" id="nutshellPrev" type="button" aria-label="Previous section" disabled>←</button>
+        <span class="nutshell-count" aria-live="polite"><span id="nutshellCurrent">I</span><span class="nutshell-count-divider">/</span><span>IV</span></span>
+        <button class="nutshell-arrow" id="nutshellNext" type="button" aria-label="Next section">→</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -195,6 +225,44 @@ document.querySelectorAll('.timestamp-link').forEach(function(link) {
     });
   });
 });
+</script>
+
+
+<script>
+(()=> {
+  const track = document.getElementById('nutshellTrack');
+  if (!track) return;
+  const slides = Array.from(track.querySelectorAll('.nutshell-slide'));
+  const current = document.getElementById('nutshellCurrent');
+  const prev = document.getElementById('nutshellPrev');
+  const next = document.getElementById('nutshellNext');
+  const numerals = ['I', 'II', 'III', 'IV'];
+  let active = 0;
+  let ticking = false;
+  const update = () => {
+    const width = track.clientWidth || 1;
+    const index = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / width)));
+    if (index !== active) active = index;
+    current.textContent = numerals[active];
+    prev.disabled = active === 0;
+    next.disabled = active === slides.length - 1;
+    ticking = false;
+  };
+  const go = index => {
+    const target = Math.max(0, Math.min(slides.length - 1, index));
+    track.scrollTo({left: slides[target].offsetLeft, behavior: 'smooth'});
+  };
+  prev.addEventListener('click', () => go(active - 1));
+  next.addEventListener('click', () => go(active + 1));
+  track.addEventListener('scroll', () => {
+    if (!ticking) {
+      window.requestAnimationFrame(update);
+      ticking = true;
+    }
+  }, {passive:true});
+  window.addEventListener('resize', update);
+  update();
+})();
 </script>
 
 </body></html>
