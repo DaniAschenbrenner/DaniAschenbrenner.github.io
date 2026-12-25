@@ -99,6 +99,7 @@ function showEnd(step) {
   see("end-ways", !full);
   see("end-signup", full && end?.guest);
   see("btn-end-back", full);
+  $("overlay")?.classList.remove("winner", "yours");
   $("overlay")?.classList.toggle("full", full);
   const host = $("leaderboard");
   if (!host) return;
@@ -201,13 +202,18 @@ const PACE = {
   bidOpen:  [1300, 2300],
   bidRaise: [1500, 2700],
   bidPass:  [550, 1100],
-  card:     [2000, 3400],
-  option:   [1800, 3200],
-  lock:     [1500, 2600],
-  lockPass: [800, 1500],
+  // Out of this lot already, and only asked again because somebody raised:
+  // a glance, not a decision.
+  bidStillOut: [120, 260],
+  // And their cards likewise (Dec 2026): over a third of all the waiting in a
+  // game was here. Still long enough to read the card they are holding up.
+  card:     [1300, 2200],
+  option:   [1200, 2100],
+  lock:     [1000, 1800],
+  lockPass: [600, 1100],
 };
 
-/** Now and then somebody stops and actually thinks about it. */
+/** Now and then somebody stops and actually thinks about a bid. */
 const LONG_THINK = 0.15;
 const LONG_THINK_MS = [1000, 2600];
 
@@ -241,7 +247,7 @@ function pacedAgent(seed, general) {
   const think = (range, dial) => {
     if (!SLOW) return Promise.resolve();
     let ms = between(range) * tempo * pace.factor(dial);
-    if (rng() < LONG_THINK) ms += between(LONG_THINK_MS);
+    if ((range === PACE.bidOpen || range === PACE.bidRaise) && rng() < LONG_THINK) ms += between(LONG_THINK_MS);
     // And nobody moves while something is up to be read (pause.js).
     return new Promise((r) => setTimeout(r, ms)).then(() => pause.clear());
   };
@@ -254,11 +260,20 @@ function pacedAgent(seed, general) {
     return answer;
   };
 
+  let out = false;                         // passed on this lot, and not come back in
+
   return {
     // Everything announced at the table, as it happens: their memory.
-    notice: (e) => inner.notice?.(e),
-    bid: paced((r) => inner.bid(r), (req, answer) =>
-      answer == null ? PACE.bidPass : req.currentHigh ? PACE.bidRaise : PACE.bidOpen),
+    notice: (e) => {
+      if (e.kind === "lot") out = false;
+      inner.notice?.(e);
+    },
+    bid: paced((r) => inner.bid(r), (req, answer) => {
+      const was = out;
+      out = answer == null;
+      if (out) return was ? PACE.bidStillOut : PACE.bidPass;
+      return req.currentHigh ? PACE.bidRaise : PACE.bidOpen;
+    }),
     chooseCard: paced((r) => inner.chooseCard(r), PACE.card),
     chooseOption: paced((r) => inner.chooseOption(r), PACE.option),
     placeLock: paced((r) => inner.placeLock(r), (_req, answer) =>
@@ -334,7 +349,15 @@ async function runSolo() {
   // Signed in, your record is kept and earns you new generals; as a guest,
   // the first four every time and nothing kept.
   let account = session.guest ? null : signedIn();
+  // What only the server can say is asked all at once, going by this phone's
+  // copy of the record, and used below if the record still wants it: one wait
+  // before the pack is opened rather than several in a row.
+  let month = null;
+  let top = null;
   if (account) {
+    const known = normal(account.stats);
+    if (!known.unlocked.includes("napoleon")) month = wonAMonth();
+    if (!known.flags.top10Asked) top = inTopTen(nameKey(account.username));
     await settleLeftGame(account);
     account = (await fetchProfile().catch(() => null)) ?? signedIn() ?? account;
   }
@@ -342,7 +365,7 @@ async function runSolo() {
   const me = account?.username?.slice(0, 14) || "You";
 
   // Napoleon has his own way to the table: top of the board for any month, once it is over.
-  if (account && !stats.unlocked.includes("napoleon") && await wonAMonth()) {
+  if (account && !stats.unlocked.includes("napoleon") && await (month ?? wonAMonth())) {
     stats.unlocked.push("napoleon");
   }
 
@@ -376,6 +399,9 @@ async function runSolo() {
     icon: (name) => iconSvg(byName.get(String(name).toLowerCase())?.id ?? null),
   };
 
+  // The head you are shown with, should you win.
+  if (account) ui.youIcon = iconFor(stats, account.icon, account.username);
+
   // What the game did, for the record: the least money you had, the most
   // pieces you held at once, and whether you traded a Fake for the million.
   const track = { lowest: Infinity, most: 0, fakeForMillion: false, seq: 0 };
@@ -408,7 +434,7 @@ async function runSolo() {
         watch();
         ui.setView(viewFor(s, "p0"));
         ui.drawLog(s.log);
-        if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s));
+        if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s, "p0"));
       },
       // A chapter of the evening: the game waits until it has been said.
       onStory: (e) => ui.tell(e),
@@ -448,7 +474,7 @@ async function runSolo() {
   if (introduce.length && account) saveProfile({ stats });
 
   // A word about a review, once.
-  if (account && !stats.flags.top10Asked && await inTopTen(nameKey(account.username))) {
+  if (account && !stats.flags.top10Asked && await (top ?? inTopTen(nameKey(account.username)))) {
     stats.flags.top10Asked = true;
     saveProfile({ stats });
     await guide.announce(REVIEW.top10, { action: { label: "Write a review", run: () => openReview() } });
@@ -517,10 +543,12 @@ function showYourPlace({ score, at, account, stats }) {
 /**
  * Whose go it is, under the table. Nobody's, during the opening: the pack is
  * being opened, or a lot is up and everybody is bidding -- and the first seat
- * is only sitting there waiting for the first round.
+ * is only sitting there waiting for the first round. Nor yours, `me`: the
+ * dot beside you says so, and the question is on its way.
  */
-function playingLine(s) {
-  return s.phase === "opening" ? "" : `${s.players[s.turnIndex].name} is playing…`;
+function playingLine(s, me) {
+  const p = s.players[s.turnIndex];
+  return s.phase === "opening" || p.id === me ? "" : `${p.name} is playing…`;
 }
 
 /** Shared end-to-end loop for solo and host. */
@@ -610,7 +638,7 @@ async function runHost() {
   function draw() {
     ui.setView(viewFor(s, myEngineId));
     ui.drawLog(s.log);
-    if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s));
+    if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s, myEngineId));
   }
 
   let seq = 0;
@@ -709,7 +737,7 @@ async function runGuest() {
       if (!ui.awaiting && !st.over) {
         // Nobody's go during the opening, and the table says so rather than
         // naming whoever happens to be sitting in the first seat.
-        ui.showWaiting(view?.activeName ? `${view.activeName} is playing…` : "");
+        ui.showWaiting(view?.activeName && view.activeId !== myEngineId ? `${view.activeName} is playing…` : "");
       }
       return;
     }

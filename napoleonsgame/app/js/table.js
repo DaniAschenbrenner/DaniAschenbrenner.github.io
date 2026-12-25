@@ -26,6 +26,7 @@ import * as room from "./room.js";
 import * as pace from "./pace.js";
 import * as pause from "./pause.js";
 import { FIGURE } from "./guide.js";
+import { byName, iconSvg } from "./generals.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -2375,7 +2376,30 @@ export class Table {
       // A card's question, down in the bowl where the bidding is done: as
       // high as the bowl starts, or higher if it is too tall to fit there.
       const ctlH = controls.offsetHeight || 0;
-      const ctlTop = Math.max(lo, Math.min(this.bowl.top, this.bowl.floor - ctlH));
+      // Or lower, on a table too short for the card to be read over it: down
+      // into the bowl as far as leaves the card its size, drawn in with the
+      // line round the felt as that narrows.
+      const b = this.bowl;
+      const held = stage.querySelector?.(".card-action");
+      const room = held
+        ? lo + Math.max(0, stage.offsetHeight - held.offsetHeight) + 4 + AIR
+          + Math.min(centre.clientWidth * 0.9, (this.cardH || 0) / 1.397 * 2.6) * 1.397
+        : 0;
+      // No button ever crosses the line round the felt (Theo's rule), so only as
+      // deep as the line is still wide enough for the row, words and all.
+      const row = controls.querySelector?.(".card-row");
+      let need = 0;
+      if (row?.style) {
+        row.style.width = "max-content";
+        need = row.offsetWidth + 2 * b.pad;
+        row.style.width = "";
+      }
+      const deepest = b.lineY + Math.min(b.r * 0.5, Math.sqrt(Math.max(0, b.r * b.r - (need / 2) ** 2))) - ctlH;
+      const ctlTop = Math.max(lo, Math.min(Math.max(b.top, Math.min(room, deepest)), b.floor - ctlH));
+      const depth = Math.max(0, ctlTop + ctlH - b.lineY);
+      const w = Math.min(b.cap, 2 * Math.sqrt(Math.max(0, b.r * b.r - depth * depth)) - 2 * b.pad);
+      this.els.table?.style.setProperty?.("--bowl-ctl-w", `${Math.round(w)}px`);
+      this.els.table?.style.setProperty?.("--bowl-ctl-left", `${Math.round(b.mid - w / 2)}px`);
       this.els.table?.style.setProperty?.("--bowl-ctl-top", `${Math.round(ctlTop)}px`);
     }
     const floor = bowl
@@ -3325,7 +3349,7 @@ export class Table {
     this.held = { inPlay, until: Date.now() + ms };
     setTimeout(() => {
       this.held = null;
-      if (!this.awaiting) this.showWaiting(`${this.view?.activeName ?? ""}…`);
+      if (!this.awaiting) this.showWaiting(this.view?.activeName && this.view.activeId !== this.view.youId ? `${this.view.activeName}…` : "");
     }, ms);
   }
 
@@ -3866,6 +3890,12 @@ export class Table {
     at(t, finish);
   }
 
+  /** A winner's head: a general's own, or the one you are shown with. Nobody's in a room of friends. */
+  #headOf(name, you) {
+    if (you) return this.youIcon ? iconSvg(this.youIcon, "gen-icon end-head") : "";
+    return this.reads?.has(name) ? iconSvg(byName.get(name.toLowerCase())?.id, "gen-icon end-head") : "";
+  }
+
   /** A player's money, redrawn at `amount`, as it counts up at the reckoning. */
   #setCash(id, amount) {
     const host = id === this.view?.youId ? this.els.youCash : this.seatEls?.get(id);
@@ -3880,8 +3910,10 @@ export class Table {
   }
 
   /**
-   * Who won, on the table, and nothing else until a tap anywhere: then the
-   * leaderboard takes its place (game.js, which `winnerSeen` tells).
+   * Who won, alone on a darkened table until a tap anywhere: then the
+   * leaderboard takes its place (game.js, which `winnerSeen` tells). Your own
+   * win is lit warmly and has the cork; a general's is dark, and has the gavel
+   * put down.
    */
   #banner(scores, winners) {
     this.els.logOverlay?.classList.add("hidden");
@@ -3891,9 +3923,18 @@ export class Table {
     const youName = this.view?.you?.name;
     const top = scores.filter((sc) => winners.includes(sc.name));
     box.append(el("p", "end-kick", top.length > 1 ? "A shared win" : "The winner"));
-    sound.cork();
+    const yours = top.some((sc) => sc.name === youName);
+    if (yours || !this.solo) sound.cork(); else sound.unsold();
+    this.els.overlay.classList.add("winner");
+    this.els.overlay.classList.toggle("yours", yours);
     for (const sc of top) {
       const row = div("end-winner");
+      const head = this.#headOf(sc.name, sc.name === youName);
+      if (head) {
+        const face = div("end-face");
+        face.innerHTML = head;
+        row.append(face);
+      }
       row.append(el("span", "end-name", sc.name === youName ? "You" : sc.name));
       row.append(amountInto(el("span", "end-total"), money(sc.total)));
       box.append(row);

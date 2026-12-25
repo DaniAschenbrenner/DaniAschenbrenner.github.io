@@ -69,6 +69,7 @@ function fetchTable() {
     document.head.append(link);
   }
   preloadCards();
+  sound.fetchTable();
 }
 
 function say(el, text) { el.textContent = text ?? ""; }
@@ -230,7 +231,7 @@ async function enterLobby() {
   show("lobby");
   fetchTable();
   // Every game finished under this code, best first.
-  fillBoard($("lobby-board"), room.code);
+  fillBoard($("lobby-board"), room.code, { quietIfEmpty: true });
   const stopWatching = await watchRoom(room.id, async (what, row) => {
     if (what === "room" && row?.status === "playing") return goToTable();
     await refreshSeats();
@@ -613,23 +614,24 @@ function drawProfile(account) {
     const r = stats.records[g.id];
     const met = (r?.played ?? 0) > 0;
     const li = document.createElement("li");
-    li.className = "gen-row" + (met ? "" : " unmet");
+    li.className = "gen-frame" + (met ? "" : " unmet");
+    const frame = document.createElement("div");
+    frame.className = "gen-hang";
+    li.append(frame);
     if (met) {
-      li.insertAdjacentHTML("beforeend", iconSvg(g.id, "gen-icon gen-row-icon"));
-      const name = document.createElement("span");
-      name.className = "gen-name";
-      name.textContent = g.name;
-      const rec = document.createElement("span");
-      rec.className = "gen-rec";
-      rec.textContent = `${r.played} ${r.played === 1 ? "game" : "games"} · ${Math.round(rate(stats, g.id) * 100)}%`;
-      li.append(name, rec);
+      frame.innerHTML = iconSvg(g.id);
+      const line = (cls, text) => {
+        const n = document.createElement("span");
+        n.className = cls;
+        n.textContent = text;
+        li.append(n);
+      };
+      line("gen-name", g.name);
+      line("gen-rec", `${r.played} ${r.played === 1 ? "game" : "games"}`);
+      line("gen-rec", `${Math.round(rate(stats, g.id) * 100)}%`);
     } else {
-      // Not met yet: no name, no icon.
-      li.insertAdjacentHTML("beforeend", '<svg class="gen-icon gen-row-icon" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3"/></svg>');
-      const name = document.createElement("span");
-      name.className = "gen-name";
-      name.textContent = "Not yet met";
-      li.append(name);
+      // Not met yet: an empty frame, and not a word about who it is for.
+      li.setAttribute("aria-label", "Not yet met");
     }
     list.append(li);
   }
@@ -718,6 +720,15 @@ $("btn-pack-send").addEventListener("click", async () => {
     $("btn-pack-send").disabled = false;
   }
 });
+
+/* ---------------- kept on the phone ---------------- */
+
+// Once the page is up, the phone is asked to keep the pictures and sounds for
+// next time (sw.js). Not on somebody's own computer, where they are being
+// changed, unless asked (?keep).
+if (globalThis.navigator?.serviceWorker && (location.protocol === "https:" || /[?&]keep\b/.test(location.search))) {
+  sound.onceUp(() => navigator.serviceWorker.register("sw.js").catch(() => { /* it only means a slower visit */ }));
+}
 
 /* ---------------- straight in from the end of a game ---------------- */
 

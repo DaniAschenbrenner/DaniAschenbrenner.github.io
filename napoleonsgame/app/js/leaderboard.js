@@ -171,8 +171,9 @@ const asks = new WeakMap();
  * of null empties the host (or says `waiting`), and drops anything still on
  * its way to it. `guest`, a `{ name, score }`: somebody playing without an
  * account, shown to themselves where they would be, and kept nowhere.
+ * `quietIfEmpty`: nothing at all until there is a score to show.
  */
-export async function fillBoard(host, code, { fresh = null, only = null, guest = null, waiting = "" } = {}) {
+export async function fillBoard(host, code, { fresh = null, only = null, guest = null, waiting = "", quietIfEmpty = false } = {}) {
   if (!host) return;
   const ask = {};
   asks.set(host, ask);
@@ -191,6 +192,12 @@ export async function fillBoard(host, code, { fresh = null, only = null, guest =
     console.error(e);
   }
   if (asks.get(host) !== ask) return;
+  if (quietIfEmpty && rows && !rows.length) {
+    // Nothing this month; but a room used before has older games to look back on.
+    const older = shown === "month" ? await loadBoard(code, { since: null }).catch(() => []) : [];
+    if (asks.get(host) !== ask) return;
+    if (!older.length) { host.innerHTML = ""; return; }
+  }
   drawBoard(host, rows, {
     code, fresh, guest, period: shown, bare: Boolean(only),
     onPeriod: (p) => { period = p; fillBoard(host, code, { fresh, guest }); },

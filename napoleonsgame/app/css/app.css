@@ -435,7 +435,7 @@ button, input { font: inherit; color: inherit; }
 /* A computer's table is drawn larger, and so are the words and buttons on it. */
 @media (min-width: 700px) and (min-height: 760px) {
   html:has(> body.page-table) { font-size: 112.5%; }
-  body.page-table .end-banner { width: 370px; }
+  body.page-table .end-banner:not(.winner) { width: 370px; }
 }
 
 /* --- the two corners above the curve --- */
@@ -1189,13 +1189,13 @@ button, input { font: inherit; color: inherit; }
 /* What to do with the card you drew: two to a row, as flat as the bid. */
 .card-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: auto auto;
   gap: 4px 8px;
   width: 100%;
 }
 
 .card-row .wide { grid-column: 1 / -1; }
-.controls .card-row .btn { min-height: 30px; padding: 0 4px; font-size: 0.6rem; letter-spacing: -0.08em; white-space: nowrap; }
+.controls .card-row .btn { min-height: var(--tap); padding: 0 2px; font-size: 0.6rem; letter-spacing: -0.13em; white-space: nowrap; }
 
 /* What the slider is set to: the number you are about to commit to, at
    about the size the money cards letter theirs. */
@@ -2750,6 +2750,39 @@ body:not(.at-start) .carousel { display: none; }
   animation: rise calc(0.45s * var(--motion, 1)) ease;
 }
 
+/* Its first step, who won: the whole table gone dark, and only them. A lamp
+   comes up over it when it is you. */
+.end-banner.winner {
+  inset: 0;
+  width: auto;
+  max-height: none;
+  transform: none;
+  justify-content: center;
+  gap: 18px;
+  padding: calc(20px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
+  background: rgba(12, 10, 9, 0.9);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: end-dark calc(1.1s * var(--motion, 1)) ease;
+}
+.end-banner.winner.yours {
+  background: radial-gradient(ellipse 85% 52% at 50% 46%, rgba(150, 108, 66, 0.92), rgba(42, 31, 23, 0.93) 62%, rgba(12, 10, 9, 0.94));
+}
+.end-banner.winner #scoreboard { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.winner .end-kick { font-size: 0.8rem; }
+.winner .end-winner { gap: 12px; }
+.winner .end-name { font-size: 2.1rem; }
+.winner .end-total { font-size: 1.5rem; }
+.end-head { width: min(168px, 24vh); height: min(168px, 24vh); }
+/* A shared win: two or more to fit. */
+.winner .end-winner:not(:only-of-type) .end-head { width: min(96px, 14vh); height: min(96px, 14vh); }
+.winner .end-winner:not(:only-of-type) .end-name { font-size: 1.4rem; }
+.winner .tap-on { margin-top: 10px; }
+/* A card still held up in the middle would show through it. */
+body:has(.end-banner.winner) .stage { visibility: hidden; }
+@keyframes end-dark { from { opacity: 0; } }
+
 .end-kick { margin: 0; font-size: 0.58rem; color: var(--soft); }
 
 .end-winner { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -2767,7 +2800,7 @@ body:not(.at-start) .carousel { display: none; }
    just turned over at them -- still show beside it. Once its leaderboard
    is open, it takes the width the board needs. */
 @media (max-width: 560px) {
-  .end-banner:not(:has(.board:not(.hidden))) { width: min(300px, 58vw); padding: 14px 12px 12px; gap: 9px; }
+  .end-banner:not(.winner):not(:has(.board:not(.hidden))) { width: min(300px, 58vw); padding: 14px 12px 12px; gap: 9px; }
   .end-banner:not(:has(.board:not(.hidden))) .btn { padding: 0 14px; min-height: 36px; }
 }
 
@@ -3032,21 +3065,26 @@ body:not(.at-start) .carousel { display: none; }
 .profile-out { align-self: center; }
 
 /* The sixteen, met and not. */
-.gen-list { list-style: none; margin: 0; padding: 0; }
-.gen-row {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
+/* The gallery: a wall of sixteen frames, four across. Somebody met hangs in
+   theirs; the rest wait empty. */
+.gen-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 5px; }
+.gen-frame { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; min-width: 0; }
+.gen-hang {
+  width: calc(100% - 6px);
+  aspect-ratio: 1 / 1.16;
+  margin-bottom: 4px;
+  display: flex;
   align-items: center;
-  column-gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--line);
+  justify-content: center;
+  border: 2px solid var(--white);
+  outline: 1px solid rgba(245, 242, 239, 0.35);
+  outline-offset: 2px;
+  background: #fff;
 }
-.gen-row:last-child { border-bottom: 0; }
-.gen-row-icon { width: 34px; height: 34px; }
-.gen-name { font-size: 0.8rem; letter-spacing: 0; }
-.gen-rec { font-size: 0.66rem; letter-spacing: -0.1em; color: rgba(245, 242, 239, 0.75); white-space: nowrap; }
-.gen-row.unmet { color: rgba(245, 242, 239, 0.45); }
-.gen-row.unmet .gen-name { font-style: italic; letter-spacing: 0.04em; font-size: 0.72rem; }
+.gen-hang .gen-icon { width: 92%; height: auto; border-radius: 0; background: none; }
+.gen-name { font-size: 0.62rem; letter-spacing: -0.16em; white-space: nowrap; }
+.gen-rec { font-size: 0.62rem; letter-spacing: -0.1em; line-height: 1.35; color: rgba(245, 242, 239, 0.75); white-space: nowrap; }
+.gen-frame.unmet .gen-hang { border: 1px solid rgba(245, 242, 239, 0.28); outline: 0; background: rgba(245, 242, 239, 0.03); }
 
 /* Choosing your icon. */
 .icon-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }

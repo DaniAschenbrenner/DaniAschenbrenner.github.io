@@ -60,7 +60,7 @@ export function setSound(wanted) {
   for (const fn of switched) { try { fn(); } catch { /* not ours to break */ } }
   // Pressing the button is itself the tap a phone wants before it will play
   // anything at all, so take it: turning sound on is then audible at once.
-  if (on) click();
+  if (on) { loadSamples(audio()); click(); }
 }
 
 function audio() {
@@ -285,6 +285,13 @@ export const SAMPLES = {
   page: ["page"],
 };
 
+/**
+ * The few the front page makes. It fetches only these, until somebody is on
+ * their way to the table (fetchTable); everywhere else has them all.
+ */
+const FRONT = new Set(["tap", "knock", "flip", "shove", "doorKnock", "creak", "letterbox", "chairIn", "chairOut", "page"]);
+let frontOnly = Boolean(globalThis.document?.body?.classList?.contains("page-lobby"));
+
 const buffers = new Map();
 const pending = new Set();
 
@@ -294,7 +301,7 @@ const pending = new Set();
  * fails, the real context tries again once it exists.
  */
 function loadSamples(decoder) {
-  if (!globalThis.fetch) return;
+  if (!globalThis.fetch || !on) return;    // switched off: fetched if it is ever switched on
   const decode = (bytes) => new Promise((resolve) => {
     try {
       // The old callback form as well, for the Safari that has no promise one.
@@ -303,7 +310,7 @@ function loadSamples(decoder) {
     } catch { resolve(null); }
   });
   for (const [name, files] of Object.entries(SAMPLES)) {
-    if (buffers.has(name) || pending.has(name)) continue;
+    if (buffers.has(name) || pending.has(name) || (frontOnly && !FRONT.has(name))) continue;
     pending.add(name);
     Promise.all(files.map((f) =>
       // Found from this file rather than from the page, so any page can play them.
@@ -318,6 +325,13 @@ function loadSamples(decoder) {
         else if (ctx && decoder !== ctx) loadSamples(ctx);
       });
   }
+}
+
+/** On the way to the table: the rest of the noises, fetched while somebody chooses. */
+export function fetchTable() {
+  if (!frontOnly) return;
+  frontOnly = false;
+  preload();
 }
 
 /**
