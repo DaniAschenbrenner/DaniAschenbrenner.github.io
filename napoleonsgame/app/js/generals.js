@@ -26,7 +26,7 @@ import { head } from "./heads.js";
  */
 export const GENERALS = [
   {
-    id: "napoleon", name: "Napoleon", risk: 4 / 5, bluff: 4 / 5,
+    id: "napoleon", name: "Napoleon", risk: 4 / 5, bluff: 5 / 5,
     why: [
       "Enough. I have watched this table from the corner for long enough.",
       "You finished a whole month at the top of the leaderboard. You have become far too good to be left to the others.",
@@ -35,7 +35,7 @@ export const GENERALS = [
     ],
   },
   {
-    id: "genghis", name: "Genghis", risk: 4 / 5, bluff: 5 / 5,
+    id: "genghis", name: "Genghis", risk: 5 / 5, bluff: 5 / 5,
     why: [
       "Genghis Khan has ridden to the table.",
       "You have the better of every general who sits below him. He is ruthless, and he has decided you are worth conquering.",
@@ -49,74 +49,93 @@ export const GENERALS = [
     ],
   },
   {
-    id: "alexander", name: "Alexander", risk: 5 / 5, bluff: 3 / 5,
+    id: "alexander", name: "Alexander", risk: 4 / 5, bluff: 5 / 5,
     why: [
       "Alexander of Macedon asks for a seat.",
       "You held five pieces at once, and won with them. He wanted the whole world, and he sees the same ambition in you.",
     ],
   },
   {
-    id: "hannibal", name: "Hannibal", risk: 5 / 5, bluff: 4 / 5,
+    id: "hannibal", name: "Hannibal", risk: 3 / 5, bluff: 5 / 5,
     why: [
       "Hannibal Barca has crossed the mountains to reach this table.",
       "You traded a Fake for a piece worth a million. He won his greatest battles by cunning, and he admires yours.",
     ],
   },
   {
-    id: "artemisia", name: "Artemisia", risk: 3 / 5, bluff: 3 / 5,
+    id: "artemisia", name: "Artemisia", risk: 2 / 5, bluff: 4 / 5,
     why: [
-      "Artemisia, Queen of Caria, has come to the table.",
-      "Three victories of two million or more. She has always known how a fortune is built, and she has come to see how you build yours.",
+      "Artemisia, Queen of Caria, has sailed in to join this table.",
+      "Three times now, you have won with two million or more. She ruled a rich city of her own, and she can tell a fortune made by skill from one made by luck.",
     ],
   },
   {
-    id: "pingyang", name: "Pingyang", risk: 3 / 5, bluff: 3 / 5,
+    id: "pingyang", name: "Pingyang", risk: 1 / 5, bluff: 1 / 5,
     why: [
-      "Princess Pingyang joins the table.",
-      "Twenty-five victories. She raised an army of her own and never turned back, and she respects determination above all.",
+      "Princess Pingyang has marched a long way to reach this table.",
+      "You have won twenty-five games. She raised an army of her own and helped her father win an empire, and she respects those who never turn back.",
     ],
   },
   {
-    id: "peter", name: "Peter", risk: 4 / 5, bluff: 2 / 5,
+    id: "peter", name: "Peter", risk: 2 / 5, bluff: 3 / 5,
     why: [
-      "Peter the Great has arrived.",
-      "Ten victories in a row. He is used to winning, and he would like to see how long you can keep it up.",
+      "Peter the Great has left his shipyard to sit at this table.",
+      "You won eight games in a row. He raised a great city out of a swamp because nobody could make him stop, and he wonders whether anybody can stop you.",
     ],
   },
   {
-    id: "tomyris", name: "Tomyris", risk: 3 / 5, bluff: 4 / 5,
+    id: "tomyris", name: "Tomyris", risk: 5 / 5, bluff: 3 / 5,
     why: [
       "Tomyris, Queen of the Massagetae, asks for a seat.",
       "Your name stands among the ten best of the month. She held her ground against the greatest king of her age, and she means to hold it against you.",
     ],
   },
   {
-    id: "boudica", name: "Boudica", risk: 5 / 5, bluff: 2 / 5,
+    id: "boudica", name: "Boudica", risk: 5 / 5, bluff: 1 / 5,
     why: [
-      "Boudica, Queen of the Iceni, has come to the table.",
-      "You have the better of six different generals. She never bowed to anyone either.",
+      "Boudica, Queen of the Iceni, has left her chariot at the door.",
+      "There are now six generals you beat more often than not. She rose against an empire that thought itself unbeatable, and she likes to see the mighty fall.",
     ],
   },
   {
     id: "joan", name: "Joan", risk: 4 / 5, bluff: 1 / 5,
     why: [
       "Joan of Arc asks for a seat.",
-      "She saw you fall into debt and fight your way out of it to win. She knows what that courage costs.",
+      "You fell into debt, and you still won the game. She turned a war that everybody else had given up for lost, and she has faith in anyone who fights back as you did.",
     ],
   },
   {
     id: "washington", name: "Washington", risk: 1 / 5, bluff: 2 / 5,
     why: [
       "General Washington approaches the table.",
-      "You won without spending a penny you did not have. A careful man respects nothing more.",
-      "He will play as he fought: patiently, and never beyond his means.",
+      "You won a game without once going into debt. He won a revolution by patience, never risking more than he could afford to lose, and he sees the same steady hand in you.",
     ],
   },
-  { id: "cid", name: "El Cid", risk: 4 / 5, bluff: 3 / 5, why: [] },
-  { id: "amina", name: "Amina", risk: 4 / 5, bluff: 2 / 5, why: [] },
-  { id: "teuta", name: "Teuta", risk: 3 / 5, bluff: 4 / 5, why: [] },
-  { id: "montezuma", name: "Montezuma", risk: 2 / 5, bluff: 2 / 5, why: [] },
+  { id: "cid", name: "El Cid", risk: 2 / 5, bluff: 4 / 5, why: [] },
+  { id: "amina", name: "Amina", risk: 4 / 5, bluff: 3 / 5, why: [] },
+  { id: "teuta", name: "Teuta", risk: 3 / 5, bluff: 2 / 5, why: [] },
+  { id: "montezuma", name: "Montezuma", risk: 1 / 5, bluff: 2 / 5, why: [] },
 ];
+
+/** Two lines of history, for somebody you have met (your profile). */
+export const HISTORY = {
+  napoleon: ["Crowned himself Emperor of the French in 1804.", "He won at Austerlitz, and lost everything at Waterloo."],
+  genghis: ["Born Temüjin, he united the tribes of Mongolia in 1206.", "The empire he began became the largest stretch of connected land ever ruled."],
+  zenobia: ["Queen of Palmyra, a rich city in the Syrian desert.", "Around the year 270 she took Egypt from Rome."],
+  alexander: ["King of Macedon at twenty.", "By thirty he ruled from Greece to the edge of India."],
+  hannibal: ["A general of Carthage, who took elephants over the Alps.", "At Cannae, in 216 BC, he destroyed a much larger Roman army."],
+  artemisia: ["Queen of Halicarnassus, on the coast of what is now Turkey.", "In 480 BC she commanded her own ships for Persia at the battle of Salamis."],
+  pingyang: ["In 617 she raised an army of her own to help her father.", "He became the first emperor of the Tang dynasty."],
+  peter: ["Tsar of Russia, who worked in a Dutch shipyard to learn the trade.", "He founded Saint Petersburg in 1703."],
+  tomyris: ["Queen of the Massagetae, on the steppe beyond the Caspian Sea.", "Herodotus says her army killed Cyrus the Great, king of Persia."],
+  boudica: ["Queen of the Iceni, in what is now Norfolk.", "Around the year 60 she rose against Rome, and burned London."],
+  joan: ["A farmer’s daughter who helped free Orléans in 1429, still in her teens.", "She was burned at the stake two years later."],
+  washington: ["He led the American army through eight years of war.", "In 1789 he became the first President of the United States."],
+  cid: ["Rodrigo Díaz de Vivar, a knight of Castile.", "In 1094 he took the city of Valencia, and ruled it until he died."],
+  amina: ["A warrior queen of Zazzau, in what is now Nigeria.", "Hausa tradition says she led her army for more than thirty years."],
+  teuta: ["Queen of the Ardiaei, in Illyria, across the sea from Italy.", "Her ships raided the Adriatic until Rome went to war with her in 229 BC."],
+  montezuma: ["Ruler of the Aztec Empire when it was at its largest.", "He received Cortés in his capital in 1519, and died the next year."],
+};
 
 export const byId = new Map(GENERALS.map((g) => [g.id, g]));
 export const byName = new Map(GENERALS.map((g) => [g.name.toLowerCase(), g]));
@@ -163,7 +182,7 @@ const EARN = {
   washington: (_s, g) => g.won && g.lowest >= 0,
   joan: (_s, g) => g.won && g.lowest < 0,
   boudica: (s) => GENERALS.filter((x) => ahead(s, x.id)).length >= 6,
-  peter: (s) => (s.bestStreak ?? 0) >= 10,
+  peter: (s) => (s.bestStreak ?? 0) >= 8,
   pingyang: (s) => (s.wins ?? 0) >= 25,
   artemisia: (s) => (s.bigWins ?? 0) >= 3,
   hannibal: (_s, g) => g.fakeForMillion,

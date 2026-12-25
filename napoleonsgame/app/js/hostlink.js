@@ -70,5 +70,8 @@ export function answers({ read, every = 4000 }) {
     waiting = { nonce, resolve, timer: setInterval(look, every) };
   });
 
-  return { ask, hear, look };
+  /** The one awaited is not coming: they have left. */
+  const drop = () => { clearInterval(waiting?.timer); waiting = null; };
+
+  return { ask, hear, look, drop };
 }

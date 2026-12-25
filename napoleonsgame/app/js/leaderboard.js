@@ -128,7 +128,7 @@ export async function loadSoloPage({ since = null, from = 0, count = PAGE } = {}
 /**
  * Where a score comes on the board against the computer: `{ pos, place, kept }`,
  * its line, its place (level scores share one), and whether it is there for
- * everybody to see (a player has their best eight). `at`: when it was
+ * everybody to see (a player has their best few). `at`: when it was
  * written, if it was; `since`: this month's board, or all time (null).
  */
 async function standing(score, at, since) {
@@ -464,11 +464,50 @@ export async function showPlayer(usernameKey, shownName = "") {
       ...(data.met == null ? [] : [["Generals met", `${data.met} of ${GENERALS.length}`]]),
       ["Joined", fmtDate(data.joined)],
     ]));
+    await listScores(body, usernameKey, 16, "Best scores");
   } catch (e) {
     console.error(e);
     body.innerHTML = "";
     body.append(quiet(`Couldn’t fetch ${shownName || "that player"} just now.`));
   }
+}
+
+/** Somebody's best scores, under `title`, best first. Nothing at all if they can't be had. */
+async function listScores(host, usernameKey, count, title) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.rpc("dani_player_best", { p_username_key: usernameKey, p_count: count });
+  if (error) { console.error(error); return false; }
+  if (!data?.length) return true;
+  const h = document.createElement("h3");
+  h.className = "smallcaps player-sub";
+  h.textContent = title;
+  const list = document.createElement("ol");
+  list.className = "player-scores";
+  for (const r of data) {
+    const li = document.createElement("li");
+    for (const [cls, text] of [["ps-rank", String(r.place)], ["ps-date", fmtDate(r.played_at)], ["ps-score", money(Number(r.score))]]) {
+      const c = document.createElement("span");
+      c.className = cls;
+      c.textContent = text;
+      li.append(c);
+    }
+    list.append(li);
+  }
+  host.append(h, list);
+  return true;
+}
+
+/** Your own highest score, tapped on your profile: every score you have made, best first. */
+export async function showMyScores(usernameKey) {
+  const pop = popup("Your scores");
+  if (!pop) return;
+  const wait = quiet("Fetching…");
+  pop.body.append(wait);
+  let ok = false;
+  try { ok = await listScores(pop.body, usernameKey, 500, "Your scores"); } catch (e) { console.error(e); }
+  if (!ok) wait.textContent = "Couldn’t fetch your scores just now.";
+  else if (pop.body.children.length > 1) wait.remove();
+  else wait.textContent = "No scores yet.";
 }
 
 /* ---------------- your place, at the end of a game ---------------- */
@@ -509,7 +548,7 @@ export async function fillShort(host, { name, score, at = null, icon = null, tab
   list.append(boardRow({ place: mine?.place, name, icon, score }, { solo: true, me: true, guest }));
   host.append(list);
   if (lost) host.append(quiet("Couldn’t reach the leaderboard just now."));
-  else if (at && mine && !mine.kept) host.append(quiet("Not one of your best 8 this month, so it isn’t on the board."));
+  else if (at && mine && !mine.kept) host.append(quiet("Your best scores this month are higher, so this one isn’t on the board."));
 }
 
 /* ---------------- one person per name ---------------- */

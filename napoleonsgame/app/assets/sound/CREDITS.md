@@ -90,6 +90,20 @@ The pieces' stories, on the front page (`js/scenes.js`). The loops are marked so
 | story-crickets (30.00 s, a loop) | [Crickets At Night - Raw sound](https://freesound.org/people/Defelozedd94/sounds/522299/) | Defelozedd94 |
 | story-heels-1 (0.30 s), story-heels-2 (5.00 s) | [Footsteps High Heels - Hardwood, walk & run](https://freesound.org/people/Vrymaa/sounds/753292/) | Vrymaa |
 | story-court (10.00 s, a loop) | [crowd int large wedding reception carpeted hall.flac](https://freesound.org/people/kyles/sounds/451596/) | kyles |
+| gen-genghis (1.00 s) | [Wild Horses Galopp](https://freesound.org/people/D4XX/sounds/564626/) | D4XX |
+| gen-zenobia (0.90 s) | [Camel](https://freesound.org/people/annakstedt/sounds/709306/) | annakstedt |
+| gen-hannibal (0.40 s) | [elephant_trumpeting](https://freesound.org/people/okaywhatever444/sounds/885934/) | okaywhatever444 |
+| gen-artemisia (0.20 s) | [rowing boat rear wave.wav](https://freesound.org/people/Fenodyrie/sounds/588308/) | Fenodyrie |
+| gen-pingyang (1.20 s) | [Gong.wav](https://freesound.org/people/Yin_Yang_Jake007/sounds/406109/) | Yin_Yang_Jake007 |
+| gen-peter (1.70 s) | [Axe chopping wood](https://freesound.org/people/xkeril/sounds/753925/) | xkeril |
+| gen-tomyris (0.15 s) | [Arrow strike.mp3](https://freesound.org/people/plantmonkey/sounds/410751/) | plantmonkey |
+| gen-boudica (2.60 s) | [Small wooden wheeled cart, rolling](https://freesound.org/people/Sonicquinn/sounds/518790/) | Sonicquinn |
+| gen-joan (0.00 s) | [enkhuizen catholic church.wav](https://freesound.org/people/odilonmarcenaro/sounds/120833/) | odilonmarcenaro |
+| gen-washington (0.42 s) | [Military Snaredrum](https://freesound.org/people/aUREa/sounds/475246/) | aUREa |
+| gen-cid (19.40 s) | [chainmail on metal](https://freesound.org/people/itinerantmonk108/sounds/740037/) | itinerantmonk108 |
+| gen-amina (1.38 s) | [Djembe Loop 11 - 120 BPM.wav](https://freesound.org/people/Ancient.Sounds/sounds/485401/) | Ancient.Sounds |
+| gen-teuta (18.00 s) | [liner mooring hawsers creak, gangplank groans.WAV](https://freesound.org/people/phonoflora/sounds/500143/) | phonoflora |
+| gen-montezuma (0.40 s) | [Conch.wav](https://freesound.org/people/RoofDog/sounds/78974/) | RoofDog |
 
 The music in three of the stories (Hartley's hymn, the march at Marengo, the
 minuet at court) is not here: it is written and played like the game's own

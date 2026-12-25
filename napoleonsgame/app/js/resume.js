@@ -14,13 +14,15 @@ import { byId } from "./generals.js";
 
 const KEY = "dani_solo_game";
 const LASTS = 6 * 3600_000;
-const VERSION = 1;
+// Up by one whenever the generals or the rules play differently: the same answers
+// would no longer lead to the same table. A finished game is only shown, so any will do.
+const VERSION = 2;
 
 /** What is kept, if it is this player's, not an old one, and makes sense. */
 function read(userId) {
   try {
     const g = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return g?.v === VERSION && g.userId === (userId ?? null) && Date.now() - g.at < LASTS
+    return (g?.v === VERSION || g?.over) && g.userId === (userId ?? null) && Date.now() - g.at < LASTS
       && Number.isFinite(g.seed) && Array.isArray(g.table) && g.table.every((id) => byId.has(id)) ? g : null;
   } catch {
     return null;

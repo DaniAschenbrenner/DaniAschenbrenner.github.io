@@ -68,6 +68,9 @@ export function createGame(opts) {
       // The one look a Spy gives, handed to this player's screen once and
       // never again: cleared when their own next turn starts.
       spied: null,
+      // Left a friends' game (`leave`): "skip", their goes are passed over, or
+      // "out", they and their pieces are out of it. Null: at the table.
+      away: null,
       agent: agents[i],
     })),
     // Every piece. status: "bank" | "owned" | "out"
@@ -114,6 +117,41 @@ const player = (s, id) => s.players.find((p) => p.id === id);
 const piece = (s, id) => s.pieces.find((p) => p.id === id);
 const piecesOf = (s, id) => s.pieces.filter((p) => p.status === "owned" && p.ownerId === id);
 const bankPieces = (s) => s.pieces.filter((p) => p.status === "bank");
+
+/** Whoever is still playing: neither gone nor passed over. */
+const here = (p) => !p.away;
+
+/**
+ * Somebody has left a friends' game, and the host has said what happens:
+ * "skip", their goes are passed over but what they have still counts at the
+ * end; "out", they and their pieces are out of the game. Null brings back
+ * somebody who was only being skipped. Whatever they were being asked must be
+ * answered by whoever runs their seat: the answer is thrown away.
+ */
+export function leave(s, id, how) {
+  const p = player(s, id);
+  if (!p || s.over || p.away === "out" || p.away === how) return;
+  p.away = how;
+  log(s, how === "out" ? `${p.name} has left the game` : how ? `${p.name}'s turns are skipped` : `${p.name} is back`);
+}
+
+/**
+ * The pieces of anybody who is out leave the game, their value cards with
+ * them, and so do the Lock and the Eye. Only between turns, so nothing goes
+ * from under a card that is being played.
+ */
+function clearAway(s) {
+  for (const p of s.players) {
+    if (p.away !== "out") continue;
+    for (const pc of piecesOf(s, p.id)) {
+      if (s.lock.pieceId === pc.id) s.lock.pieceId = null;
+      retireValue(s, pc);
+      pc.status = "out"; pc.ownerId = null;
+    }
+    if (s.lock.ownerId === p.id) { s.lock.ownerId = null; s.lock.pieceId = null; }
+    if (s.eye.ownerId === p.id) s.eye.ownerId = null;
+  }
+}
 
 function log(s, msg) {
   s.log.push(msg);
@@ -377,6 +415,7 @@ export function viewFor(s, playerId) {
     events: s.events.slice(-8),
     you: {
       name: me.name,
+      away: me.away,
       money: me.money,
       // your own pouches: always visible to you
       pieces: piecesOf(s, playerId).map((pc) => ({
@@ -393,6 +432,7 @@ export function viewFor(s, playerId) {
       name: p.name,
       money: p.money,
       pileTop: topOfPile(s, p),
+      away: p.away,
       hasEye: s.eye.ownerId === p.id,
       holdsLock: s.lock.ownerId === p.id,
       // piece NAMES only -- never values
@@ -413,7 +453,10 @@ export function viewFor(s, playerId) {
 async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId = null, carried = false, by = null }) {
   let high = 0;
   let winner = null;
-  let passes = 0;
+  // Everybody who has passed since the last bid. It is over once that is
+  // everybody still at the table but the leader.
+  const passed = new Set();
+  const settled = () => bidders.every((p) => p === winner || !here(p) || passed.has(p.id));
   let i = 0;
   let guard = 0;
 
@@ -444,13 +487,18 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
   try {
     while (bidders.length) {
       if (guard++ > 2000) throw new Error("auction did not settle");
+      // The leader has left the game, and their bid with them: from the start.
+      if (winner?.away === "out") {
+        log(s, `    ${winner.name} has left, so the bidding starts again`);
+        high = 0;
+        winner = null;
+        passed.clear();
+        Object.assign(s.auction, { high: 0, highName: null, highId: null, said: null, passed: [] });
+      }
+      if (settled()) break;
       const p = bidders[i % bidders.length];
       i++;
-
-      if (p === winner) {                                  // never outbid yourself
-        if (passes >= bidders.length - 1) break;
-        continue;
-      }
+      if (p === winner || !here(p)) continue;              // never outbid yourself
 
       const minBid = high === 0 ? UNIT : high + UNIT;
       // What you can spend, and never more than £1,000,000 for one lot.
@@ -477,13 +525,15 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
         })) ?? null;
       }
 
+      if (!here(p)) continue;                              // left while they were being asked
+
       if (amount != null) {
         if (amount < minBid || amount > ceiling || amount % UNIT !== 0) {
           throw new Error(`illegal bid ${amount} (min ${minBid}, ceiling ${ceiling})`);
         }
         high = amount;
         winner = p;
-        passes = 0;
+        passed.clear();
         s.auction.high = high;
         s.auction.highName = p.name;
         s.auction.highId = p.id;
@@ -491,14 +541,12 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
         emit(s, "bid", { who: p.id, amount });
         log(s, `    ${p.name} bids ${money(amount)}`);
       } else {
-        passes++;
+        passed.add(p.id);
         s.auction.said = { id: p.id, name: p.name, amount: null };
         s.auction.passed.push(p.id);
         emit(s, "pass", { who: p.id, able: ceiling >= minBid });
         log(s, `    ${p.name} ${ceiling >= minBid ? "passes" : "cannot bid"}`);
       }
-
-      if (passes >= bidders.length - (winner ? 1 : 0)) break;
     }
   } finally {
     s.auction = null;                     // the lot comes off the table
@@ -693,6 +741,8 @@ async function playCard(s, p, card) {
     ? options[0]
     : (await p.agent.chooseOption?.({ view: viewFor(s, p.id), card, options })) ?? options[0];
 
+  if (!here(p)) return;                     // left before saying
+
   // The card going down on the table, for everybody else's screen. `kind` is
   // the event's own word, so the card's kind travels under another name.
   emit(s, "card", { who: p.id, name: card.name, cardKind: card.kind });
@@ -832,7 +882,7 @@ async function playCard(s, p, card) {
  * it straight down again on another piece, in the same turn.
  */
 async function lockStep(s, p) {
-  if (s.lock.ownerId !== p.id) return;
+  if (!here(p) || s.lock.ownerId !== p.id) return;
   if (s.lock.pieceId) return;                        // placed for good
   const mine = piecesOf(s, p.id);
   if (!mine.length) return;
@@ -852,7 +902,11 @@ export async function takeTurn(s) {
   // The screen may want the table to wait before the next go begins -- for
   // something done to you to be read -- so the next card is not drawn behind it.
   await s.hooks?.beforeTurn?.(s);
+  clearAway(s);
+  if (s.players.filter(here).length < 2) { finish(s, "everybody else has left"); return; }
+  while (!here(s.players[s.turnIndex])) s.turnIndex = (s.turnIndex + 1) % s.players.length;
   const p = s.players[s.turnIndex];
+  const next = () => { s.turnIndex = (s.turnIndex + 1) % s.players.length; };
 
   // The bank down to its last piece: whoever takes it ends the game. Said
   // once each time it comes to that -- a piece sold back to the bank makes it
@@ -887,6 +941,7 @@ export async function takeTurn(s) {
       view: viewFor(s, p.id), card: first, isFirst: true,
       playable: canPlay(s, p, first),
     })) ?? "play";
+    if (!here(p)) return next();            // left with the card in their hand
     // The first card cannot be let go: play it or draw another.
     if (want === "decline") want = "draw";
 
@@ -904,6 +959,7 @@ export async function takeTurn(s) {
       view: viewFor(s, p.id), card: chosen, isFirst: false,
       playable: canPlay(s, p, chosen),
     })) ?? "play";
+    if (!here(p)) return next();
     if (want2 !== "play") {
       showing(s, p, chosen, "skipped");
       emit(s, "skip", { who: p.id, name: chosen.name, again: false });
@@ -919,7 +975,7 @@ export async function takeTurn(s) {
   // The game stops the moment the bank empties -- no interest on that turn.
   if (!bankPieces(s).length) { finish(s, "the bank's last piece has gone"); return; }
 
-  if (owedAtStart && p.money < 0) {
+  if (owedAtStart && p.money < 0 && here(p)) {
     move(s, p.id, BANK, INTEREST, "interest");
     emit(s, "interest", { who: p.id, amount: INTEREST });
     log(s, `  interest: ${p.name} is now ${money(p.money)}`);
@@ -927,7 +983,7 @@ export async function takeTurn(s) {
 
   if (isDeadlocked(s)) { finish(s, "everybody is bust -- no piece can ever leave the bank"); return; }
 
-  s.turnIndex = (s.turnIndex + 1) % s.players.length;
+  next();
 }
 
 /**
@@ -943,17 +999,20 @@ export async function takeTurn(s) {
 function isDeadlocked(s) {
   if (!bankPieces(s).length) return false;
   if (s.pieces.some((pc) => pc.status === "owned")) return false;   // a piece could still be sold
-  return s.players.every((p) => spendCeiling(p) < UNIT);
+  return s.players.filter(here).every((p) => spendCeiling(p) < UNIT);
 }
 
 /* ===================== end ===================== */
 
 function finish(s, why) {
+  clearAway(s);
   s.phase = "finished";
   s.over = true;
   emit(s, "over", { why });
   log(s, `--- Game over: ${why} ---`);
+  // Anybody out of it has no score.
   s.scores = s.players
+    .filter((p) => p.away !== "out")
     .map((p) => {
       const held = piecesOf(s, p.id);
       const pieceTotal = held.reduce((t, pc) => t + pc.value, 0);

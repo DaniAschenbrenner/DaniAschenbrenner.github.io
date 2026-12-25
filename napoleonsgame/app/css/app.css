@@ -809,6 +809,7 @@ button:active { scale: 0.97; opacity: 0.8; }
 
 /* Passed, and not asked again yet: the seat greys out until the bidding comes
    back round to it. Yours greys your name and money, not your pieces. */
+.seat.away { opacity: 0.38; }
 .seat.passed,
 .you.passed .you-head,
 .you.passed .you-cash {
@@ -2219,6 +2220,11 @@ button:active { scale: 0.97; opacity: 0.8; }
 }
 .player-facts dt { color: rgba(245, 242, 239, 0.7); align-self: center; font-weight: 300; }
 .player-facts dd { margin: 0; color: var(--white); text-align: right; }
+.player-sub { margin: 6px 0 -6px; font-size: 0.72rem; color: var(--white); }
+.player-scores { list-style: none; width: 100%; margin: 0; padding: 0; font-family: var(--plain); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.player-scores li { display: grid; grid-template-columns: 1.8rem 1fr auto; padding: 5px 0; }
+.ps-rank, .ps-date { color: rgba(245, 242, 239, 0.7); font-weight: 300; }
+.ps-score { color: var(--white); text-align: right; }
 .board-empty { text-align: center; color: #aaa4a0; font-size: 0.9rem; margin: 0; font-family: var(--plain); font-weight: 300; letter-spacing: 0.01em; }
 
 /* ---------- the front page (this page may scroll) ---------- */
@@ -2263,11 +2269,10 @@ body.page-lobby:not(.at-start) .sheet > section > .privacy { padding-top: 40px; 
 body.page-lobby #view-lobby > :first-child { margin-top: 44px !important; }
 body.page-lobby .overlay { padding-bottom: calc(28px + var(--safe-bottom)); }   /* its Back in the same place */
 
-/* The front page's corners: the music and the noises on the right, as at the
-   table, and the leaderboard on the left. */
+/* The front page's corners: your profile on the left, the leaderboard on the right. */
 .corner {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 4px);
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
   z-index: 32;                     /* over the leaderboard too, which has the same way home */
   display: flex;
 }
@@ -2277,6 +2282,9 @@ body.page-lobby .overlay { padding-bottom: calc(28px + var(--safe-bottom)); }   
 .at-start:not(.at-boards) #btn-home,
 body:not(.at-start) #btn-boards, body:not(.at-start) #btn-profile,
 .at-boards #btn-boards, .at-boards #btn-profile { display: none; }
+/* The music and the noises: in the profile, and where a guest signs in. */
+.corner-sound { display: none; }
+body:has(#view-profile:not(.hidden), #view-who:not(.hidden), #view-sign-up:not(.hidden)):not(.at-boards) .corner-sound { display: flex; }
 /* A page that scrolls goes under them, not through them. */
 body.page-lobby:not(.at-start)::before {
   content: "";
@@ -2287,8 +2295,8 @@ body.page-lobby:not(.at-start)::before {
   background: linear-gradient(var(--bg) 80%, transparent);
   pointer-events: none;
 }
-.corner-right { right: calc(env(safe-area-inset-right, 0px) + 6px); }
-.corner-left { left: calc(env(safe-area-inset-left, 0px) + 6px); }
+.corner-right { right: calc(env(safe-area-inset-right, 0px) + 14px); }
+.corner-left { left: calc(env(safe-area-inset-left, 0px) + 14px); }
 
 /* The front door, Dani's placing: on a phone the logo, the fan and the two
    ways in sit 1.5cm lower; on a computer 1cm higher, with the corners drawn
@@ -2307,10 +2315,9 @@ body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
    nothing of the front page showing through behind the names. */
 #boards-overlay { background: var(--bg); }
 #boards-overlay .boards-body { margin-top: 40px; }
-/* The cup in the corner, with its name beside it: in full white, so it reads
-   as the way to the leaderboard rather than as decoration. */
-.tab-board { gap: 8px; color: var(--white); font-size: 0.66rem; }
-.tab-board .tab-svg { opacity: 1; }
+/* The corners' drawings, in full white and a little larger: there are no words beside them. */
+.corner .tab-board { min-width: var(--tap); justify-content: center; }
+.corner .tab-board .tab-svg { width: 25px; height: 25px; opacity: 1; }
 
 /* Monthly · All time: two words over two pages, the underline sliding with
    the swipe (lobby.js sets --at, 0 to 1). */
@@ -2378,37 +2385,41 @@ body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
   height: auto;
 }
 
-/* The front page's two ways in, side by side: a large line drawing of who you
-   play with -- nobody, or your friends -- and the words under it. */
+/* The front page's two ways in: two square cards side by side, who you play
+   with drawn on each -- nobody, or your friends -- and a quiet "or" between. */
 .ways {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: min(100%, 320px);
-  margin: clamp(14px, 5.5svh, 60px) auto 0;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: min(100%, 19.2rem);
+  margin: clamp(14px, 6svh, 64px) auto 0;
 }
 .btn-way {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 14px;
   min-width: 0;
-  padding: 12px 4px;
-  background: none;
-  border: 0;
+  aspect-ratio: 1;
+  padding: 6px 4px;
+  background: rgba(245, 242, 239, 0.03);
+  border: 1.5px solid rgba(245, 242, 239, 0.9);
+  border-radius: 7px;
   color: var(--white);
   text-transform: uppercase;
-  font-size: 0.9rem;
-  line-height: 1.4;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.65;
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, background 0.2s ease;
 }
-.btn-way .ico-way { width: 46px; height: 46px; stroke-width: 2; }
-.btn-way .ico-three { width: 69px; }
+.btn-way .ico-way { height: 36px; width: auto; fill: currentColor; }
+/* Whoever is in front stands clear of the two behind. */
+.ico-three .front { stroke: var(--bg); stroke-width: 1.4; paint-order: stroke; }
+.btn-way:hover { background: rgba(245, 242, 239, 0.09); }
 .btn-way:active { transform: scale(0.97); }
-/* The arrow hangs beside the words, which stay centred under the drawing. */
-.way-words { position: relative; text-align: center; }
-.way-on { position: absolute; left: calc(100% + 1px); top: 50%; width: 9px; height: 18px; margin-top: -9px; transition: translate 0.2s ease; }
-.btn-way:hover .way-on { translate: 3px 0; }
+.ways-or { padding: 0 16px; text-transform: uppercase; font-size: 0.72rem; color: rgba(245, 242, 239, 0.6); }
 
 /* On your own: three, four or five at the table, side by side in the middle
    of the screen, and nothing else but the way back. */
@@ -2758,6 +2769,9 @@ body:not(.at-start) .brand { display: none; }
 }
 
 .ask h2 { margin: 0; }
+/* The table stopped: paused, or somebody gone. */
+#stopped { outline: none; }
+.stopped-buttons { display: grid; justify-items: stretch; gap: 10px; min-width: 200px; margin-top: 14px; }
 
 .score-row { display: none; }
 
@@ -2891,6 +2905,8 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .btn-home { display: inline-flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 0 6px; background: none; border: 0; color: var(--white); font-size: 0.76rem; text-transform: uppercase; cursor: pointer; }
 .btn-home .tab-svg { width: 19px; height: 19px; opacity: 1; }
 .end-back { margin-top: 0; }
+.end-word { margin: 12px 0 0; text-align: center; font-family: var(--plain); font-size: 1rem; color: var(--white); }
+.gen-history { margin: 4px 0 0; text-align: center; font-family: var(--plain); font-weight: 300; font-size: 0.9rem; line-height: 1.5; color: var(--white); text-wrap: pretty; }
 .board-list + .board-empty { margin-top: 10px; font-size: 0.8rem; line-height: 1.5; }
 .end-banner .btn { font-size: 0.76rem; }
 .end-banner .link-quiet { font-size: 0.7rem; color: var(--white); }
@@ -3002,14 +3018,17 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .guide-who {
   position: absolute;
   left: 50%;
-  top: calc(env(safe-area-inset-top, 0px) + 58px);
+  top: max(calc(env(safe-area-inset-top, 0px) + 58px), 17vh);
   transform: translateX(-50%);
   width: min(calc(100vw - 32px), 23rem);
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 14px;
 }
+/* Welcoming a newcomer, before there is anything on the table to look at:
+   his words a little above the middle of it. */
+.guide.opening .guide-who { top: 42%; transform: translate(-50%, -50%); }
 /* With somebody to introduce, or something to ask: further down, over the
    middle of an empty table. */
 .guide.announcing .guide-who { top: max(calc(env(safe-area-inset-top, 0px) + 58px), 27vh); }
@@ -3033,11 +3052,23 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 @keyframes guest-up { from { opacity: 0; transform: translateY(12px); } }
 
 .guide-bubble {
+  position: relative;
   min-width: 0;
   padding: 14px 18px;
   border-radius: 8px;
   background: rgba(20, 18, 17, 0.96);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+/* The point of the speech bubble, towards his head. */
+.guide-bubble::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  margin-top: -8px;
+  border: 8px solid transparent;
+  border-left-width: 0;
+  border-right: 10px solid rgba(20, 18, 17, 0.96);
 }
 .guide-bubble.next .guide-text { animation: story-rise calc(0.35s * var(--motion, 1)) ease both; }
 .guide-text {
@@ -3054,6 +3085,7 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
    instructions", on the left; "Tap to continue" on the right. On the wood,
    so in full white with a little dark behind the letters. */
 .guide-foot { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--tap); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); }
+@media (max-width: 380px) { .guide-foot { grid-column: 1 / -1; } }
 .guide-foot .tap-on { margin: 0 0 0 auto; text-align: right; white-space: nowrap; color: var(--white); letter-spacing: 0; }
 .guide-link {
   min-height: var(--tap);
@@ -3134,6 +3166,9 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .profile-name { margin: 0; font-size: 1.2rem; letter-spacing: 0.12em; color: var(--white); text-transform: uppercase; }
 .profile-head .msg { margin: 0; min-height: 0; }
 .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+.profile-stat { display: block; width: 100%; padding: 0; background: none; border: 0; color: inherit; text-align: center; cursor: pointer; }
+.profile-stat span { display: block; }
+.profile-stat .profile-k { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(245, 242, 239, 0.45); }
 .profile-k { margin: 0 0 4px; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: rgba(245, 242, 239, 0.75); }
 .profile-v {
   margin: 0;

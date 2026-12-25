@@ -72,10 +72,20 @@ export const BEST = {
  * what went before, and plays most cards that come along.
  */
 export const WORST = {
-  noise: 0.3, forget: 0.85, careless: 0.35, margin: 60_000, open: 0.55, raise: 0.6,
+  noise: 0.44, forget: 0.95, careless: 0.5, margin: 70_000, open: 0.55, raise: 0.6,
   debt: 0.4, deny: 0, closer: 0, patience: 0, tokens: 0, chase: 0, bluff: 0, bluffCap: 0, readRivals: 0, informed: 0.2,
   count: 0, clue: 0, thrift: 0, edge: 0, finish: 0,
 };
+
+/**
+ * How much of the best each level has, from Montezuma (0) to Napoleon (15).
+ * Set by playing them against each other, tens of thousands of games, so each
+ * is a bit harder than the one below, all the way up (Dani, 25 December: the
+ * bottom eight used to feel the same), with the widest step at the very top.
+ * Their characters count too, so a change to anybody's risk or bluff means
+ * looking at these again (test/ladder.js).
+ */
+const STEPS = [0, 0.031, 0.118, 0.176, 0.235, 0.326, 0.423, 0.479, 0.561, 0.655, 0.733, 0.758, 0.815, 0.863, 0.868, 1];
 
 /**
  * A general's dials from their strength (`level`, 0 for Montezuma to 15 for
@@ -83,9 +93,7 @@ export const WORST = {
  * `bluff` (0 honest .. 1 a bluffer), as in generals.js.
  */
 export function paramsFor({ level = 15, risk = 0.5, bluff = 0.5, best = BEST } = {}) {
-  // Strength rises slowly at first and fast at the top, so the gap between
-  // the last few generals is the widest: Napoleon and Genghis should feel it.
-  const t = (Math.max(0, Math.min(15, level)) / 15) ** 1.4;
+  const t = STEPS[Math.max(0, Math.min(15, Math.round(level)))];
   const mix = (k) => WORST[k] + (best[k] - WORST[k]) * t;
   const p = Object.fromEntries(Object.keys(best).map((k) => [k, mix(k)]));
   // Counting the whole table and reading what people do is what the very best

@@ -23,6 +23,11 @@ export async function createRoom(packCode) {
   if (error && /too many tries/i.test(error.message)) {
     throw new Error("Too many tries. Please wait a few minutes.");
   }
+  if (error && /table is full/i.test(error.message)) {
+    // Dani hears about it (supabase/functions/tables-full). Nobody waits for that.
+    sb.functions.invoke("tables-full", { body: {} }).catch(() => {});
+    throw new Error("Every table is full right now. Please come back soon.");
+  }
   // No room and no error is a wrong code (so the database can keep count of
   // them); before that it was an error that said "pack code".
   if (!error || /pack code/i.test(error.message)) {
@@ -146,6 +151,20 @@ export async function leaveRoom(playerId) {
 }
 
 /* ---------------- live updates ---------------- */
+
+/**
+ * Who has this table open right now. The live connection notices by itself
+ * when a phone goes: nothing is sent while everybody stays. `onChange` gets the
+ * seats' ids, whenever they change.
+ */
+export async function watchHere(roomId, playerId, onChange = () => {}) {
+  const sb = await getSupabase();
+  const channel = sb.channel(`dani-here:${roomId}`, { config: { presence: { key: playerId } } });
+  channel
+    .on("presence", { event: "sync" }, () => onChange(new Set(Object.keys(channel.presenceState()))))
+    .subscribe((status) => { if (status === "SUBSCRIBED") channel.track({}); });   // again after every dropped line
+  return () => sb.removeChannel(channel);
+}
 
 /** Fires `onChange` whenever this room's row or any of its seats change. */
 export async function watchRoom(roomId, onChange) {

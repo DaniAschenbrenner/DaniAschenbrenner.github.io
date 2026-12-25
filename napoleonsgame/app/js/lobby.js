@@ -5,13 +5,13 @@ import {
   watchRoom, setRoomStatus, getRoom, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
 } from "./rooms.js";
 import { saveSession, clearSession, loadSession, keptSeat, forgetSeat } from "./session.js";
-import { fillBoard, saveScores, SOLO } from "./leaderboard.js";
+import { fillBoard, saveScores, showMyScores, SOLO } from "./leaderboard.js";
 import {
   me as account, usernameFree, signUp, finishSignUp, signUpHalfway, logIn, logOut, fetchProfile, saveProfile,
-  someoneElses, sendReset, openReset, newPassword, deleteAccount, requestPackCode, AccountError,
+  someoneElses, sendReset, openReset, newPassword, deleteAccount, requestPackCode, nameKey, rememberLocally, AccountError,
 } from "./account.js";
 import { normal, blankStats, countGame } from "./profile.js";
-import { GENERALS, byId, iconSvg, iconFor, iconChoices, rate, ahead as beating } from "./generals.js";
+import { GENERALS, HISTORY, byId, iconSvg, iconFor, iconChoices, rate, ahead as beating } from "./generals.js";
 import { popup, facts } from "./popup.js";
 import { forget } from "./resume.js";
 import { isSupabaseConfigured, RESET_READY } from "./config.js";
@@ -85,11 +85,14 @@ const keepName = (n) => { try { localStorage.setItem(NAME_KEY, n); } catch { /* 
 /**
  * The pack code from Dani, needed only to start a room. Kept on this phone
  * once it has worked, so you type it once; forgotten if it stops working.
+ * Signed in, it is kept on your account as well (by the database, as it makes
+ * the room), so it is there on every device of yours.
  */
 const PACK_KEY = "dani_pack";
 const lastPack = () => { try { return localStorage.getItem(PACK_KEY) ?? ""; } catch { return ""; } };
 const keepPack = (c) => { try { localStorage.setItem(PACK_KEY, c); } catch { /* private window */ } };
-const forgetPack = () => { try { localStorage.removeItem(PACK_KEY); } catch { /* private window */ } };
+const savedPack = () => account()?.pack || lastPack();
+const forgetPack = () => { if (account()?.pack) rememberLocally({ pack: null, pack_code: null }); try { localStorage.removeItem(PACK_KEY); } catch { /* private window */ } };
 
 function askName(heading) {
   $("name-heading").textContent = heading;
@@ -98,11 +101,14 @@ function askName(heading) {
   // Signed in, your username is your name at a friend's table too.
   if (!$("player-name").value) $("player-name").value = account()?.username ?? lastName();
   const starting = intent === "create";
-  $("pack-code").classList.toggle("hidden", !starting);
-  $("no-code-row")?.classList.toggle("hidden", !starting);
-  if (starting && !$("pack-code").value) $("pack-code").value = lastPack();
+  askPack(starting && !savedPack());
   show("name");
   $("player-name").focus();
+}
+/** The pack code's box, only for somebody whose code isn't known yet. */
+function askPack(on) {
+  $("pack-code").classList.toggle("hidden", !on);
+  $("no-code-row")?.classList.toggle("hidden", !on);
 }
 let me = null;             // my seat row
 let room = null;
@@ -111,7 +117,7 @@ let unwatch = null;
 /* ---------------- start ---------------- */
 
 // Two ways in. Each opens its own few options, with a way back.
-$("btn-friends").addEventListener("click", () => { noise(sound.click); say($("start-msg"), ""); show("friends"); });
+$("btn-friends").addEventListener("click", () => { noise(sound.click); say($("start-msg"), ""); show("friends"); if (account()) fetchProfile().catch(() => {}); });
 $("btn-single").addEventListener("click", () => { noise(sound.click); show("solo"); fetchTable(); });
 for (const b of document.querySelectorAll("[data-back]")) {
   b.addEventListener("click", () => { noise(sound.click); show("start"); });
@@ -205,7 +211,7 @@ $("btn-name-go").addEventListener("click", async () => {
   const name = $("player-name").value.trim();
   if (!name) return say($("name-msg"), "Please put in a name.");
   say($("name-msg"), "");
-  const pack = $("pack-code").value.trim();
+  const pack = $("pack-code").value.trim() || savedPack();
   if (intent === "create" && !pack) {
     noise(sound.click);                   // forgotten, not refused
     return say($("name-msg"), "Starting a room needs the pack code that came with the cards. Or join a friend's room with their room code.");
@@ -221,10 +227,11 @@ $("btn-name-go").addEventListener("click", async () => {
       try {
         room = await createRoom(pack);
       } catch (e) {
-        if (e instanceof BadPackCode) { forgetPack(); noise(sound.turnedAway); }
+        if (e instanceof BadPackCode) { forgetPack(); askPack(true); noise(sound.turnedAway); }
         throw e;
       }
       keepPack(pack);
+      if (account()) rememberLocally({ pack });
       me = await joinRoom(room, name, true);
     } else {
       room = intent.room;
@@ -640,6 +647,11 @@ async function showProfile(note = "") {
   if (fresh) drawProfile(account());
 }
 
+$("btn-my-scores")?.addEventListener("click", () => {
+  const who = account();
+  if (who) { sound.page(); showMyScores(nameKey(who.username)); }
+});
+
 /** The last icon chosen on this page. */
 let picked = { id: null };
 
@@ -687,8 +699,13 @@ function showGeneral(g, stats) {
   noise(sound.click);
   const pop = popup(g.name);
   if (!pop) return;
+  noise(() => sound.generalNoise(g.id, 0.15));
   pop.body.innerHTML = `${iconSvg(g.id, "player-icon", { line: !beating(stats, g.id) })}<h2 class="smallcaps player-name">${g.name}</h2>`;
   pop.body.append(facts([["Games together", String(stats.records[g.id].played)], ["You finished higher", percent(stats, g.id)]]));
+  const told = document.createElement("p");
+  told.className = "gen-history";
+  told.textContent = HISTORY[g.id].join(" ");
+  pop.body.append(told);
 }
 
 // Your icon: any general you are ahead of, right now, or none. Once chosen it

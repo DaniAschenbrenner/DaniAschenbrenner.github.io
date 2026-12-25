@@ -9,14 +9,14 @@
  * same arrangement Pay Up uses, and it means the host has to stay connected.
  */
 
-import { createGame, runOpening, takeTurn, viewFor, makeRng, bankPieces, piecesOf } from "./engine/engine.js";
+import { leave, createGame, runOpening, takeTurn, viewFor, makeRng, bankPieces, piecesOf } from "./engine/engine.js";
 import { generalAgent, paramsFor } from "./engine/general-agent.js";
-import { FAKE } from "./engine/cards.js";
+import { FAKE, money } from "./engine/cards.js";
 import { Table } from "./table.js";
 import { loadSession, saveSession, clearSession, keepSeat, forgetSeat } from "./session.js";
 import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
-  reopenRoom, setReady, readAnswer,
+  reopenRoom, setReady, readAnswer, watchHere,
 } from "./rooms.js";
 import { saveScores, savedAt, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js";
 import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js";
@@ -27,6 +27,10 @@ import { openReview } from "./review.js";
 import { getSupabase } from "./supabaseClient.js";
 import { isSupabaseConfigured } from "./config.js";
 import { publisher, answers } from "./hostlink.js";
+import { seatWatch } from "./seats.js";
+import { stoppedScreen } from "./stopped.js";
+import { beforeGame, afterGame } from "./words.js";
+import { popup } from "./popup.js";
 import { keepAwake, letSleep } from "./awake.js";
 import * as pace from "./pace.js";
 import * as pause from "./pause.js";
@@ -98,6 +102,7 @@ function showEnd(step) {
   see("leaderboard", true);
   see("btn-board", !full && Boolean(end));
   see("end-ways", !full);
+  see("btn-share", !full && Boolean(end?.win));
   see("btn-signup", full && end?.guest);
   see("btn-end-back", full);
   $("overlay")?.classList.remove("winner", "yours");
@@ -119,6 +124,46 @@ $("btn-board")?.addEventListener("click", () => { sound.page(); showEnd("full");
 $("btn-end-back")?.addEventListener("click", () => { sound.page(); showEnd("short"); });
 $("btn-signup")?.addEventListener("click", () => { location.href = "index.html#signup"; });
 
+// A picture of your win, for friends (picture.js, fetched only when asked for).
+$("btn-share")?.addEventListener("click", async () => {
+  const b = $("btn-share");
+  sound.click();
+  b.disabled = true;
+  try {
+    const { winPicture, sharePicture } = await import("./picture.js");
+    await sharePicture(await winPicture(end.win));
+  } catch (e) { console.error(e); } finally { b.disabled = false; }
+});
+
+/** A word under your own line, once the evening is counted: a new best, a general who has noticed. */
+function endWords(host, words) {
+  for (const text of [words?.best && "Your highest yet.", words?.noticed && "Someone has taken notice of you."]) {
+    if (!text) continue;
+    const p = document.createElement("p");
+    p.className = "end-word";
+    p.textContent = text;
+    host.append(p);
+  }
+}
+
+/** Ahead for the first time of somebody stronger than the general you wear: theirs instead? */
+function askIcon(id, wears) {
+  const g = byId.get(id);
+  const pop = popup(g.name);
+  if (!pop) return;
+  pop.body.innerHTML = `${iconSvg(id, "player-icon")}<h2 class="smallcaps player-name">${g.name}</h2>`
+    + `<p class="gen-history">You now finish above ${g.name} more often than not. Would you like ${g.name} as your icon${wears ? `, in place of ${byId.get(wears).name}` : ""}?</p>`
+    + '<button class="btn btn-go" type="button">Yes, change it</button>';
+  pop.body.parentNode.querySelector(".link-back").textContent = "Not now";
+  pop.body.querySelector(".btn").addEventListener("click", () => {
+    sound.page();
+    saveProfile({ icon: id });
+    ui.youIcon = id;
+    pop.close();
+    if (end?.wear) { end.wear(id); showEnd(endStep); }
+  });
+}
+
 // Back to the front page, tidying up on the way exactly as leaving does
 // (wireLeave, below, says what that means for this seat).
 document.getElementById("btn-menu")?.addEventListener("click", async () => {
@@ -130,6 +175,8 @@ document.getElementById("btn-menu")?.addEventListener("click", async () => {
 function showRoomEnd(scores, me, at) {
   const total = scores?.find((sc) => sc.name === me)?.total ?? null;
   endWith({
+    win: total != null && total === Math.max(...scores.map((sc) => sc.total))
+      ? { name: me, score: money(total), icon: iconFor(signedIn()?.icon) } : null,
     short: (host) => fillShort(host, { name: me, table: scores ?? [] }),
     full: (host) => fillBoard(host, session.code, { fresh: at, mine: { name: me, score: total, at } }),
   });
@@ -537,6 +584,7 @@ async function runSolo() {
     const lines = stats.flags.styleTold ? g.why : [...g.why, ...STYLE];
     stats.flags.styleTold = true;
     sound.knockKnock();
+    sound.generalNoise(id, 0.9);
     await guide.announce(lines, { guest: g });
     stats.introduced.push(id);
   }
@@ -553,14 +601,29 @@ async function runSolo() {
     await guide.announce(REVIEW.wins25, { action: { label: "Write a review", run: () => openReview() } });
   }
 
+  // Otherwise, now and then, one line about something else (words.js).
+  else if (!before && !introduce.length && !session.learn) {
+    const told = () => { try { return localStorage.getItem("dani_music_told") === "yes"; } catch { return true; } };
+    const word = beforeGame({ stats, table, musicOn: music.musicOn(), musicTold: told() });
+    if (word?.what === "music") try { localStorage.setItem("dani_music_told", "yes"); } catch { /* private window */ }
+    if (word) await guide.announce([word.line]);
+  }
+
   // The moment it is over, before any of it is shown: how it ended, kept.
   let result = null;
   let note = null;
   const finish = () => {
     const game = gameOf(s, table, track);
-    if (account) ({ stats } = countGame(stats, game));
+    let words = null;
+    if (account) {
+      const had = stats;
+      const counted = countGame(stats, game);
+      stats = counted.stats;
+      words = afterGame({ before: had, after: stats, game, fresh: counted.fresh, icon: iconFor(account.icon) });
+      if (words.icon) stats.flags.iconAsked = [...(stats.flags.iconAsked ?? []), words.icon];
+    }
     result = {
-      game, stats: account ? stats : null, players: names.length, end: Date.now(),
+      words, game, stats: account ? stats : null, players: names.length, end: Date.now(),
       view: viewFor(s, "p0"), log: s.log, scores: s.scores, winners: s.winners,
     };
     note = keep.over(result);
@@ -636,18 +699,27 @@ async function settle(result, note, account) {
     // A guest's result waits here in case they sign up straight away.
     try { localStorage.setItem("dani_pending_result", JSON.stringify({ game, players, at: result.end })); } catch { /* private window */ }
   }
-  showYourPlace({ score: game.score, at: when, account });
+  showYourPlace({ score: game.score, at: when, account, won: game.won, words: result.words,
+    asked: () => note({ words: { ...result.words, icon: null } }) });
 }
 
 /** The end of a game on your own: the board against the computer, where a guest is shown but not kept. */
-function showYourPlace({ score, at, account }) {
+function showYourPlace({ score, at, account, won, words, asked }) {
   const you = {
     name: account?.username ?? "Guest", score, at,
     icon: iconFor(account?.icon),
   };
   endWith({
     guest: !account,
-    short: (host) => fillShort(host, { ...you, guest: !account }),
+    win: won ? { name: you.name, score: money(score), icon: you.icon } : null,
+    wear: (id) => { you.icon = id; if (end.win) end.win.icon = id; },
+    short: async (host) => {
+      await fillShort(host, { ...you, guest: !account });
+      if (endStep !== "short") return;
+      endWords(host, words);
+      // Once, and only when there is the end of the game to look at behind it.
+      if (words?.icon) { const id = words.icon; words.icon = null; asked(); askIcon(id, you.icon); }
+    },
     full: (host) => fillBoard(host, SOLO, { fresh: at, guest: account ? null : you, mine: { name: you.name, score, at } }),
   });
 }
@@ -677,6 +749,19 @@ async function play(s, myView, live = () => true, over = null) {
   ui.showScores(s.scores, s.winners);
 }
 
+/* ---------------- the table stopped, with friends ---------------- */
+
+/** The pause button, only here: on your own nothing moves without you anyway. */
+function wirePause(press) {
+  const b = document.getElementById("btn-pause");
+  b?.classList.remove("hidden");
+  b?.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await press(); } catch (e) { console.error(e); } finally { b.disabled = false; }
+  });
+  document.getElementById("stopped-leave")?.addEventListener("click", () => document.getElementById("btn-leave")?.click());
+}
+
 /* ---------------- host ---------------- */
 
 async function runHost() {
@@ -704,18 +789,31 @@ async function runHost() {
     },
   });
 
+  // Who is in each of the others' seats: them, or the computer in their place.
+  const LEFT = Symbol("left");
+  const chairs = new Map();
   const remoteAgent = (enginePlayerId) => {
+    const chair = { bot: null, gone: null, go: null };
+    chair.sit = () => { chair.bot = null; chair.gone = new Promise((r) => { chair.go = () => r(LEFT); }); };
+    chair.sit();
+    chairs.set(enginePlayerId, chair);
+    const ASK = { bid: "bid", card: "chooseCard", option: "chooseOption", lock: "placeLock" };
     const ask = async (type, req) => {
+      if (chair.bot) return chair.bot[ASK[type]](req);
       const nonce = crypto.randomUUID();
       link.pending = { playerId: enginePlayerId, type, req, nonce };
       const answer = replies.ask(nonce);
       link.publish();
-      const value = await answer;
+      const value = await Promise.race([answer, chair.gone]);
       link.pending = null;
+      if (value === LEFT) replies.drop();
       schedulePublish();
+      // They left in the middle of it: the computer answers, or nobody does.
+      if (value === LEFT) return chair.bot ? chair.bot[ASK[type]](req) : null;
       return value;
     };
     return {
+      notice: (e) => chair.bot?.notice?.(e),
       bid: (req) => ask("bid", req),
       chooseCard: (req) => ask("card", req),
       chooseOption: (req) => ask("option", req),
@@ -749,6 +847,42 @@ async function runHost() {
   // Seat n in the lobby is player pn in the engine, so guests can find themselves.
   const seatMap = Object.fromEntries(seats.map((x, i) => [x.id, `p${i}`]));
 
+  // Paused, or somebody gone: decided here and shown on every phone.
+  const screen = stoppedScreen(ui);
+  let stopped = null;
+  const engineId = (id) => seatMap[id];
+  const watch = seatWatch({
+    seats: seats.map((x, i) => ({ id: x.id, name: x.name, host: i === myIndex })),
+    list: () => listSeats(session.roomId),
+    tick: (id) => setReady(id, true),
+    waitingOn: () => seats.find((_, i) => `p${i}` === link.pending?.playerId)?.id,
+    ask: (x, how) => {
+      const chair = chairs.get(engineId(x.id));
+      if (how === "bot") chair.bot = pacedAgent(seed + 31 * (seats.findIndex((y) => y.id === x.id) + 1), byId.get("peter"));
+      else leave(s, engineId(x.id), how);
+      chair.go();
+      // Out of it for good: the seat goes too, so their phone doesn't come back to it.
+      if (how === "out") leaveRoom(x.id).catch(() => {});
+    },
+    back: (x) => {
+      leave(s, engineId(x.id), null);
+      chairs.get(engineId(x.id)).sit();
+      schedulePublish();
+    },
+    changed: () => {
+      const what = link.over ? null : watch.stop();
+      const was = stopped;
+      stopped = what;
+      screen(what && (what.kind === "paused"
+        ? { ...what, mine: what.by === session.playerId, play: () => watch.play() }
+        : { ...what, pick: (how) => watch.pick(how) }));
+      // The computer in somebody's place waits as well.
+      if (what && !was) sound.click();
+      link.publish();
+    },
+  });
+  wirePause(() => watch.pause(session.playerId));
+
   function draw() {
     ui.setView(viewFor(s, myEngineId));
     ui.drawLog(s.log);
@@ -766,6 +900,7 @@ async function runHost() {
       log: s.log,
       pending: link.pending,
       over: s.over,
+      stop: s.over ? null : stopped,
       scores: s.scores ?? null,
       winners: s.winners ?? null,
       // Set once the host has written the scores, so guests know to look.
@@ -788,14 +923,27 @@ async function runHost() {
     if (document.visibilityState === "visible") replies.look();
   });
   globalThis.addEventListener?.("online", replies.look);
-  await watchRoom(session.roomId, (what, row) => { if (what === "room") replies.hear(row?.answer); });
+  await watchRoom(session.roomId, (what, row) => {
+    if (what === "room") replies.hear(row?.answer);
+    else if (!link.over) watch.look();
+  });
+  watchHere(session.roomId, session.playerId, watch.present).catch(console.error);
+  const watching = [
+    setInterval(watch.look, 5000), setInterval(watch.check, 1000),
+    // A long pause still counts as a table being played at.
+    setInterval(() => { if (stopped) link.publish(); }, 4 * 60_000),
+  ];
 
   await play(s, () => viewFor(s, myEngineId));
   link.over = true;                      // the tab may be closed freely now
+  for (const t of watching) clearInterval(t);
+  document.getElementById("btn-pause")?.classList.add("hidden");
 
   // The host writes the game onto the room's leaderboard, once, for everybody.
   let when = null;
-  try { when = await saveScores(session.code, s.scores); } catch (e) { console.error(e); }
+  // (not a score the computer made in somebody's place).
+  const own = s.scores.filter((sc) => !chairs.get(sc.id)?.bot);
+  try { when = await saveScores(session.code, own); } catch (e) { console.error(e); }
   link.boardAt = when ?? "none";
   link.publish();
   try { await setRoomStatus(session.roomId, "finished"); } catch { /* not important */ }
@@ -806,11 +954,8 @@ async function runHost() {
 
 async function runGuest() {
   keepSeat(session);           // so a browser closed by mistake is not a seat lost
-  // The host's engine still has a seat for you and will wait at it, which is
-  // worth knowing before you go rather than after.
   wireLeave({
-    note: "The game carries on without you, and the table will be left waiting"
-        + " whenever your go comes round. You can't take this seat back.",
+    note: "The host will choose how the game goes on without you. You can't take this seat back.",
     before: () => leaveRoom(session.playerId),
   });
 
@@ -819,9 +964,28 @@ async function runGuest() {
   let newest = 0;               // the latest board seen
   let ended = false;
 
+  const screen = stoppedScreen(ui);
+  wirePause(() => setReady(session.playerId, false));
+  watchHere(session.roomId, session.playerId).catch(console.error);
+  /** Over for us, with no reckoning: the host has gone, or the table played on without us. */
+  const over = (line) => {
+    if (ended) return;
+    ended = true;
+    forgetSeat();
+    letSleep();
+    document.getElementById("btn-pause")?.classList.add("hidden");
+    screen({ kind: "ended", line, home: () => { clearSession(); location.href = "index.html"; } });
+  };
+  let hostGone = null;
+
   const apply = async (row) => {
     const st = row?.state;
-    if (!st || !st.views) return;
+    // Finished, but the board never got to its end: the host has left. (The
+    // last board can be a moment behind the word that it is finished.)
+    if (row?.status === "finished" && !st?.over) {
+      hostGone ??= setTimeout(() => over("The host has left, and the game goes with them."), 9000);
+    } else if (st?.over) clearTimeout(hostGone);
+    if (!st || !st.views || ended) return;
     // Told and looked for, a board can turn up after a newer one. Going back
     // to it would ask an old question over the top of the one being asked now.
     if (st.seq < newest) return;
@@ -837,8 +1001,15 @@ async function runGuest() {
     if (view) ui.setView(view);
     ui.drawLog(st.log);
 
+    if (view?.you?.away === "out") return over("The table has played on without you.");
+    screen(st.stop && (st.stop.kind !== "paused" ? st.stop : {
+      ...st.stop, mine: st.stop.by === session.playerId,
+      play: st.stop.by === session.playerId ? () => setReady(session.playerId, true) : null,
+    }));
+
     if (st.over && !ended) {
       ended = true;
+      document.getElementById("btn-pause")?.classList.add("hidden");
       forgetSeat();
       letSleep();
       ui.showScores(st.scores ?? [], st.winners ?? []);

@@ -745,7 +745,7 @@ export class Table {
     if (!text || this.#asleep() || !globalThis.document?.body || globalThis.__DANI_FAST__) return;
     // Waits its turn behind anything else up to be read (pause.js), and
     // stops your clock from the moment it is queued.
-    const release = this.#holdTable();
+    const release = this.holdTable();
     pause.turn(() => new Promise((done) => {
       const k = reducedMotion() ? 0.6 : motion();
       const fade = Math.round(400 * k);
@@ -781,7 +781,7 @@ export class Table {
    * bidding clock with it -- which is all that stops online, where everybody
    * else plays on. Returns the function that lets go.
    */
-  #holdTable() {
+  holdTable() {
     const release = pause.hold();
     this.activeClock?.pause();
     this.reading = (this.reading ?? 0) + 1;
@@ -1717,7 +1717,7 @@ export class Table {
       // not the person whose go it is.
       + (a && a.turnId === r.id ? " bidding" : "")
       // Passed, and not asked again yet: greyed out, so a pass is seen.
-      + (a?.passed?.includes(r.id) ? " passed" : "")
+      + (a?.passed?.includes(r.id) ? " passed" : "") + (r.away ? " away" : "")
       // A private auction is somebody's own piece being sold out from under
       // them. Marking their seat is how you know whose it is without a word.
       + (a && a.ownerId === r.id ? " selling" : ""));
@@ -3013,7 +3013,7 @@ export class Table {
     // Your own look is something to read: it waits its turn behind anything
     // else up to be read (pause.js), and the table waits with it.
     if (look && !globalThis.__DANI_FAST__ && globalThis.document?.body) {
-      const release = this.#holdTable();
+      const release = this.holdTable();
       pause.turn(() => new Promise((done) => this.#spyShow(e, look, () => { release(); done(); })));
       return;
     }

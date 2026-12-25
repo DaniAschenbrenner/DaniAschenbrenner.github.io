@@ -11,6 +11,7 @@
  *   unlocked, introduced      who has come to your table, and who Napoleon has
  *                             introduced (the rest are introduced next game)
  *   reads[general]            { risk, bluff }: your own read on how they play
+ *   last                      [{ id, beat }]: the generals at your last game, for one to remember it
  *   flags                     the review prompts, asked once each
  *
  * A guest has a blank record every game, and keeps nothing but their reads.
@@ -78,6 +79,7 @@ export function countGame(stats, game) {
     if (!left && (game.score ?? 0) > (o.score ?? 0)) r.beat += 1;
     s.records[o.id] = r;
   }
+  s.last = (game.opponents ?? []).map((o) => ({ id: o.id, beat: !left && (game.score ?? 0) > (o.score ?? 0) }));
   const fresh = left ? [] : earned(s, { ...game, won });
   s.unlocked.push(...fresh);
   return { stats: s, fresh };

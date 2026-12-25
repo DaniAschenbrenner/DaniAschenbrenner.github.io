@@ -92,7 +92,7 @@ const STORY = {
   ],
   begin: [
     "Now we take turns. On your go, you draw an action card.",
-    "When the bank runs out of 8 pieces, the game is over.",
+    "When the bank has sold all 8 pieces, the game is over.",
   ],
   last: [
     "One piece left in the bank. Whoever takes it ends the game.",
@@ -112,8 +112,8 @@ export const bid = () => say("bid", [
 
 /** Your first action card. */
 export const yourCard = () => say("your-card", [
-  "Your go. Tap the card to read it close up.",
-  "Play it, or draw another. A second card must be played or let go.",
+  "Tap a card to find out how it works.",
+  "If you choose to draw another card, you won't be able to play the first one anymore.",
 ]);
 
 /** Where to put the Lock. */
@@ -124,7 +124,6 @@ export const lockPlace = () => say("lock-place", [
 /** The first piece you win. */
 export const won = () => say("won", [
   "It's yours! Its value is shown under it, to you alone.",
-  "Tap a card to find out how it works.",
 ]);
 
 /** The first piece somebody else wins: your own notes on it. */
@@ -162,7 +161,7 @@ function talk(lines, { skip = false, action = null, guest = null } = {}) {
     const doc = globalThis.document;
     if (!doc?.body) { resolve(); return; }
     const layer = doc.createElement("div");
-    layer.className = "guide" + (guest || action ? " announcing" : "");
+    layer.className = "guide" + (guest || action ? " announcing" : skip ? " opening" : "");
     layer.setAttribute("role", "dialog");
     layer.setAttribute("aria-live", "assertive");
     layer.setAttribute("aria-label", "Napoleon");

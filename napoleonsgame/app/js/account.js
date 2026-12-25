@@ -48,6 +48,7 @@ function remember(profile) {
     username: profile.username,
     icon: profile.icon ?? null,
     stats: profile.stats ?? {},
+    pack: profile.pack_code ?? profile.pack ?? null,     // their pack code, once it has worked
     joined: profile.created_at ?? profile.joined ?? null,
   };
   try { localStorage.setItem(ME_KEY, JSON.stringify(row)); } catch { /* private window */ }
@@ -303,7 +304,6 @@ export async function requestPackCode({ name, email, situation }) {
   const { error } = await sb.functions.invoke("pack-request", {
     body: { name: clean(name), email: String(email).trim(), situation: String(situation ?? "").trim() },
   });
-  if (error?.context?.status === 429) throw new AccountError("That's enough requests for today. Dani has them.");
   if (error?.context?.status === 429) throw new AccountError("That's enough requests for today. Dani has them.");
   if (error) throw new AccountError("Couldn't send that just now. Please try again.");
 }

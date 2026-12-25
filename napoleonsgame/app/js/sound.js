@@ -686,6 +686,49 @@ export const lid = () => sample("packOpen", { level: 0.21 });
 export const shuffled = () => once("shuffled", 300, () =>
   sample("shuffle", { level: 0.65, seconds: 0.9 }));
 
+/* ---------------- the generals ---------------- */
+
+// One noise each: [recording, level]. The levels bring them all out equally
+// soft, from the loudest moment measured in each file.
+const GENERALS = {
+  napoleon: ["story-cannon-2", 0.34], genghis: ["gen-genghis", 0.36], zenobia: ["gen-zenobia", 0.22],
+  alexander: ["story-sword-draw", 0.13], hannibal: ["gen-hannibal", 0.15], artemisia: ["gen-artemisia", 0.59],
+  pingyang: ["gen-pingyang", 0.31], peter: ["gen-peter", 0.67], tomyris: ["gen-tomyris", 0.33],
+  boudica: ["gen-boudica", 0.41], joan: ["gen-joan", 0.19], washington: ["gen-washington", 0.22],
+  cid: ["gen-cid", 0.15], amina: ["gen-amina", 0.48], teuta: ["gen-teuta", 0.38], montezuma: ["gen-montezuma", 0.1],
+};
+
+/**
+ * A general's own noise: a cannon for Napoleon, hooves for Genghis, a church
+ * bell for Joan. `after` seconds from now, so it can follow a knock. Each is
+ * fetched the first time it is wanted and not before; only the last one asked
+ * for is heard, so tapping through the generals never piles them up.
+ */
+let general = null;
+let wanted = 0;
+export async function generalNoise(id, after = 0) {
+  const mine = ++wanted;
+  try { general?.src.stop(); } catch { /* over already */ }
+  general = null;
+  const [file, level] = GENERALS[id] ?? [];
+  if (!file || !on) return;
+  const from = Date.now();
+  if (!buffers.has(file)) {
+    const ac = audio();
+    if (!ac || !globalThis.fetch) return;
+    try {
+      const r = await fetch(new URL(`../assets/sound/${file}.mp3`, import.meta.url));
+      if (!r.ok) return;
+      const bytes = await r.arrayBuffer();
+      const buffer = await new Promise((yes, no) => { ac.decodeAudioData(bytes, yes, no)?.catch?.(no); });
+      buffers.set(file, [buffer]);
+    } catch { return; }
+  }
+  const late = (Date.now() - from) / 1000;
+  if (mine !== wanted || late > after + 2) return;      // moved on, or too late to belong to it
+  general = sample(file, { level, wander: 0, at: Math.max(0, after - late) }) || null;
+}
+
 /* ---------------- the front page and the waiting room ---------------- */
 
 /** Flicking through the pieces on the front page: a card slid along. */
