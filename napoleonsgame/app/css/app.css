@@ -1032,8 +1032,12 @@ button:active { scale: 0.97; opacity: 0.8; }
   padding: 2px 8px 3px;
   border: 1.5px solid var(--white);
   border-radius: 11px;
-  background: var(--white);         /* solid, so it is never taken for the bid you are choosing */
-  color: var(--bg);
+  /* Outline only (Dani, 25 Dec 2026): filled in, it was one white thing too
+     many. The outline is what tells it from the bid you are choosing. */
+  background: var(--bubble);
+  --bubble: color-mix(in srgb, var(--felt) 93%, #000);
+  color: var(--white);
+  font-weight: 700;
   font-size: 0.66rem;
   line-height: 1.2;
   white-space: nowrap;
@@ -1050,7 +1054,7 @@ button:active { scale: 0.97; opacity: 0.8; }
   width: 8px;
   height: 8px;
   margin-left: -4px;
-  background: var(--white);
+  background: linear-gradient(135deg, transparent 42%, var(--bubble) 42%);
   border-right: 1.5px solid var(--white);
   border-bottom: 1.5px solid var(--white);
   transform: rotate(45deg);
@@ -2424,25 +2428,42 @@ body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
 /* On your own: three, four or five at the table, side by side in the middle
    of the screen, and nothing else but the way back. */
 .seats-pick { width: min(100%, 330px); margin: 0 auto 18px; }
-.seats-pick .opt-label { margin-bottom: 26px; }
-.seats-row { display: grid; grid-template-columns: 1fr 1.15fr 1.3fr; }
+.seats-pick .opt-label { margin-bottom: 34px; font-size: 1rem; line-height: 1.6; color: var(--white); }
+.seats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+/* The front page's boxes (.btn-way), three across. */
 .seats-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   min-width: 0;
-  padding: 18px 2px;
-  background: none;
-  border: 0;
+  aspect-ratio: 1;
+  padding: 4px 2px;
+  background: rgba(245, 242, 239, 0.03);
+  border: 1.5px solid rgba(245, 242, 239, 0.9);
+  border-radius: 7px;
   color: var(--white);
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
-.seats-btn:hover { transform: translateY(-3px); }
-.seats-btn:active { transform: scale(0.96); }
-.seats-n { font-family: var(--hand); font-size: 2.5rem; line-height: 1; letter-spacing: var(--num-track, -0.3em); padding-left: calc(-1 * var(--num-track, -0.3em)); margin-left: var(--num-track, -0.3em); }
-.seats-btn .seats-ico { width: calc(var(--n) * 17px); height: auto; stroke-width: 1.4; }
+.seats-btn:hover { background: rgba(245, 242, 239, 0.09); }
+.seats-btn:active { transform: scale(0.97); }
+.seats-n { font-family: var(--hand); font-size: 1.6rem; line-height: 1; letter-spacing: 0; }
+.seats-ico { height: 28px; width: auto; max-width: 88%; fill: currentColor; }
+.seats-ico .front { stroke: var(--bg); stroke-width: 1.4; paint-order: stroke; }
+/* How long a game takes, between two faint lines. */
+.seats-time {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-size: 0.62rem;
+  color: rgba(245, 242, 239, 0.6);
+}
+.seats-time::before, .seats-time::after { content: ""; flex: 1; height: 1px; background: rgba(245, 242, 239, 0.2); }
 
 /* A password being chosen, in a plain box (see index.html): its letters
    hidden here, but not the word in the box before anything is typed. */
@@ -3306,7 +3327,7 @@ button.gen-frame:hover .gen-hang { border-color: var(--white); }
 @keyframes tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* White on the lightest of the wood: a little dark behind the letters. */
-.felt .seat-name, .felt .stack-n, .controls .bid-pass, .pick-step, .stage-note, .in-play-who, .choice-who { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.felt .seat-name, .felt .stack-n, .controls .bid-pass, .pick-step, .stage-note, .in-play-who, .choice-who { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet > section:not(.hidden), .overlay:not(.hidden), .come-in, .ready-mark.just path, .guide-guest .gen-head { animation: none; }
