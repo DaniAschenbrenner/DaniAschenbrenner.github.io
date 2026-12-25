@@ -147,6 +147,14 @@ const fmtDate = (iso) => {
 /** Which games the boards show: "month" (this one) or "all". One choice for every board on the page. */
 let period = "month";
 
+/**
+ * Scores against the computer from before accounts were made with an earlier
+ * version of the game, and say so. The last of them was played at 13:10 UTC
+ * on 24 December 2026, and the first with an account that evening.
+ */
+const ACCOUNTS_FROM = Date.parse("2026-12-24T18:00:00Z");
+const oldVersion = (iso) => Date.parse(iso) < ACCOUNTS_FROM;
+
 /** The first moment of this month, by this phone's clock. */
 export const monthStart = () => {
   const d = new Date();
@@ -327,7 +335,10 @@ export function boardRow(r, { fresh = null, solo = false, me = false } = {}) {
   } else {
     cell(who, "board-name", r.name);
   }
-  if (r.played_at) cell(who, "board-date", fmtDate(r.played_at));
+  if (r.played_at) {
+    const date = cell(who, "board-date", fmtDate(r.played_at));
+    if (solo && oldVersion(r.played_at)) cell(date, "board-old", "old version");
+  }
   cell(row, "board-score", money(r.score));
   return row;
 }

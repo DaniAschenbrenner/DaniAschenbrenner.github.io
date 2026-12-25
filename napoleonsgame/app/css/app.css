@@ -2107,6 +2107,11 @@ button, input { font: inherit; color: inherit; }
 .board-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .board-name { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-date { color: rgba(245, 242, 239, 0.62); font-size: 0.62rem; }
+/* A score from an earlier version of the game: beside the date, or under it in the narrow box at the end of a game. */
+.board-old { white-space: nowrap; }
+.board-old::before { content: " · "; white-space: pre; }
+.end-banner .board-old { display: block; margin-top: 3px; }
+.end-banner .board-old::before { content: none; }
 .board-score {
   font-family: var(--hand);
   font-size: 1rem;
