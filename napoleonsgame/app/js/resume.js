@@ -10,13 +10,13 @@
  * table. Nothing can be won by it: the cards still to come are the same.
  */
 
-import { byId } from "./generals.js";
+import { byId } from "./generals.js?v=a8bbc89";
 
 const KEY = "dani_solo_game";
 const LASTS = 6 * 3600_000;
 // Up by one whenever the generals or the rules play differently: the same answers
 // would no longer lead to the same table. A finished game is only shown, so any will do.
-const VERSION = 2;
+const VERSION = 3;
 
 /** What is kept, if it is this player's, not an old one, and makes sense. */
 function read(userId) {

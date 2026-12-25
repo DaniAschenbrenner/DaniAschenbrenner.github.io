@@ -14,20 +14,20 @@
  * that, and your own pieces and hand are along the bottom.
  */
 
-import { money, actionHelp, FAKE, STARTING_CASH } from "./engine/cards.js";
-import { dealtCashCard } from "./cardviews.js";
+import { money, actionHelp, FAKE, STARTING_CASH } from "./engine/cards.js?v=a8bbc89";
+import { dealtCashCard } from "./cardviews.js?v=a8bbc89";
 import {
   pieceCard, actionCard, valueCard, valueStrip, faceDownCard, stackCard, cashCard, amountInto, valueWords,
   pouchValueCard, preloadCards,
-} from "./cardviews.js";
-import * as sound from "./sound.js";
-import * as music from "./music.js";
-import * as room from "./room.js";
-import * as pace from "./pace.js";
-import { spread } from "./spread.js";
-import * as pause from "./pause.js";
-import { FIGURE } from "./guide.js";
-import { byName, iconSvg } from "./generals.js";
+} from "./cardviews.js?v=a8bbc89";
+import * as sound from "./sound.js?v=a8bbc89";
+import * as music from "./music.js?v=a8bbc89";
+import * as room from "./room.js?v=a8bbc89";
+import * as pace from "./pace.js?v=a8bbc89";
+import { spread } from "./spread.js?v=a8bbc89";
+import * as pause from "./pause.js?v=a8bbc89";
+import { FIGURE } from "./guide.js?v=a8bbc89";
+import { byName, iconSvg } from "./generals.js?v=a8bbc89";
 
 const $ = (id) => document.getElementById(id);
 
@@ -1716,7 +1716,7 @@ export class Table {
       // Who the table is waiting on inside an auction, which is very often
       // not the person whose go it is.
       + (a && a.turnId === r.id ? " bidding" : "")
-      // Passed, and not asked again yet: greyed out, so a pass is seen.
+      // Passed, and so out of this auction: greyed out, so a pass is seen.
       + (a?.passed?.includes(r.id) ? " passed" : "") + (r.away ? " away" : "")
       // A private auction is somebody's own piece being sold out from under
       // them. Marking their seat is how you know whose it is without a word.
@@ -3632,14 +3632,14 @@ export class Table {
       track.addEventListener?.("pointerup", let_go);
       track.addEventListener?.("pointercancel", let_go);
 
-      // What you would bid; under it the slider, and Bid at the end of the
-      // slider, where the thumb lets go of it; and Pass under the two.
+      // The slider, and Bid at the end of it, where the thumb lets go; under
+      // it what you would bid; and Pass under the two.
       const line = div("bid-row");
       line.append(track, bid);
-      box.append(said, line, pass);
+      box.append(line, said, pass);
 
-      // Down in the bowl at the near end of the line: the amount, the slider,
-      // Bid and Pass, and the clock under that.
+      // Down in the bowl at the near end of the line: the slider and Bid,
+      // the amount, Pass, and the clock under that.
       ctrl.classList?.add("bowl");
       ctrl.append(box);
       // Running out of time is a pass, which is what happens at a real table

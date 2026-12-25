@@ -2,7 +2,7 @@
  * A picture of your win, to send to friends: your general's head (or the
  * sword, if you haven't chosen one), your name and what you won with.
  */
-import { HEADS } from "./heads.js";
+import { HEADS } from "./heads.js?v=a8bbc89";
 
 const W = 1080, H = 1350, INK = "#f5f2ef";
 

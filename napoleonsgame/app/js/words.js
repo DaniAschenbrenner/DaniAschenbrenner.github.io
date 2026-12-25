@@ -6,7 +6,7 @@
  * something about a general you have yet to meet, never saying plainly what
  * brings them (Dani: "don't make it obvious"). Pure, but for the one flag.
  */
-import { GENERALS, byId, iconChoices, levelOf } from "./generals.js";
+import { GENERALS, byId, iconChoices, levelOf } from "./generals.js?v=a8bbc89";
 
 /** Said now and then of somebody who hasn't come to the table yet. */
 export const HINTS = {

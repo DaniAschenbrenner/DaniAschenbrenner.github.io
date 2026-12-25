@@ -1,7 +1,7 @@
 /** Rooms and seats: everything that touches the database. */
 
-import { getSupabase } from "./supabaseClient.js";
-import { T_ROOMS, T_PLAYERS } from "./config.js";
+import { getSupabase } from "./supabaseClient.js?v=a8bbc89";
+import { T_ROOMS, T_PLAYERS } from "./config.js?v=a8bbc89";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 5;

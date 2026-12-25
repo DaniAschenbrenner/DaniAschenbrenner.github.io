@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="on-table">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d1a19">
+<!-- The game is dark already: without this, Samsung's browser and others repaint
+     it in dark colours of their own when the phone is in dark mode. -->
+<meta name="color-scheme" content="dark">
 <title>Napoleon's Game</title>
 <link rel="icon" href="assets/brand/swords-64.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/brand/swords-180.png">
@@ -12,39 +15,39 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Napoleon">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=a8bbc89">
 <link rel="preload" href="assets/fonts/mila-script-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="js/account.js">
-<link rel="modulepreload" href="js/awake.js">
-<link rel="modulepreload" href="js/cardviews.js">
-<link rel="modulepreload" href="js/config.js">
-<link rel="modulepreload" href="js/engine/cards.js">
-<link rel="modulepreload" href="js/engine/engine.js">
-<link rel="modulepreload" href="js/engine/general-agent.js">
-<link rel="modulepreload" href="js/game.js">
-<link rel="modulepreload" href="js/generals.js">
-<link rel="modulepreload" href="js/guide.js">
-<link rel="modulepreload" href="js/heads.js">
-<link rel="modulepreload" href="js/hostlink.js">
-<link rel="modulepreload" href="js/leaderboard.js">
-<link rel="modulepreload" href="js/music.js">
-<link rel="modulepreload" href="js/pace.js">
-<link rel="modulepreload" href="js/pause.js">
-<link rel="modulepreload" href="js/seats.js">
-<link rel="modulepreload" href="js/stopped.js">
-<link rel="modulepreload" href="js/popup.js">
-<link rel="modulepreload" href="js/profile.js">
-<link rel="modulepreload" href="js/resume.js">
-<link rel="modulepreload" href="js/review.js">
-<link rel="modulepreload" href="js/room.js">
-<link rel="modulepreload" href="js/rooms.js">
-<link rel="modulepreload" href="js/session.js">
-<link rel="modulepreload" href="js/sound.js">
-<link rel="modulepreload" href="js/spread.js">
-<link rel="modulepreload" href="js/supabaseClient.js">
-<link rel="modulepreload" href="js/table.js">
-<link rel="modulepreload" href="js/words.js">
+<link rel="modulepreload" href="js/account.js?v=a8bbc89">
+<link rel="modulepreload" href="js/awake.js?v=a8bbc89">
+<link rel="modulepreload" href="js/cardviews.js?v=a8bbc89">
+<link rel="modulepreload" href="js/config.js?v=a8bbc89">
+<link rel="modulepreload" href="js/engine/cards.js?v=a8bbc89">
+<link rel="modulepreload" href="js/engine/engine.js?v=a8bbc89">
+<link rel="modulepreload" href="js/engine/general-agent.js?v=a8bbc89">
+<link rel="modulepreload" href="js/game.js?v=a8bbc89">
+<link rel="modulepreload" href="js/generals.js?v=a8bbc89">
+<link rel="modulepreload" href="js/guide.js?v=a8bbc89">
+<link rel="modulepreload" href="js/heads.js?v=a8bbc89">
+<link rel="modulepreload" href="js/hostlink.js?v=a8bbc89">
+<link rel="modulepreload" href="js/leaderboard.js?v=a8bbc89">
+<link rel="modulepreload" href="js/music.js?v=a8bbc89">
+<link rel="modulepreload" href="js/pace.js?v=a8bbc89">
+<link rel="modulepreload" href="js/pause.js?v=a8bbc89">
+<link rel="modulepreload" href="js/seats.js?v=a8bbc89">
+<link rel="modulepreload" href="js/stopped.js?v=a8bbc89">
+<link rel="modulepreload" href="js/popup.js?v=a8bbc89">
+<link rel="modulepreload" href="js/profile.js?v=a8bbc89">
+<link rel="modulepreload" href="js/resume.js?v=a8bbc89">
+<link rel="modulepreload" href="js/review.js?v=a8bbc89">
+<link rel="modulepreload" href="js/room.js?v=a8bbc89">
+<link rel="modulepreload" href="js/rooms.js?v=a8bbc89">
+<link rel="modulepreload" href="js/session.js?v=a8bbc89">
+<link rel="modulepreload" href="js/sound.js?v=a8bbc89">
+<link rel="modulepreload" href="js/spread.js?v=a8bbc89">
+<link rel="modulepreload" href="js/supabaseClient.js?v=a8bbc89">
+<link rel="modulepreload" href="js/table.js?v=a8bbc89">
+<link rel="modulepreload" href="js/words.js?v=a8bbc89">
 </head>
 <body class="page-table">
 <div class="table" id="table">
@@ -152,11 +155,11 @@
   <div class="board hidden" id="leaderboard"></div>
   <button class="link-quiet end-board hidden" id="btn-board" type="button">Full leaderboard</button>
   <div class="btn-row end-ways hidden" id="end-ways">
-    <button class="btn" id="btn-again">Play again</button>
     <button class="btn-home" id="btn-menu" type="button">
       <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 2.6 11.4h2.6V20.4h5v-5.6h3.6v5.6h5v-9h2.6z" class="fill"/></svg>
       <span>Home</span>
     </button>
+    <button class="btn" id="btn-again">Play again</button>
   </div>
   <button class="link-quiet hidden" id="btn-share" type="button">Share your win</button>
   <button class="link-quiet hidden" id="btn-signup" type="button">Sign up to save it</button>
@@ -257,6 +260,6 @@
   <p>Turn your phone upright</p>
 </div>
 
-<script type="module" src="js/game.js"></script>
+<script type="module" src="js/game.js?v=a8bbc89"></script>
 </body>
 </html>

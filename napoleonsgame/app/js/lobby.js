@@ -3,23 +3,23 @@
 import {
   createRoom, findRoom, joinRoom, listSeats, setReady, leaveRoom,
   watchRoom, setRoomStatus, getRoom, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
-} from "./rooms.js";
-import { saveSession, clearSession, loadSession, keptSeat, forgetSeat } from "./session.js";
-import { fillBoard, saveScores, showMyScores, SOLO } from "./leaderboard.js";
+} from "./rooms.js?v=a8bbc89";
+import { saveSession, clearSession, loadSession, keptSeat, forgetSeat } from "./session.js?v=a8bbc89";
+import { fillBoard, saveScores, scoreText, showMyScores, SOLO } from "./leaderboard.js?v=a8bbc89";
 import {
   me as account, usernameFree, signUp, finishSignUp, signUpHalfway, logIn, logOut, fetchProfile, saveProfile,
   someoneElses, sendReset, openReset, newPassword, deleteAccount, requestPackCode, nameKey, rememberLocally, AccountError,
-} from "./account.js";
-import { normal, blankStats, countGame } from "./profile.js";
-import { GENERALS, HISTORY, byId, iconSvg, iconFor, iconChoices, rate, ahead as beating } from "./generals.js";
-import { popup, facts } from "./popup.js";
-import { forget } from "./resume.js";
-import { isSupabaseConfigured, RESET_READY } from "./config.js";
-import { PIECES, money } from "./engine/cards.js";
-import { pieceCard, preloadCards } from "./cardviews.js";
-import * as music from "./music.js";
-import * as sound from "./sound.js";
-import * as scenes from "./scenes.js";
+} from "./account.js?v=a8bbc89";
+import { normal, blankStats, countGame } from "./profile.js?v=a8bbc89";
+import { GENERALS, HISTORY, byId, iconSvg, iconFor, iconChoices, rate, ahead as beating } from "./generals.js?v=a8bbc89";
+import { popup, facts } from "./popup.js?v=a8bbc89";
+import { forget } from "./resume.js?v=a8bbc89";
+import { isSupabaseConfigured, RESET_READY } from "./config.js?v=a8bbc89";
+import { PIECES } from "./engine/cards.js?v=a8bbc89";
+import { pieceCard, preloadCards } from "./cardviews.js?v=a8bbc89";
+import * as music from "./music.js?v=a8bbc89";
+import * as sound from "./sound.js?v=a8bbc89";
+import * as scenes from "./scenes.js?v=a8bbc89";
 
 const $ = (id) => document.getElementById(id);
 
@@ -65,7 +65,7 @@ function fetchTable() {
   for (const f of ["game", "table", "engine/engine", "engine/general-agent", "guide", "room"]) {
     const link = document.createElement("link");
     link.rel = "modulepreload";
-    link.href = `js/${f}.js`;
+    link.href = `js/${f}.js?v=a8bbc89`;
     document.head.append(link);
   }
   preloadCards();
@@ -652,6 +652,27 @@ $("btn-my-scores")?.addEventListener("click", () => {
   if (who) { sound.page(); showMyScores(nameKey(who.username)); }
 });
 
+/** The i beside "The generals": what the wall of them says, and what it doesn't. */
+$("btn-generals-info")?.addEventListener("click", () => {
+  noise(sound.click);
+  const pop = popup("The generals");
+  if (!pop) return;
+  const h = document.createElement("h2");
+  h.className = "smallcaps player-name";
+  h.textContent = "The generals";
+  pop.body.append(h);
+  for (const text of [
+    "A general filled in white is one you finish above more often than not. The others are only an outline, until you do.",
+    "Each has their own way of playing: how much they risk, and how often they bluff.",
+    "The empty frames are generals you have yet to meet. They will come to your table when they deem fit.",
+  ]) {
+    const p = document.createElement("p");
+    p.className = "gen-history";
+    p.textContent = text;
+    pop.body.append(p);
+  }
+});
+
 /** The last icon chosen on this page. */
 let picked = { id: null };
 
@@ -663,7 +684,7 @@ function drawProfile(account) {
   $("profile-icon").innerHTML = iconSvg(icon, "profile-icon-svg") + PENCIL;
   $("profile-icon").classList.toggle("empty", !icon);
   $("profile-name").textContent = account.username;
-  $("profile-best").textContent = stats.games ? money(stats.best) : "—";
+  $("profile-best").textContent = stats.games ? scoreText(stats.best) : "—";
   $("profile-games").textContent = String(stats.games);
   const list = $("profile-generals");
   list.innerHTML = "";
@@ -938,6 +959,7 @@ const closeBoards = () => {
     b.setAttribute("aria-pressed", "false");
     b.append(pieceCard(piece, { size: "card-hero", story: true }));
     b.addEventListener("click", () => {
+      if (swiped) return;                      // the end of a swipe, not a tap
       if (i === at) turn(b);
       else go(i);
     });
@@ -1016,6 +1038,50 @@ const closeBoards = () => {
   for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) {
     track.addEventListener(ev, stop, { passive: true });
   }
+
+  // Swiped, by a thumb or a mouse. Done here rather than left to the browser:
+  // the strip lies over the page and only its cards can be touched, and some
+  // phones won't scroll a strip like that by its cards. It follows the finger,
+  // and stops with a card in the middle: the next one along after a flick.
+  let held = null;
+  let swiped = false;
+  const area = track.parentElement;
+  area.addEventListener("pointerdown", (e) => {
+    swiped = false;
+    if (e.button > 0 || !e.isPrimary || e.target.closest?.(".car-nav")) return;
+    held = { id: e.pointerId, x: e.clientX, from: track.scrollLeft, at, last: e.clientX, when: e.timeStamp, speed: 0 };
+  });
+  area.addEventListener("pointermove", (e) => {
+    if (held?.id !== e.pointerId) return;
+    const gone = e.clientX - held.x;
+    if (!swiped) {
+      if (Math.abs(gone) < 8) return;
+      swiped = true;
+      stop();
+      track.style.scrollSnapType = "none";
+      try { area.setPointerCapture(e.pointerId); } catch { /* already gone */ }
+    }
+    const dt = Math.max(1, e.timeStamp - held.when);
+    held.speed = 0.6 * ((e.clientX - held.last) / dt) + 0.4 * held.speed;
+    held.last = e.clientX;
+    held.when = e.timeStamp;
+    track.scrollLeft = held.from - gone;
+  });
+  const dropped = (e) => {
+    if (held?.id !== e.pointerId) return;
+    const { speed, at: was, when } = held;
+    held = null;
+    if (!swiped) return;
+    mark();
+    const flick = e.timeStamp - when < 80 && Math.abs(speed) > 0.3;
+    const to = flick && at === was ? at - Math.sign(speed) : at;
+    go(Math.min(items.length - 1, Math.max(0, to)));
+    setTimeout(() => { if (!held) track.style.scrollSnapType = ""; }, 450);
+    setTimeout(() => { swiped = false; }, 50);      // the click that follows has been and gone
+  };
+  area.addEventListener("pointerup", dropped);
+  area.addEventListener("pointercancel", dropped);
+  area.addEventListener("dragstart", (e) => e.preventDefault());
 
   $("car-prev")?.addEventListener("click", () => { stop(); go(at - 1); });
   $("car-next")?.addEventListener("click", () => { stop(); go(at + 1); });

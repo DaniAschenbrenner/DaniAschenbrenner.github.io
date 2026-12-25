@@ -11,6 +11,7 @@
    The rule everywhere: if a card can say it, don't write it out as well. */
 
 :root {
+  color-scheme: dark;               /* dark already: not to be repainted by a phone in dark mode */
   /* Black and white, as the game's own site has it. */
   --bg: #1d1a19;
   --white: #f5f2ef;
@@ -453,7 +454,7 @@ button:active { scale: 0.97; opacity: 0.8; }
 
 /* A computer's table is drawn larger, and so are the words and buttons on it. */
 @media (min-width: 700px) and (min-height: 760px) {
-  html:has(> body.page-table) { font-size: 112.5%; }
+  html.on-table { font-size: 112.5%; }
   body.page-table .end-banner:not(.winner) { width: 370px; }
 }
 
@@ -1035,7 +1036,7 @@ button:active { scale: 0.97; opacity: 0.8; }
   /* Outline only (Dani, 25 Dec 2026): filled in, it was one white thing too
      many. The outline is what tells it from the bid you are choosing. */
   background: var(--bubble);
-  --bubble: color-mix(in srgb, var(--felt) 93%, #000);
+  --bubble: #a78056;      /* the felt, a touch darker */
   color: var(--white);
   font-weight: 700;
   font-size: 0.66rem;
@@ -2239,7 +2240,7 @@ body.page-lobby { height: auto; min-height: 100%; overflow-x: clip; }
    and each of its screens sits in the middle of the window, top to bottom,
    rather than all in the top half of it. Phones are as they were. */
 @media (min-width: 700px) {
-  html:has(> body.page-lobby) { font-size: 125%; }
+  html.on-lobby { font-size: 125%; }
   body.page-lobby .sheet {
     min-height: 100svh;
     display: flex;
@@ -2305,9 +2306,9 @@ body.page-lobby:not(.at-start)::before {
 /* The front door, Dani's placing: on a phone the logo, the fan and the two
    ways in sit 1.5cm lower; on a computer 1cm higher, with the corners drawn
    in from the window's edges to a band round the middle. */
-body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
+body.page-lobby.at-start .brand { margin-top: calc(18px + 1cm); margin-bottom: calc(26px + 0.5cm); }
 @media (min-width: 700px) {
-  body.page-lobby.at-start .brand { margin-top: 18px; }
+  body.page-lobby.at-start .brand { margin-top: 4px; margin-bottom: 40px; }
   body.page-lobby.at-start .brand,
   body.page-lobby.at-start .carousel,
   body.page-lobby.at-start #view-start { position: relative; top: -1cm; }
@@ -2418,9 +2419,7 @@ body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
   cursor: pointer;
   transition: transform 0.2s ease, background 0.2s ease;
 }
-.btn-way .ico-way { height: 36px; width: auto; fill: currentColor; }
-/* Whoever is in front stands clear of the two behind. */
-.ico-three .front { stroke: var(--bg); stroke-width: 1.4; paint-order: stroke; }
+.btn-way .ico-way { height: 31px; width: auto; fill: currentColor; }
 .btn-way:hover { background: rgba(245, 242, 239, 0.09); }
 .btn-way:active { transform: scale(0.97); }
 .ways-or { padding: 0 16px; text-transform: uppercase; font-size: 0.72rem; color: rgba(245, 242, 239, 0.6); }
@@ -2451,7 +2450,6 @@ body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
 .seats-btn:active { transform: scale(0.97); }
 .seats-n { font-family: var(--hand); font-size: 1.6rem; line-height: 1; letter-spacing: 0; }
 .seats-ico { height: 28px; width: auto; max-width: 88%; fill: currentColor; }
-.seats-ico .front { stroke: var(--bg); stroke-width: 1.4; paint-order: stroke; }
 /* How long a game takes, between two faint lines. */
 .seats-time {
   display: flex;
@@ -3201,6 +3199,12 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
   color: var(--white);
 }
 .profile-sub { margin: 10px 0 -6px; font-size: 0.66rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; color: var(--soft); }
+.profile-sub-row { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 10px 0 -6px; padding-left: 30px; }
+.profile-sub-row .profile-sub { margin: 0; }
+.info { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: none; border: 0; color: var(--soft); cursor: pointer; }
+.info::after { content: ""; position: absolute; inset: -8px; }        /* room for a thumb */
+.info svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.info .dot { fill: currentColor; stroke: none; }
 .profile-foot { display: flex; flex-direction: column; align-items: center; }
 .profile-foot .link-back { margin: 0; }
 .privacy-delete { display: block; margin: 22px auto 0; }
@@ -3344,7 +3348,8 @@ button.gen-frame:hover .gen-hang { border-color: var(--white); }
   padding-bottom: calc(var(--grow) + var(--fan-foot, 60px));
   pointer-events: none;
 }
-.car-item { pointer-events: auto; }
+.car-item { pointer-events: auto; touch-action: pan-y; -webkit-user-drag: none; user-select: none; }
+.carousel { touch-action: pan-y; }
 .car-item.turned { margin-top: calc(-1 * var(--grow)); margin-bottom: calc(-1 * var(--grow)); }
 .car-item .card-hero { transition: width calc(0.45s * var(--motion, 1)) cubic-bezier(0.3, 0.7, 0.3, 1); }
 .car-track.reading { z-index: 5; }
@@ -3385,4 +3390,11 @@ body.page-table.last-piece::after { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   body.page-table .felt, body.leaving::after { animation: none; }
+}
+
+/* Browsers from before svh (Samsung's until 2023): the same sizes, from vh. */
+@supports not (height: 1svh) {
+  .car-track { --w-hero: clamp(84px, min(37vw, 14.5vh), 170px); }
+  .ways { margin-top: clamp(14px, 5.6vh, 64px); }
+  body.page-lobby:not(.at-start) .sheet { min-height: 100vh; }
 }

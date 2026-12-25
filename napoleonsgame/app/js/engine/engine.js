@@ -14,7 +14,7 @@ import {
   PIECES, VALUES, FAKE, valueLabel, money,
   UNIT, STARTING_CASH, OVERDRAFT, INTEREST, MAX_BID,
   buildActionDeck, NEVER_RESHUFFLED,
-} from "./cards.js";
+} from "./cards.js?v=a8bbc89";
 
 /* ===================== random ===================== */
 
@@ -400,7 +400,7 @@ export function viewFor(s, playerId) {
       turnId: s.auction.turnId,
       turnName: s.auction.turnName,
       said: s.auction.said,
-      // Who has passed and not been asked again since, so their seat can be
+      // Who has passed and is out of this auction, so their seat can be
       // greyed out rather than the pass going unseen.
       passed: s.auction.passed.slice(),
     } : null,
@@ -448,13 +448,14 @@ export function viewFor(s, playerId) {
 /**
  * Open-outcry bidding. The first bid may be any multiple of £50,000; every
  * raise after that is at least £50,000 more. Loops the bidders until everyone
- * except the leader has passed.
+ * except the leader has passed. A pass is final: whoever has passed is out of
+ * this auction and isn't asked again (Dani, 25 December 2026).
  */
 async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId = null, carried = false, by = null }) {
   let high = 0;
   let winner = null;
-  // Everybody who has passed since the last bid. It is over once that is
-  // everybody still at the table but the leader.
+  // Everybody who has passed, and so is out of this auction. It is over once
+  // that is everybody still at the table but the leader.
   const passed = new Set();
   const settled = () => bidders.every((p) => p === winner || !here(p) || passed.has(p.id));
   let i = 0;
@@ -477,7 +478,7 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
     turnId: null,
     turnName: null,
     said: null,          // the last thing anybody did, for everyone to read
-    passed: [],          // ids whose last answer was a pass, until they are asked again
+    passed: [],          // ids of whoever has passed, and is out of it
   };
 
   // `kind` is taken on an event, so the sort of auction travels as its own name.
@@ -498,7 +499,7 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
       if (settled()) break;
       const p = bidders[i % bidders.length];
       i++;
-      if (p === winner || !here(p)) continue;              // never outbid yourself
+      if (p === winner || !here(p) || passed.has(p.id)) continue;   // never outbid yourself; out is out
 
       const minBid = high === 0 ? UNIT : high + UNIT;
       // What you can spend, and never more than £1,000,000 for one lot.
@@ -509,7 +510,6 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
       // while they think rather than only once they have answered.
       s.auction.turnId = p.id;
       s.auction.turnName = p.name;
-      s.auction.passed = s.auction.passed.filter((id) => id !== p.id);
       ping(s);
 
       if (ceiling >= minBid) {
@@ -533,7 +533,6 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
         }
         high = amount;
         winner = p;
-        passed.clear();
         s.auction.high = high;
         s.auction.highName = p.name;
         s.auction.highId = p.id;

@@ -12,7 +12,7 @@
  * across the table -- £850k, £1m.
  */
 
-import { cardArt, actionByName, money, FAKE, PIECES, ACTIONS } from "./engine/cards.js";
+import { cardArt, actionByName, money, FAKE, PIECES, ACTIONS } from "./engine/cards.js?v=a8bbc89";
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);

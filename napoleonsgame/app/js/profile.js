@@ -18,7 +18,7 @@
  * Pure functions here; nothing touches the screen or the database.
  */
 
-import { STARTERS, byId, earned } from "./generals.js";
+import { STARTERS, byId, earned } from "./generals.js?v=a8bbc89";
 
 /**
  * Which list of generals a record was made with. In Dani's second (25 December

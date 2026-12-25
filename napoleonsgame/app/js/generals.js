@@ -15,7 +15,7 @@
  * record, and asks this file what it has earned.
  */
 
-import { head } from "./heads.js";
+import { head } from "./heads.js?v=a8bbc89";
 
 /* ---------------- who they are ---------------- */
 

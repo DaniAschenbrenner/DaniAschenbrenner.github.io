@@ -9,35 +9,35 @@
  * same arrangement Pay Up uses, and it means the host has to stay connected.
  */
 
-import { leave, createGame, runOpening, takeTurn, viewFor, makeRng, bankPieces, piecesOf } from "./engine/engine.js";
-import { generalAgent, paramsFor } from "./engine/general-agent.js";
-import { FAKE, money } from "./engine/cards.js";
-import { Table } from "./table.js";
-import { loadSession, saveSession, clearSession, keepSeat, forgetSeat } from "./session.js";
+import { leave, createGame, runOpening, takeTurn, viewFor, makeRng, bankPieces, piecesOf } from "./engine/engine.js?v=a8bbc89";
+import { generalAgent, paramsFor } from "./engine/general-agent.js?v=a8bbc89";
+import { FAKE, money } from "./engine/cards.js?v=a8bbc89";
+import { Table } from "./table.js?v=a8bbc89";
+import { loadSession, saveSession, clearSession, keepSeat, forgetSeat } from "./session.js?v=a8bbc89";
 import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
   reopenRoom, setReady, readAnswer, watchHere,
-} from "./rooms.js";
-import { saveScores, savedAt, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js";
-import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js";
-import { blankStats, normal, countGame, toIntroduce, guestReads, keepGuestReads } from "./profile.js";
-import { byId, byName, chooseTable, levelOf, iconFor, iconSvg } from "./generals.js";
-import { kept, ended, keeper, forget, markOf, CannotResume } from "./resume.js";
-import { openReview } from "./review.js";
-import { getSupabase } from "./supabaseClient.js";
-import { isSupabaseConfigured } from "./config.js";
-import { publisher, answers } from "./hostlink.js";
-import { seatWatch } from "./seats.js";
-import { stoppedScreen } from "./stopped.js";
-import { beforeGame, afterGame } from "./words.js";
-import { popup } from "./popup.js";
-import { keepAwake, letSleep } from "./awake.js";
-import * as pace from "./pace.js";
-import * as pause from "./pause.js";
-import * as guide from "./guide.js";
-import * as music from "./music.js";
-import * as room from "./room.js";
-import * as sound from "./sound.js";
+} from "./rooms.js?v=a8bbc89";
+import { saveScores, savedAt, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js?v=a8bbc89";
+import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js?v=a8bbc89";
+import { blankStats, normal, countGame, toIntroduce, guestReads, keepGuestReads } from "./profile.js?v=a8bbc89";
+import { byId, byName, chooseTable, levelOf, iconFor, iconSvg } from "./generals.js?v=a8bbc89";
+import { kept, ended, keeper, forget, markOf, CannotResume } from "./resume.js?v=a8bbc89";
+import { openReview } from "./review.js?v=a8bbc89";
+import { getSupabase } from "./supabaseClient.js?v=a8bbc89";
+import { isSupabaseConfigured } from "./config.js?v=a8bbc89";
+import { publisher, answers } from "./hostlink.js?v=a8bbc89";
+import { seatWatch } from "./seats.js?v=a8bbc89";
+import { stoppedScreen } from "./stopped.js?v=a8bbc89";
+import { beforeGame, afterGame } from "./words.js?v=a8bbc89";
+import { popup } from "./popup.js?v=a8bbc89";
+import { keepAwake, letSleep } from "./awake.js?v=a8bbc89";
+import * as pace from "./pace.js?v=a8bbc89";
+import * as pause from "./pause.js?v=a8bbc89";
+import * as guide from "./guide.js?v=a8bbc89";
+import * as music from "./music.js?v=a8bbc89";
+import * as room from "./room.js?v=a8bbc89";
+import * as sound from "./sound.js?v=a8bbc89";
 
 const ui = new Table();
 const session = loadSession();
@@ -130,7 +130,7 @@ $("btn-share")?.addEventListener("click", async () => {
   sound.click();
   b.disabled = true;
   try {
-    const { winPicture, sharePicture } = await import("./picture.js");
+    const { winPicture, sharePicture } = await import("./picture.js?v=a8bbc89");
     await sharePicture(await winPicture(end.win));
   } catch (e) { console.error(e); } finally { b.disabled = false; }
 });

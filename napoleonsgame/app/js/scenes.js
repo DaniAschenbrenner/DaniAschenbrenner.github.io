@@ -24,8 +24,8 @@
  * scene is part of the noises, so it follows their switch. Like everything
  * else it fails quietly: no Web Audio, no files, and the story is silent.
  */
-import { shared, soundOn, onSoundChange } from "./sound.js";
-import * as music from "./music.js";
+import { shared, soundOn, onSoundChange } from "./sound.js?v=a8bbc89";
+import * as music from "./music.js?v=a8bbc89";
 
 /**
  * Each piece's scene. `beds` loop for as long as it is open, each [file,

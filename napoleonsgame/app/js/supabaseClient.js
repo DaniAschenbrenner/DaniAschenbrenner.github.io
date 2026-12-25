@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "./config.js";
+import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "./config.js?v=a8bbc89";
 
 let client = null;                         // a promise of it, so two asking at once share one
 
@@ -14,7 +14,7 @@ export async function getSupabase() {
       "This game is not connected yet. Paste your Supabase project URL and anon key into js/config.js (see README.md)."
     );
   }
-  client ??= import("./vendor/supabase-2.58.0.js")
+  client ??= import("./vendor/supabase-2.58.0.js?v=a8bbc89")
     .then(() => globalThis.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY))
     .catch((e) => { client = null; throw e; });       // offline, say: try again next time
   return client;

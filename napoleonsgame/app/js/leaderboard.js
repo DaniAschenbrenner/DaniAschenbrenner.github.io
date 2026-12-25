@@ -31,11 +31,11 @@
  * Both are kept in Supabase (dani_scores, see README.md).
  */
 
-import { getSupabase } from "./supabaseClient.js";
-import { T_SCORES } from "./config.js";
-import { money } from "./engine/cards.js";
-import { GENERALS, iconSvg } from "./generals.js";
-import { popup, facts } from "./popup.js";
+import { getSupabase } from "./supabaseClient.js?v=a8bbc89";
+import { T_SCORES } from "./config.js?v=a8bbc89";
+import { money } from "./engine/cards.js?v=a8bbc89";
+import { GENERALS, iconSvg } from "./generals.js?v=a8bbc89";
+import { popup, facts } from "./popup.js?v=a8bbc89";
 
 export const BOTS = "BOTS";
 
@@ -421,11 +421,16 @@ export function boardRow(r, { fresh = null, own = null, solo = false, me = false
     name.addEventListener?.("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   }
   if (r.played_at) {
-    const date = cell(who, "board-date", fmtDate(r.played_at));
-    if (solo && oldVersion(r.played_at)) cell(date, "board-old", "old version");
+    cell(who, "board-date", fmtDate(r.played_at));
   }
-  cell(row, "board-score", money(r.score));
+  cell(row, "board-score", scoreText(r.score));
   return row;
+}
+
+/** A score as the leaderboard writes it: millions always to two places, £1.90m. */
+export function scoreText(n) {
+  const v = Number(n) || 0;
+  return Math.abs(v) < 1_000_000 ? money(v) : `${v < 0 ? "-" : ""}£${(Math.abs(v) / 1_000_000).toFixed(2)}m`;
 }
 
 /* ---------------- a player, from the board ---------------- */
@@ -458,13 +463,13 @@ export async function showPlayer(usernameKey, shownName = "") {
     h.className = "smallcaps player-name";
     h.textContent = data.username;
     body.append(h, facts([
-      ["Highest score", money(Number(data.best) || 0).toUpperCase()],
+      ["Highest score", scoreText(Number(data.best) || 0).toUpperCase()],
       ["Games played", String(data.games ?? 0)],
       // A database without this yet says nothing about it.
       ...(data.met == null ? [] : [["Generals met", `${data.met} of ${GENERALS.length}`]]),
       ["Joined", fmtDate(data.joined)],
     ]));
-    await listScores(body, usernameKey, 16, "Best scores");
+    await listScores(body, usernameKey, 8, "8 best scores");
   } catch (e) {
     console.error(e);
     body.innerHTML = "";
@@ -485,7 +490,7 @@ async function listScores(host, usernameKey, count, title) {
   list.className = "player-scores";
   for (const r of data) {
     const li = document.createElement("li");
-    for (const [cls, text] of [["ps-rank", String(r.place)], ["ps-date", fmtDate(r.played_at)], ["ps-score", money(Number(r.score))]]) {
+    for (const [cls, text] of [["ps-rank", String(r.place)], ["ps-date", fmtDate(r.played_at)], ["ps-score", scoreText(Number(r.score))]]) {
       const c = document.createElement("span");
       c.className = cls;
       c.textContent = text;
