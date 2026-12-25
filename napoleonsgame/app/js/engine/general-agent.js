@@ -78,7 +78,7 @@ export const WORST = {
 };
 
 /**
- * A general's dials from their strength (`level`, 0 for Yi to 15 for
+ * A general's dials from their strength (`level`, 0 for Montezuma to 15 for
  * Napoleon) and their character: `risk` (0 cautious .. 1 reckless) and
  * `bluff` (0 honest .. 1 a bluffer), as in generals.js.
  */

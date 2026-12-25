@@ -68,7 +68,7 @@ const TRACKS = {
   },
 };
 const VERSION = "v2";
-const LEVEL = 0.12;                       // the whole of it, under the noises
+const LEVEL = 0.09;                       // the whole of it, under the noises
 
 let fallback = true;                      // what this page starts with, unasked
 let stored = null;                        // what this phone was last told
@@ -90,6 +90,9 @@ let sources = [];
 let loading = null;
 let buffers = null;
 let tense = false;
+let startedAt = 0;                        // when what is playing started, and how far into the piece
+let startedFrom = 0;
+let level = 1;                            // of LEVEL: the piece after a win is quieter
 let held = false;                         // faded out for the end of the game
 let listening = false;
 let away = globalThis.document?.visibilityState === "hidden";  // this page is not the one in front
@@ -221,14 +224,45 @@ export function step(away_) {
     g.cancelScheduledValues(t);
     g.setValueAtTime(Math.max(g.value, 0.0001), t);
     if (aside) g.exponentialRampToValueAtTime(0.0001, t + 1.2);
-    else g.exponentialRampToValueAtTime(LEVEL, t + 2);
+    else g.exponentialRampToValueAtTime(LEVEL * level, t + 2);
   } catch { /* ignore */ }
 }
 
-/** The end of the evening: the music bows out while the money is counted. */
-export function fadeAway(seconds = 3) {
+/**
+ * The end of the evening: the music bows out while the money is counted. It
+ * plays to the end of the phrase it is in, four bars, sinking as it goes, and
+ * dies away there. `now`: no time for that, the page is going.
+ */
+export function fadeAway(seconds = 3, { now = false } = {}) {
   held = true;
-  stop(seconds);
+  if (now || !sources.length || !ac) { stop(seconds); return; }
+  const phrase = 4 * track.bar;
+  const into = (startedFrom + ac.currentTime - startedAt) % phrase;
+  const left = phrase - into;
+  // Hardly begun, or as good as over: to the end of the next one, or this.
+  stop(Math.max(1.5, left < 1.5 ? left + phrase / 2 : left), { phrase: true });
+}
+
+/** Back on a page that had faded its music out on the way somewhere else. */
+export function back() {
+  held = false;
+  refresh();
+}
+
+/**
+ * Your own win: the front page's piano, quietly, once the table's music has
+ * gone. Only for somebody who has the music on.
+ */
+export function encore() {
+  if (!musicOn()) return;
+  stop(1);
+  track = TRACKS[VERSION].home;
+  buffers = null;
+  loading = null;
+  tense = false;
+  level = 0.6;
+  held = false;
+  refresh();
 }
 
 function start() {
@@ -238,7 +272,7 @@ function start() {
   ac = shared_.ac;
   if (!buffers) {
     const wanted = track;
-    loading ??= load(ac, wanted).then(
+    loading ??= load(decoderFor(ac), wanted).then(
       (b) => { if (track === wanted) { buffers = b; loading = null; refresh(); } },
       () => { loading = null; },
     );
@@ -270,8 +304,26 @@ function start() {
     sources.push(src);
   }
   master.gain.setValueAtTime(0.0001, at);
-  if (!aside) master.gain.exponentialRampToValueAtTime(LEVEL, at + 2.5);
+  if (!aside) master.gain.exponentialRampToValueAtTime(LEVEL * level, at + 2.5);
+  startedAt = at;
+  startedFrom = from;
   tell({ playing: true });                // the game's other pages go quiet
+}
+
+/**
+ * What the music is decoded on. Three minutes of it, in two layers, unpacked
+ * at a phone's full rate is over 130 MB, and an iPhone short of memory closes
+ * the page for it; at this rate it is half that, and as quietly as it plays
+ * nothing is missed. A browser that won't have the rate gets the usual one.
+ */
+const RATE = 24_000;
+function decoderFor(fallbackTo) {
+  const Off = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
+  if (!Off) return fallbackTo ?? null;
+  for (const rate of [RATE, 44_100]) {
+    try { return new Off(2, 1, rate); } catch { /* the next */ }
+  }
+  return fallbackTo ?? null;
 }
 
 /**
@@ -282,9 +334,8 @@ function start() {
 function preload() {
   if (buffers || loading) return;
   try {
-    const Off = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
-    if (!Off) return;                     // load on the first tap instead
-    const decoder = new Off(2, 1, 44100);
+    const decoder = decoderFor();
+    if (!decoder) return;                 // load on the first tap instead
     const wanted = track;
     loading = load(decoder, wanted).then(
       (b) => { if (track === wanted) { buffers = b; loading = null; refresh(); } },
@@ -293,7 +344,7 @@ function preload() {
   } catch { /* load on the first tap instead */ }
 }
 
-function stop(seconds = 0.6) {
+function stop(seconds = 0.6, { phrase = false } = {}) {
   if (!sources.length || !ac) return;
   const going = sources;
   const gain = master;
@@ -304,9 +355,12 @@ function stop(seconds = 0.6) {
     const t = ac.currentTime;
     gain.gain.cancelScheduledValues(t);
     gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-    for (const s of going) s.stop(t + seconds + 0.05);
-    setTimeout(() => { try { gain.disconnect(); } catch { /* gone */ } }, (seconds + 0.2) * 1000);
+    // To the end of a phrase: still there for the last of it, and then let go.
+    const tail = phrase ? 0.9 : 0;
+    if (phrase) gain.gain.linearRampToValueAtTime(Math.max(gain.gain.value * 0.45, 0.0001), t + seconds);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds + tail);
+    for (const s of going) s.stop(t + seconds + tail + 0.05);
+    setTimeout(() => { try { gain.disconnect(); } catch { /* gone */ } }, (seconds + tail + 0.2) * 1000);
   } catch { /* ignore */ }
 }
 

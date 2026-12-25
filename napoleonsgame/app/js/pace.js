@@ -1,5 +1,5 @@
 /**
- * How fast the table goes: four sliders, each a time in seconds. Inside, each
+ * How fast the table goes: one slider for all of it, and behind "More", one each, a time in seconds. Inside, each
  * is a factor on the game's own timings, where 1 is the game as it always was,
  * so anybody who never opens the settings plays exactly the table they had.
  * The factor scales the same numbers rather than replacing them, so every
@@ -14,7 +14,7 @@
 const KEY = "dani_pace";
 
 /**
- * What each slider is, in the words the settings panel uses. `base` is the
+ * What each slider is called in the settings. `base` is the
  * time at a factor of 1, in seconds, and the slider runs from `min` to `max`
  * seconds in steps of `step`; the panel shows the time, because a factor
  * means nothing until you have sat through it. The computer players' times
@@ -24,24 +24,20 @@ const KEY = "dani_pace";
 export const DIALS = {
   auction: {
     label: "Time to bid",
-    hint: "How long you have before your go passes. Playing on your own there is no clock",
     // A little longer than the rulebook's feel by default (Dani, Dec 2026);
     // the clock only shows itself for the last five seconds (table.js).
     base: 20, min: 8, max: 40, step: 1,
   },
   cards: {
     label: "Computer players",
-    hint: "How long they take over a bid or a card",
     base: 3, min: 1, max: 6, step: 0.5, about: true,
   },
   showing: {
     label: "Cards on show",
-    hint: "How long a card stays up in the middle to be read",
     base: 2, min: 1, max: 4, step: 0.5,
   },
   motion: {
     label: "Animations",
-    hint: "Dealing, turning cards over, the hammer",
     // A shade slower than the game's own timings until somebody moves it:
     // the factor is still measured from `base`.
     base: 0.5, start: 0.65, min: 0.2, max: 1, step: 0.05,
@@ -95,6 +91,31 @@ export function factor(dial) {
   const d = DIALS[dial];
   return d ? seconds(dial) / d.base : 1;
 }
+
+/**
+ * One slider for the lot: the computer players, the cards on show and the
+ * animations, all quicker or slower together. Each step is a share of the
+ * times the game starts with.
+ */
+const TOGETHER = ["cards", "showing", "motion"];
+export const SPEEDS = [
+  { name: "Slowest", share: 1.6 }, { name: "Slower", share: 1.3 }, { name: "Normal", share: 1 },
+  { name: "Faster", share: 0.75 }, { name: "Fastest", share: 0.5 },
+];
+const start = (d) => d.start ?? d.base;
+const at = (dial, share) => {
+  const d = DIALS[dial];
+  return clamp(d, Math.round((start(d) * share) / d.step) * d.step);
+};
+
+export function setSpeed(i) {
+  const s = SPEEDS[i];
+  if (s) for (const dial of TOGETHER) setSeconds(dial, at(dial, s.share));
+}
+
+/** Which step they are all at, or -1 if they have been set one by one. */
+export const speed = () => SPEEDS.findIndex((s) =>
+  TOGETHER.every((dial) => Math.abs(seconds(dial) - at(dial, s.share)) < 1e-6));
 
 /** The bid countdown, in whole seconds, as this phone has it set. */
 export function bidSeconds() {

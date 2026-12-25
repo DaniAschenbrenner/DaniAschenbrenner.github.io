@@ -71,6 +71,8 @@ export const FILES = [MURMUR, ...Object.values(TAKES).flat()];
 // the bar averages about where the murmur does. None comes near a bid. Each
 // level in THINGS is set from its recording's own loudness, so they differ.
 const MURMUR_LEVEL = 0.12;
+// The whole room, brought down as far as the table's own noises were (Dani, Dec 2026).
+const ROOM_LEVEL = 0.72;
 const HUSHED = 0.35;                       // of the murmur, while a piece is up
 const WALL = 1400;                         // Hz: what gets through the wall
 const WALL_HUSHED = 800;
@@ -210,7 +212,7 @@ function start() {
   try { echo = makeRoom(ac, master); } catch { echo = null; }
 
   master.gain.setValueAtTime(0.0001, at);
-  master.gain.exponentialRampToValueAtTime(1, at + 3);
+  master.gain.exponentialRampToValueAtTime(ROOM_LEVEL, at + 3);
   next(6, 15);
 }
 
@@ -301,7 +303,9 @@ function preload() {
   let decoder = null;
   try {
     const Off = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
-    decoder = Off ? new Off(1, 1, 44100) : shared()?.ac;
+    // The murmur is long, and heard through a wall: half the rate, half the memory.
+    try { decoder = Off ? new Off(1, 1, 24000) : null; } catch { decoder = new Off(1, 1, 44100); }
+    decoder ??= shared()?.ac;
   } catch { decoder = shared()?.ac; }
   if (!decoder) return;
   const decode = (bytes) => new Promise((resolve) => {

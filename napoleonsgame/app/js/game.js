@@ -18,10 +18,11 @@ import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
   reopenRoom, setReady, readAnswer,
 } from "./rooms.js";
-import { saveScores, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js";
+import { saveScores, savedAt, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js";
 import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js";
 import { blankStats, normal, countGame, toIntroduce, guestReads, keepGuestReads } from "./profile.js";
 import { byId, byName, chooseTable, levelOf, iconFor, iconSvg } from "./generals.js";
+import { kept, ended, keeper, forget, markOf, CannotResume } from "./resume.js";
 import { openReview } from "./review.js";
 import { getSupabase } from "./supabaseClient.js";
 import { isSupabaseConfigured } from "./config.js";
@@ -66,6 +67,7 @@ const again = document.getElementById("btn-again");
 if (session?.mode === "online" && session.code) again.textContent = `Back to room ${session.code}`;
 again.addEventListener("click", async () => {
   if (session?.mode === "solo") {
+    forget();
     location.href = "game.html";
     return;
   }
@@ -79,10 +81,9 @@ again.addEventListener("click", async () => {
 /* ---------------- the end of a game ---------------- */
 
 /**
- * Three steps, each in place of the last: who won (table.js, until a tap); a
- * few lines of this month's leaderboard, with Play again and Main menu; and,
- * from there, the whole leaderboard, with the way back and, for a guest, Sign
- * up. `end` is what the last two show, once the score is in: `short` and
+ * Three steps, each in place of the last: who won (table.js, until a tap);
+ * your line of this month's leaderboard, with Play again and Home; and, from
+ * there, the whole leaderboard, with the way back and, for a guest, Sign up. `end` is what the last two show, once the score is in: `short` and
  * `full` each fill the board they are given.
  */
 let end = null;
@@ -97,7 +98,7 @@ function showEnd(step) {
   see("leaderboard", true);
   see("btn-board", !full && Boolean(end));
   see("end-ways", !full);
-  see("end-signup", full && end?.guest);
+  see("btn-signup", full && end?.guest);
   see("btn-end-back", full);
   $("overlay")?.classList.remove("winner", "yours");
   $("overlay")?.classList.toggle("full", full);
@@ -129,8 +130,8 @@ document.getElementById("btn-menu")?.addEventListener("click", async () => {
 function showRoomEnd(scores, me, at) {
   const total = scores?.find((sc) => sc.name === me)?.total ?? null;
   endWith({
-    short: (host) => fillShort(host, { code: session.code, name: me, score: total, at }),
-    full: (host) => fillBoard(host, session.code, { fresh: at }),
+    short: (host) => fillShort(host, { name: me, table: scores ?? [] }),
+    full: (host) => fillBoard(host, session.code, { fresh: at, mine: { name: me, score: total, at } }),
   });
 }
 
@@ -159,8 +160,19 @@ wireLeave({ note: "You can start again from the front page." });
 /* ---------------- the human at this phone ---------------- */
 
 /** Wraps the Table's questions up as an agent the engine can call. */
-function humanAgent() {
+function humanAgent(again = null) {
   const wrap = (fn) => async (req) => {
+    // A game being picked up again: what was answered last time, until it runs out.
+    if (again) {
+      const was = again.answer();
+      if (was) return was.value;
+      const value = await ask(fn, req);
+      again.answered(value);
+      return value;
+    }
+    return ask(fn, req);
+  };
+  const ask = async (fn, req) => {
     // Nothing is asked while something is up to be read.
     await pause.clear();
     ui.setView(req.view);
@@ -217,7 +229,7 @@ const PACE = {
 const LONG_THINK = 0.15;
 const LONG_THINK_MS = [1000, 2600];
 
-function pacedAgent(seed, general) {
+function pacedAgent(seed, general, live = () => true) {
   // Each general plays at their own strength, in their own character.
   const inner = generalAgent(paramsFor({ level: levelOf(general.id), risk: general.risk, bluff: general.bluff }), seed);
   const rng = makeRng(seed ^ 0x5bd1);
@@ -245,7 +257,7 @@ function pacedAgent(seed, general) {
   // `dial` is the speed setting it answers to: everything a computer player
   // does, bids and cards alike, goes with the one dial for them.
   const think = (range, dial) => {
-    if (!SLOW) return Promise.resolve();
+    if (!SLOW || !live()) return Promise.resolve();
     let ms = between(range) * tempo * pace.factor(dial);
     if ((range === PACE.bidOpen || range === PACE.bidRaise) && rng() < LONG_THINK) ms += between(LONG_THINK_MS);
     // And nobody moves while something is up to be read (pause.js).
@@ -320,14 +332,15 @@ async function wonAMonth() {
   }
 }
 
-/** Whether `usernameKey` is in this month's top ten. */
-async function inTopTen(usernameKey) {
-  if (!isSupabaseConfigured() || !usernameKey) return false;
+/** Whether `usernameKey` is in this month's top ten, and whether the month has the 25 games Tomyris wants. */
+async function topTen(usernameKey) {
+  const no = { in: false, busy: false };
+  if (!isSupabaseConfigured() || !usernameKey) return no;
   try {
-    const rows = await loadSoloPage({ since: monthStart(), from: 0, count: 10 });
-    return rows.some((r) => r.username_key === usernameKey);
+    const rows = await loadSoloPage({ since: monthStart(), from: 0, count: 25 });
+    return { in: rows.slice(0, 10).some((r) => r.username_key === usernameKey), busy: rows.length >= 25 };
   } catch {
-    return false;
+    return no;
   }
 }
 
@@ -345,35 +358,50 @@ const REVIEW = {
   ],
 };
 
+/** After the first general to come to the table: that each has a style, and where to keep what you make of it. */
+const STYLE = [
+  "Each general has a style of their own. Some take risks and some play safe. Some bluff.",
+  "Tap a player during the game to note down your guesses about them.",
+];
+
 async function runSolo() {
   // Signed in, your record is kept and earns you new generals; as a guest,
   // the first four every time and nothing kept.
   let account = session.guest ? null : signedIn();
+  // The page went away in the middle of a game (resume.js): back to it.
+  // Or at its very end: the ending again, and whatever of it was not saved yet.
+  const last = ended(account?.id);
+  const before = last ?? kept(account?.id);
   // What only the server can say is asked all at once, going by this phone's
   // copy of the record, and used below if the record still wants it: one wait
   // before the pack is opened rather than several in a row.
   let month = null;
   let top = null;
-  if (account) {
+  if (account && !before) {
     const known = normal(account.stats);
     if (!known.unlocked.includes("napoleon")) month = wonAMonth();
-    if (!known.flags.top10Asked) top = inTopTen(nameKey(account.username));
+    if (!known.flags.top10Asked || !known.unlocked.includes("tomyris")) top = topTen(nameKey(account.username));
     await settleLeftGame(account);
     account = (await fetchProfile().catch(() => null)) ?? signedIn() ?? account;
   }
-  let stats = account ? normal(account.stats) : blankStats();
+  let stats = last?.over.stats ? normal(last.over.stats) : account ? normal(account.stats) : blankStats();
   const me = account?.username?.slice(0, 14) || "You";
 
   // Napoleon has his own way to the table: top of the board for any month, once it is over.
-  if (account && !stats.unlocked.includes("napoleon") && await (month ?? wonAMonth())) {
+  if (account && !before && !stats.unlocked.includes("napoleon") && await (month ?? wonAMonth())) {
     stats.unlocked.push("napoleon");
+  }
+  // And Tomyris hers: a place in the month's top ten, once it has 25 games in it.
+  if (account && !before && !stats.unlocked.includes("tomyris")) {
+    const now = await (top ?? topTen(nameKey(account.username)));
+    if (now.in && now.busy) stats.unlocked.push("tomyris");
   }
 
   // Who sits down: everybody newly come to the table first, then a draw that
   // favours the strongest you have earned.
   const seats = Math.min(4, Math.max(2, Math.round(Number(session.players) || 4) - 1));
-  const fresh = account ? toIntroduce(stats) : [];
-  const table = chooseTable(stats, seats, { fresh });
+  const fresh = account && !before ? toIntroduce(stats) : [];
+  const table = before?.table ?? chooseTable(stats, seats, { fresh });
   const introduce = fresh.filter((id) => table.includes(id))
     // Napoleon last: his entrance is the grand one.
     .sort((x, y) => (x === "napoleon") - (y === "napoleon"));
@@ -381,8 +409,33 @@ async function runSolo() {
   // Never two players of one name: a username that is a general's is "You".
   const shownMe = generals.some((g) => g.name.toLowerCase() === me.toLowerCase()) ? "You" : me;
   const names = [shownMe, ...generals.map((g) => g.name)];
-  const seed = Math.floor(Math.random() * 1e9);
-  const agents = [humanAgent(), ...generals.map((g, i) => pacedAgent(seed + (i + 1) * 977, g))];
+  const seed = before?.seed ?? Math.floor(Math.random() * 1e9);
+
+  // Every answer kept as it is given; and a game being picked up again played
+  // through to where it was with nothing shown, then shown from there.
+  const keep = keeper({ userId: account?.id ?? null, seed, table }, before?.answers);
+  const left = [...(before?.answers ?? [])];
+  let live = !before;
+  let steps = 0;
+  const goLive = () => { live = true; ui.setView(viewFor(s, "p0")); ui.drawLog(s.log); };
+  const caughtUp = () => {
+    if (live) return true;
+    if (s.log.length > steps) {
+      steps = s.log.length;
+      if (steps === before.steps && markOf(s) !== before.mark) throw new CannotResume("not the same game");
+    }
+    if (!left.length && steps >= before.steps) goLive();
+    return live;
+  };
+  const again = {
+    answer() {
+      if (left.length) return { value: left.shift() };
+      if (!live) goLive();
+      return null;
+    },
+    answered: keep.answered,
+  };
+  const agents = [humanAgent(again), ...generals.map((g, i) => pacedAgent(seed + (i + 1) * 977, g, () => live))];
 
   // Your read on each of them, kept from game to game.
   const reads = account ? stats.reads : guestReads();
@@ -400,7 +453,15 @@ async function runSolo() {
   };
 
   // The head you are shown with, should you win.
-  if (account) ui.youIcon = iconFor(stats, account.icon, account.username);
+  ui.youIcon = iconFor(account?.icon);
+
+  if (last) {
+    wireLeave({ note: "", before: forget });
+    ui.setView(last.over.view);
+    ui.drawLog(last.over.log);
+    ui.showScores(last.over.scores, last.over.winners);
+    return settle(last.over, keep.over(last.over), account);
+  }
 
   // What the game did, for the record: the least money you had, the most
   // pieces you held at once, and whether you traded a Fake for the million.
@@ -432,14 +493,17 @@ async function runSolo() {
     hooks: {
       onLog: () => {
         watch();
+        const on = caughtUp();
+        if (!s.over) keep.moved(s, guide.state(), on);
+        if (!on) return;
         ui.setView(viewFor(s, "p0"));
         ui.drawLog(s.log);
         if (!ui.awaiting && !s.over) ui.showWaiting(playingLine(s, "p0"));
       },
       // A chapter of the evening: the game waits until it has been said.
-      onStory: (e) => ui.tell(e),
+      onStory: (e) => (live ? ui.tell(e) : null),
       // And each go waits for anything done to you to be read first.
-      beforeTurn: () => ui.beforeTurn(),
+      beforeTurn: () => (live ? ui.beforeTurn() : null),
     },
   });
 
@@ -454,6 +518,7 @@ async function runSolo() {
         : "This game won't go on the board. The next one starts from scratch."),
   });
   ui.onLeave = async () => {
+    keep.stop();
     if (lateNow()) {
       keepLive(null);
       const { stats: next } = countGame(stats, { abandoned: true, opponents: table.map((id) => ({ id })) });
@@ -468,25 +533,52 @@ async function runSolo() {
   // Before the pack is opened: anybody new to the table, introduced.
   for (const id of introduce) {
     const g = byId.get(id);
-    await guide.announce(g.why, { guest: id === "napoleon" ? null : g });
+    // With the first of them, once: that they differ, and where to note how.
+    const lines = stats.flags.styleTold ? g.why : [...g.why, ...STYLE];
+    stats.flags.styleTold = true;
+    sound.knockKnock();
+    await guide.announce(lines, { guest: g });
     stats.introduced.push(id);
   }
   if (introduce.length && account) saveProfile({ stats });
 
   // A word about a review, once.
-  if (account && !stats.flags.top10Asked && await (top ?? inTopTen(nameKey(account.username)))) {
+  if (account && !before && !stats.flags.top10Asked && (await (top ?? topTen(nameKey(account.username)))).in) {
     stats.flags.top10Asked = true;
     saveProfile({ stats });
     await guide.announce(REVIEW.top10, { action: { label: "Write a review", run: () => openReview() } });
-  } else if (account && !stats.flags.top10Asked && !stats.flags.wins25Asked && stats.wins >= 25) {
+  } else if (account && !before && !stats.flags.top10Asked && !stats.flags.wins25Asked && stats.wins >= 25) {
     stats.flags.wins25Asked = true;
     saveProfile({ stats });
     await guide.announce(REVIEW.wins25, { action: { label: "Write a review", run: () => openReview() } });
   }
 
+  // The moment it is over, before any of it is shown: how it ended, kept.
+  let result = null;
+  let note = null;
+  const finish = () => {
+    const game = gameOf(s, table, track);
+    if (account) ({ stats } = countGame(stats, game));
+    result = {
+      game, stats: account ? stats : null, players: names.length, end: Date.now(),
+      view: viewFor(s, "p0"), log: s.log, scores: s.scores, winners: s.winners,
+    };
+    note = keep.over(result);
+  };
+
   // A first game opens with Napoleon saying what the evening is about.
-  await guide.intro();
-  await play(s, () => viewFor(s, "p0"));
+  if (before) guide.restore(before.said);
+  else await guide.intro();
+  try {
+    await play(s, () => viewFor(s, "p0"), () => live, finish);
+  } catch (e) {
+    // Still on the way back to where it was, whatever went wrong is the kept
+    // game's doing (another version of the rules, most likely): a new one is dealt.
+    if (live && !(e instanceof CannotResume)) throw e;
+    console.error(e);
+    keep.stop();
+    return runSolo();
+  }
   keepLive(null);
   // Played to the end: the next game is not a first one.
   // (and "Play again" starts from this same session).
@@ -496,8 +588,13 @@ async function runSolo() {
     saveSession(session);
   }
 
+  await settle(result, note, account);
+}
+
+/** What a finished game was, for the record. */
+function gameOf(s, table, track) {
   const mine = s.scores.find((sc) => sc.id === "p0");
-  const game = {
+  return {
     score: mine.total,
     won: mine.total === Math.max(...s.scores.map((sc) => sc.total)),
     lowest: track.lowest,
@@ -505,38 +602,53 @@ async function runSolo() {
     fakeForMillion: track.fakeForMillion,
     opponents: table.map((id, i) => ({ id, score: s.scores.find((sc) => sc.id === `p${i + 1}`)?.total ?? 0 })),
   };
+}
 
+/**
+ * A finished game, saved, and your place shown. `note` keeps what has been
+ * done so far (resume.js), so a page that goes away half way through this
+ * comes back and does the rest, and nothing twice.
+ */
+async function settle(result, note, account) {
+  const { game, stats, players } = result;
   // Only you go on the board, never the generals. The tests play with `test`
   // set, so they never write to the real one.
-  let when = null;
+  let when = result.when ?? null;
   if (account) {
-    const { stats: next } = countGame(stats, game);
-    stats = next;
-    // With no icon chosen, the one you are shown with is kept, so everybody
-    // else sees it on the board too.
-    if (!account.icon) account.icon = iconFor(stats, null, account.username);
-    await saveProfile({ stats, icon: account.icon });
-    if (!session.test) {
-      when = await saveScores(SOLO, [{ name: me, total: mine.total }], { userId: account.id, players: names.length })
-        .catch((e) => { console.error(e); return null; });
+    if (!result.recorded) {
+      await saveProfile({ stats });
+      note({ recorded: true });
+    }
+    if (!session.test && !when) {
+      try {
+        // Sent once already, and never heard back: look before sending it again.
+        if (result.sent) when = await savedAt(SOLO, account.username, game.score, result.end);
+        if (!when) {
+          note({ sent: true });
+          when = await saveScores(SOLO, [{ name: account.username.slice(0, 14), total: game.score }], { userId: account.id, players });
+        }
+        note({ when });
+      } catch (e) {
+        console.error(e);
+      }
     }
   } else {
     // A guest's result waits here in case they sign up straight away.
-    try { localStorage.setItem("dani_pending_result", JSON.stringify({ game, players: names.length, at: Date.now() })); } catch { /* private window */ }
+    try { localStorage.setItem("dani_pending_result", JSON.stringify({ game, players, at: result.end })); } catch { /* private window */ }
   }
-  showYourPlace({ score: mine.total, at: when, account, stats });
+  showYourPlace({ score: game.score, at: when, account });
 }
 
 /** The end of a game on your own: the board against the computer, where a guest is shown but not kept. */
-function showYourPlace({ score, at, account, stats }) {
+function showYourPlace({ score, at, account }) {
   const you = {
     name: account?.username ?? "Guest", score, at,
-    icon: account ? iconFor(stats, account.icon, account.username) : null,
+    icon: iconFor(account?.icon),
   };
   endWith({
     guest: !account,
-    short: (host) => fillShort(host, { code: SOLO, ...you }),
-    full: (host) => fillBoard(host, SOLO, { fresh: at, guest: account ? null : you }),
+    short: (host) => fillShort(host, { ...you, guest: !account }),
+    full: (host) => fillBoard(host, SOLO, { fresh: at, guest: account ? null : you, mine: { name: you.name, score, at } }),
   });
 }
 
@@ -552,12 +664,14 @@ function playingLine(s, me) {
 }
 
 /** Shared end-to-end loop for solo and host. */
-async function play(s, myView) {
-  ui.setView(myView());
+async function play(s, myView, live = () => true, over = null) {
+  if (live()) ui.setView(myView());
   keepAwake();
   await runOpening(s);
   while (!s.over) await takeTurn(s);
+  if (!live()) throw new CannotResume("it ended before it got there");
   letSleep();
+  over?.();
   ui.setView(myView());
   ui.drawLog(s.log);
   ui.showScores(s.scores, s.winners);

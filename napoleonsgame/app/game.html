@@ -31,12 +31,15 @@
 <link rel="modulepreload" href="js/music.js">
 <link rel="modulepreload" href="js/pace.js">
 <link rel="modulepreload" href="js/pause.js">
+<link rel="modulepreload" href="js/popup.js">
 <link rel="modulepreload" href="js/profile.js">
+<link rel="modulepreload" href="js/resume.js">
 <link rel="modulepreload" href="js/review.js">
 <link rel="modulepreload" href="js/room.js">
 <link rel="modulepreload" href="js/rooms.js">
 <link rel="modulepreload" href="js/session.js">
 <link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/spread.js">
 <link rel="modulepreload" href="js/supabaseClient.js">
 <link rel="modulepreload" href="js/table.js">
 </head>
@@ -88,14 +91,14 @@
       <button class="banker" id="banker" type="button" title="What has happened">
         <div class="bank-slot">
           <div class="deck-stack" id="bank-deck"></div>
-          <span class="stack-n" id="bank-deck-n">24</span>
+          <span class="stack-n" id="bank-deck-n">&nbsp;</span>
         </div>
         <div class="bank-slot">
           <div class="deck-stack" id="bank-pieces"></div>
           <div class="deck-top" id="deck-top"></div>
           <!-- The pieces and their values always number the same, so one count
                serves both, set between the two decks. -->
-          <span class="stack-n stack-n-between" id="bank-pieces-n">8</span>
+          <span class="stack-n stack-n-between" id="bank-pieces-n">&nbsp;</span>
         </div>
         <div class="bank-slot">
           <div class="deck-stack" id="bank-pool"></div>
@@ -139,14 +142,14 @@
        game.js. -->
   <div class="board hidden" id="leaderboard"></div>
   <button class="link-quiet end-board hidden" id="btn-board" type="button">Full leaderboard</button>
-  <div class="btn-row hidden" id="end-ways">
+  <div class="btn-row end-ways hidden" id="end-ways">
     <button class="btn" id="btn-again">Play again</button>
-    <button class="btn btn-ghost" id="btn-menu" type="button">Main menu</button>
+    <button class="btn-home" id="btn-menu" type="button">
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 2.6 11.4h2.6V20.4h5v-5.6h3.6v5.6h5v-9h2.6z" class="fill"/></svg>
+      <span>Home</span>
+    </button>
   </div>
-  <div class="save-result hidden" id="end-signup">
-    <button class="btn" id="btn-signup" type="button">Sign up</button>
-    <p class="save-note">to save your result</p>
-  </div>
+  <button class="link-quiet hidden" id="btn-signup" type="button">Sign up to save it</button>
   <button class="link-back end-back hidden" id="btn-end-back" type="button">Back</button>
 </div>
 
@@ -202,10 +205,12 @@
   </div>
 </div>
 
-<!-- How fast the table goes (medium is the game as it always was), and the music. -->
+<!-- How fast the table goes, and whether Napoleon explains it. -->
 <div class="overlay hidden" id="settings-overlay">
-  <h2 class="smallcaps" style="text-align:center;margin:0 0 10px">Settings</h2>
-  <div class="overlay-body pace-list" id="settings-list"></div>
+  <div class="overlay-body settings-body">
+    <h2 class="smallcaps settings-title">Settings</h2>
+    <div class="pace-list" id="settings-list"></div>
+  </div>
   <div class="overlay-foot btn-row">
     <button class="link-back" id="btn-close-settings" type="button">Back</button>
   </div>
@@ -222,6 +227,12 @@
     <button class="btn" id="btn-stay">Stay</button>
     <button class="btn btn-ghost" id="btn-go">Leave</button>
   </div>
+</div>
+
+<!-- A phone on its side: the game is made for one held upright. -->
+<div class="upright" aria-hidden="true">
+  <svg class="ico" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.6h2"/></svg>
+  <p>Turn your phone upright</p>
 </div>
 
 <script type="module" src="js/game.js"></script>

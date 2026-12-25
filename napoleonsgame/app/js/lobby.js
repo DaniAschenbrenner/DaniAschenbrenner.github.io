@@ -11,8 +11,9 @@ import {
   someoneElses, sendReset, openReset, newPassword, deleteAccount, requestPackCode, AccountError,
 } from "./account.js";
 import { normal, blankStats, countGame } from "./profile.js";
-import { GENERALS, byId, iconSvg, iconFor, iconChoices, rate } from "./generals.js";
-import { openReview } from "./review.js";
+import { GENERALS, byId, iconSvg, iconFor, iconChoices, rate, ahead as beating } from "./generals.js";
+import { popup, facts } from "./popup.js";
+import { forget } from "./resume.js";
 import { isSupabaseConfigured, RESET_READY } from "./config.js";
 import { PIECES, money } from "./engine/cards.js";
 import { pieceCard, preloadCards } from "./cardviews.js";
@@ -49,8 +50,7 @@ function show(which) {
   // The pieces fanned out belong to the front door only: the screens behind
   // it are a few choices each, and nothing else.
   document.body.classList.toggle("at-start", which === "start");
-  // And how many players is asked on a page with nothing else on it.
-  document.body.classList.toggle("at-solo", which === "solo");
+  globalThis.scrollTo?.(0, 0);
 }
 show("start");
 
@@ -117,7 +117,21 @@ for (const b of document.querySelectorAll("[data-back]")) {
   b.addEventListener("click", () => { noise(sound.click); show("start"); });
 }
 
+// Home, from anywhere behind the front door. In a room it gives up your seat,
+// so there it is asked first.
+$("btn-home").addEventListener("click", () => {
+  noise(sound.click);
+  if (!views.lobby.classList.contains("hidden")) return $("home-ask").classList.remove("hidden");
+  closeBoards();
+  intent = null;
+  show("start");
+});
+$("btn-home-stay").addEventListener("click", () => { noise(sound.click); $("home-ask").classList.add("hidden"); });
+$("btn-home-go").addEventListener("click", () => { $("home-ask").classList.add("hidden"); $("btn-leave").click(); });
+$("home-ask").addEventListener("click", (e) => { if (e.target === $("home-ask")) $("home-ask").classList.add("hidden"); });
+
 $("btn-create").addEventListener("click", () => {
+  noise(sound.click);
   if (!isSupabaseConfigured()) {
     return say($("start-msg"), "Not connected yet — see README.md. You can still play on your own.");
   }
@@ -170,17 +184,19 @@ $("players-pick").addEventListener("click", (e) => {
   if (!b) return;
   noise(sound.click);
   const who = account();
+  forget();                              // a game left off is not this one
   saveSession({
     mode: "solo", players: Number(b.dataset.players), guest: !who,
     learn: neverLearned() && !(normal(who?.stats).games > 0),
   });
-  location.href = "game.html";
+  sitDown();
 });
 
 /* ---------------- name ---------------- */
 
 // Back to whichever way in you came by.
 $("btn-name-back").addEventListener("click", () => {
+  noise(sound.click);
   intent = null;
   show("friends");
 });
@@ -191,7 +207,7 @@ $("btn-name-go").addEventListener("click", async () => {
   say($("name-msg"), "");
   const pack = $("pack-code").value.trim();
   if (intent === "create" && !pack) {
-    noise(sound.turnedAway);
+    noise(sound.click);                   // forgotten, not refused
     return say($("name-msg"), "Starting a room needs the pack code that came with the cards. Or join a friend's room with their room code.");
   }
   $("btn-name-go").disabled = true;
@@ -277,13 +293,14 @@ async function refreshSeats() {
     else if ([...seen.keys()].some((id) => !now.has(id))) noise(sound.getUp);
     else if (seats.some((s) => s.ready && seen.get(s.id) === false)) noise(sound.ready);
   }
+  const before = seen;
   seen = new Map(seats.map((s) => [s.id, s.ready]));
 
   const list = $("lobby-seats");
   list.innerHTML = "";
   for (const s of seats) {
     const li = document.createElement("li");
-    li.className = "seat";
+    li.className = "seat" + (before && !before.has(s.id) ? " come-in" : "");
 
     const name = document.createElement("span");
     name.className = "seat-name";
@@ -298,9 +315,9 @@ async function refreshSeats() {
     }
 
     // A tick once they are ready, and until then the ring it will go in.
-    li.insertAdjacentHTML("beforeend", `<svg class="ready-mark${s.ready ? " on" : ""}" viewBox="0 0 24 24" role="img" `
+    li.insertAdjacentHTML("beforeend", `<svg class="ready-mark${s.ready ? " on" : ""}${s.ready && before?.get(s.id) === false ? " just" : ""}" viewBox="0 0 24 24" role="img" `
       + `aria-label="${s.ready ? "ready" : "not ready yet"}">`
-      + (s.ready ? '<path d="M5 12.5l4.6 4.6L19 7.4"/>' : '<circle cx="12" cy="12" r="6"/>') + "</svg>");
+      + (s.ready ? '<path pathLength="1" d="M5 12.5l4.6 4.6L19 7.4"/>' : '<circle cx="12" cy="12" r="6"/>') + "</svg>");
 
     list.append(li);
   }
@@ -326,6 +343,7 @@ async function refreshSeats() {
 }
 
 $("btn-ready").addEventListener("click", async () => {
+  noise(sound.click);
   try { await setReady(me.id, !me.ready); } catch (e) { say($("lobby-msg"), e.message); }
 });
 
@@ -357,8 +375,21 @@ $("btn-leave").addEventListener("click", async () => {
 
 function goToTable() {
   unwatch?.();
-  location.href = "game.html";
+  sitDown();
 }
+
+/** To the table: the page goes dark and the piano with it, and the lamp comes up over the felt there (app.css). */
+function sitDown() {
+  document.body.classList.add("leaving");
+  music.fadeAway(0.45, { now: true });
+  setTimeout(() => { location.href = "game.html"; }, 420);
+}
+// Come back to with the browser's own Back: the page as it was, lit.
+globalThis.addEventListener?.("pageshow", (e) => {
+  if (!e.persisted) return;
+  document.body.classList.remove("leaving");
+  music.back();
+});
 
 /**
  * A guest whose browser closed in the middle of a friends' game: if it is
@@ -444,6 +475,7 @@ $("btn-who-next").addEventListener("click", async () => {
   const name = $("who-name").value.trim();
   if (!name) return say($("who-msg"), "Please put in your username or email.");
   if (!isSupabaseConfigured()) return say($("who-msg"), "Accounts are kept online, and this copy of the game is not.");
+  noise(sound.click);
   $("btn-who-next").disabled = true;
   try {
     // An email goes straight on: whether it has an account is not for saying.
@@ -543,8 +575,18 @@ $("btn-new-go").addEventListener("click", async () => {
   }
 });
 
-$("btn-privacy").addEventListener("click", () => { noise(sound.page); show("privacy"); });
-$("btn-privacy-back").addEventListener("click", () => { noise(sound.click); show("signUp"); });
+// What is kept, from signing up or from your profile; and, signed in, the way to be rid of it.
+function showKept() {
+  noise(sound.page);
+  delete $("btn-delete").dataset.sure;
+  $("btn-delete").textContent = "Delete my account";
+  $("btn-delete").classList.toggle("hidden", !account());
+  say($("delete-msg"), "");
+  show("privacy");
+}
+$("btn-privacy").addEventListener("click", showKept);
+$("btn-kept").addEventListener("click", showKept);
+$("btn-privacy-back").addEventListener("click", () => { noise(sound.click); show(account() ? "profile" : "signUp"); });
 
 /** Signed in (or just signed up): on to whatever it was for. */
 async function signedIn({ fresh = false } = {}) {
@@ -565,7 +607,7 @@ async function savePendingResult() {
   const who = account();
   if (!pending?.game || !who || Date.now() - pending.at > 6 * 3600_000) return false;
   const { stats } = countGame(normal(who.stats), pending.game);
-  await saveProfile({ stats, icon: who.icon ?? iconFor(stats, null, who.username) });
+  await saveProfile({ stats });
   try {
     await saveScores(SOLO, [{ name: who.username, total: pending.game.score }], { userId: who.id, players: pending.players });
   } catch (e) { console.error(e); }
@@ -589,80 +631,94 @@ const fmtDate = (iso) => {
 /** Your username and icon, your best and your games, and every general: met, or a secret still. */
 async function showProfile(note = "") {
   show("profile");
-  delete $("btn-delete").dataset.sure;
-  $("btn-delete").textContent = "Delete my account";
   say($("profile-msg"), note);
   drawProfile(account());
+  const was = picked;
   const fresh = await fetchProfile().catch(() => null);
-  if (fresh) drawProfile(fresh);
+  // An icon chosen while that was on its way: yours is the newer.
+  if (picked !== was) await saveProfile({ icon: picked.id });
+  if (fresh) drawProfile(account());
 }
+
+/** The last icon chosen on this page. */
+let picked = { id: null };
 
 function drawProfile(account) {
   if (!account) return;
   const stats = normal(account.stats);
-  const icon = iconFor(stats, account.icon, account.username);
-  $("profile-icon").innerHTML = iconSvg(icon, "gen-icon profile-icon-svg");
+  // Nothing chosen yet: an empty frame, as the generals' own wait empty below.
+  const icon = iconFor(account.icon);
+  $("profile-icon").innerHTML = iconSvg(icon, "profile-icon-svg") + PENCIL;
+  $("profile-icon").classList.toggle("empty", !icon);
   $("profile-name").textContent = account.username;
-  const can = iconChoices(stats);
-  $("profile-icon-hint").textContent = can.length ? "Tap your icon to change it" : "Beat a general to earn an icon";
-  $("profile-icon").disabled = !can.length;
   $("profile-best").textContent = stats.games ? money(stats.best) : "—";
   $("profile-games").textContent = String(stats.games);
   const list = $("profile-generals");
   list.innerHTML = "";
-  for (const g of GENERALS) {
-    const r = stats.records[g.id];
-    const met = (r?.played ?? 0) > 0;
+  // Whoever you have met first; the empty frames after them say nothing of who is still to come.
+  const known = (g) => (stats.records[g.id]?.played ?? 0) > 0;
+  for (const g of [...GENERALS.filter(known), ...GENERALS.filter((x) => !known(x))]) {
+    const met = known(g);
     const li = document.createElement("li");
-    li.className = "gen-frame" + (met ? "" : " unmet");
-    const frame = document.createElement("div");
-    frame.className = "gen-hang";
-    li.append(frame);
-    if (met) {
-      frame.innerHTML = iconSvg(g.id);
-      const line = (cls, text) => {
-        const n = document.createElement("span");
-        n.className = cls;
-        n.textContent = text;
-        li.append(n);
-      };
-      line("gen-name", g.name);
-      line("gen-rec", `${r.played} ${r.played === 1 ? "game" : "games"}`);
-      line("gen-rec", `${Math.round(rate(stats, g.id) * 100)}%`);
-    } else {
-      // Not met yet: an empty frame, and not a word about who it is for.
-      li.setAttribute("aria-label", "Not yet met");
-    }
     list.append(li);
+    if (!met) {
+      // Not met yet: an empty frame, and not a word about who it is for.
+      li.className = "gen-frame unmet";
+      li.innerHTML = '<div class="gen-hang"></div>';
+      li.setAttribute("aria-label", "Not yet met");
+      continue;
+    }
+    // Filled in once you beat them more often than not; an outline until then.
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "gen-frame";
+    b.innerHTML = `<span class="gen-hang">${iconSvg(g.id, "", { line: !beating(stats, g.id) })}</span>`
+      + `<span class="gen-name">${g.name}</span><span class="gen-rec">${percent(stats, g.id)}</span>`;
+    b.addEventListener("click", () => showGeneral(g, stats));
+    li.append(b);
   }
 }
 
-// Your icon: any general you are ahead of, right now. Once chosen it stays
-// yours, even if they later get the better of you.
+const PENCIL = '<svg class="pencil" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.2-5L15.6 4.6l3.8 3.8L8 19.8zM17 3.2l1.5-1.5 3.8 3.8L20.8 7z"/></svg>';
+const percent = (stats, id) => `${Math.round(rate(stats, id) * 100)}%`;
+
+/** A general you have met, tapped: how many games there have been between you. */
+function showGeneral(g, stats) {
+  noise(sound.click);
+  const pop = popup(g.name);
+  if (!pop) return;
+  pop.body.innerHTML = `${iconSvg(g.id, "player-icon", { line: !beating(stats, g.id) })}<h2 class="smallcaps player-name">${g.name}</h2>`;
+  pop.body.append(facts([["Games together", String(stats.records[g.id].played)], ["You finished higher", percent(stats, g.id)]]));
+}
+
+// Your icon: any general you are ahead of, right now, or none. Once chosen it
+// stays yours, even if they later get the better of you.
 $("profile-icon").addEventListener("click", () => {
   const who = account();
   if (!who) return;
-  const stats = normal(who.stats);
+  const can = iconChoices(normal(who.stats));
   const host = $("icon-pick");
   host.innerHTML = "";
-  for (const id of iconChoices(stats)) {
+  const choose = (id, inside) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "icon-choice" + (who.icon === id ? " on" : "");
-    b.innerHTML = `${iconSvg(id, "gen-icon")}<span>${byId.get(id).name}</span>`;
+    b.className = "icon-choice" + (iconFor(who.icon) === id ? " on" : "");
+    b.innerHTML = inside;
     b.addEventListener("click", async () => {
       noise(sound.page);
-      await saveProfile({ icon: id });
-      showProfile();
+      picked = { id };
+      saveProfile({ icon: id });
+      show("profile");
+      drawProfile(account());
     });
     host.append(b);
-  }
+  };
+  for (const id of can) choose(id, `${iconSvg(id)}<span>${byId.get(id).name}</span>`);
+  if (can.length || who.icon) choose(null, `${iconSvg(null)}<span>None</span>`);
   noise(sound.page);
   show("icons");
 });
 $("btn-icons-back").addEventListener("click", () => { noise(sound.click); show("profile"); });
-
-$("btn-review").addEventListener("click", () => { noise(sound.page); openReview(); });
 
 $("btn-logout").addEventListener("click", async () => {
   noise(sound.click);
@@ -677,7 +733,7 @@ $("btn-delete").addEventListener("click", async () => {
   if (!b.dataset.sure) {
     b.dataset.sure = "yes";
     b.textContent = "Tap again to delete everything";
-    say($("profile-msg"), "Your username, record, scores and reviews will be gone for good.");
+    say($("delete-msg"), "Your username, record, scores and reviews will be gone for good.");
     return;
   }
   b.disabled = true;
@@ -685,7 +741,7 @@ $("btn-delete").addEventListener("click", async () => {
     await deleteAccount();
     show("start");
   } catch (e) {
-    say($("profile-msg"), e.message);
+    say($("delete-msg"), e.message);
   } finally {
     b.disabled = false;
   }
@@ -760,6 +816,11 @@ if (location.hash === "#signup") {
 // One board for everybody against the computer, as two pages side by side --
 // this month and all time -- swiped between, or picked by the two words above
 // them, whose underline follows the page.
+const closeBoards = () => {
+  $("boards-overlay")?.classList.add("hidden");
+  document.body.classList.remove("at-boards");
+};
+
 (function boards() {
   const overlay = $("boards-overlay");
   const strip = $("board-swipe");
@@ -799,6 +860,7 @@ if (location.hash === "#signup") {
   $("btn-boards")?.addEventListener("click", () => {
     noise(sound.page);
     overlay.classList.remove("hidden");
+    document.body.classList.add("at-boards");
     page = 0;
     mark(0);
     go(0, false);
@@ -812,7 +874,7 @@ if (location.hash === "#signup") {
       fillBoard(p, SOLO, { only: i === 0 ? "month" : "all" });
     });
   });
-  $("btn-close-boards")?.addEventListener("click", () => { noise(sound.click); overlay.classList.add("hidden"); });
+  $("btn-close-boards")?.addEventListener("click", () => { noise(sound.click); closeBoards(); });
 })();
 
 /* ---------------- the pieces, to flick through ---------------- */
@@ -948,6 +1010,7 @@ if (location.hash === "#signup") {
     const card = item.querySelector(".card");
     const shown = !item.classList.contains("turned");
     item.classList.toggle("turned", shown);
+    track.classList.toggle("reading", shown);      // over the page, not pushing it down
     item.setAttribute("aria-pressed", String(shown));
     card?.classList.toggle("down", shown);
     card?.classList.add("flip");

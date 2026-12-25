@@ -35,8 +35,9 @@
 <link rel="modulepreload" href="js/leaderboard.js">
 <link rel="modulepreload" href="js/lobby.js">
 <link rel="modulepreload" href="js/music.js">
+<link rel="modulepreload" href="js/popup.js">
 <link rel="modulepreload" href="js/profile.js">
-<link rel="modulepreload" href="js/review.js">
+<link rel="modulepreload" href="js/resume.js">
 <link rel="modulepreload" href="js/rooms.js">
 <link rel="modulepreload" href="js/scenes.js">
 <link rel="modulepreload" href="js/session.js">
@@ -65,6 +66,13 @@
   <!-- The leaderboard, a tap away rather than down the bottom of the page:
        the cup, and the word beside it so nobody has to guess what it is. -->
   <div class="corner corner-left">
+    <!-- Behind the front door these two give way to the way home. -->
+    <button class="tab tab-board" id="btn-home" type="button">
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.2 2.6 11.4h2.6V20.4h5v-5.6h3.6v5.6h5v-9h2.6z" class="fill"/>
+      </svg>
+      <span>Home</span>
+    </button>
     <button class="tab tab-board" id="btn-boards" type="button">
       <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z" class="fill"/>
@@ -106,29 +114,29 @@
   <!-- start: two ways in, and nothing else -->
   <section id="view-start">
     <div class="ways">
-      <button class="btn btn-ghost btn-way" id="btn-single" type="button">
+      <button class="btn-way" id="btn-single" type="button">
         <!-- One person. -->
         <svg class="ico ico-way" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8.2" r="3.4"/><path d="M5.8 19.5a6.2 6.2 0 0 1 12.4 0"/>
+          <circle cx="12" cy="7.2" r="4.4"/><path d="M4 21.4a8 8 0 0 1 16 0"/>
         </svg>
-        <span class="way-words"><span>Single player</span><small class="way-time">~4 min</small></span>
+        <span class="way-words"><span>Single<br>player</span><svg class="ico way-on" viewBox="0 0 12 24" aria-hidden="true"><path d="M3 6l6 6-6 6"/></svg></span>
       </button>
-      <button class="btn btn-ghost btn-way" id="btn-friends" type="button">
+      <button class="btn-way" id="btn-friends" type="button">
         <!-- A group: one in front, two behind. -->
-        <svg class="ico ico-way" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8.6" r="3.1"/><path d="M6.4 19.5a5.6 5.6 0 0 1 11.2 0"/>
-          <circle cx="5.4" cy="10.2" r="2.2"/><path d="M1.6 17.4a4 4 0 0 1 4.9-3.5"/>
-          <circle cx="18.6" cy="10.2" r="2.2"/><path d="M22.4 17.4a4 4 0 0 0-4.9-3.5"/>
+        <svg class="ico ico-way ico-three" viewBox="0 0 36 24" aria-hidden="true">
+          <circle cx="18" cy="7.2" r="4.4"/><path d="M10 21.4a8 8 0 0 1 16 0"/>
+          <path d="M11.4 11.2a3.7 3.7 0 1 1 .6-5.6M3 20a6.6 6.6 0 0 1 7.6-6.2"/>
+          <path d="M24.6 11.2a3.7 3.7 0 1 0-.6-5.6M33 20a6.6 6.6 0 0 0-7.6-6.2"/>
         </svg>
-        <span class="way-words"><span>Play with friends</span><small class="way-time">~8 min</small></span>
+        <span class="way-words"><span>With<br>friends</span><svg class="ico way-on" viewBox="0 0 12 24" aria-hidden="true"><path d="M3 6l6 6-6 6"/></svg></span>
       </button>
     </div>
   </section>
 
   <!-- with friends: start a room as the host, or join one as a guest -->
   <section id="view-friends" class="hidden">
-    <div class="setup">
-      <h2 class="setup-title">Play with friends</h2>
+    <div class="setup setup-friends">
+      <h2 class="sr-only">With friends</h2>
 
       <div class="opt">
         <p class="opt-label">Host a game</p>
@@ -160,20 +168,22 @@
        game. Who they are, and how good, is the generals' business
        (js/generals.js). -->
   <section id="view-solo" class="hidden">
-    <div class="seats-pick" id="players-pick">
-        <h2 class="opt-label">Players</h2>
+    <div class="seats-pick">
+      <h2 class="opt-label">Players</h2>
+      <div class="seats-row" id="players-pick">
         <button class="seats-btn" type="button" data-players="3" aria-label="3 players">
           <span class="seats-n">3</span>
-          <svg class="ico seats-ico" viewBox="0 0 36 24" style="width:51px" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
+          <svg class="ico seats-ico" viewBox="0 0 36 24" style="--n:3" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
         </button>
         <button class="seats-btn" type="button" data-players="4" aria-label="4 players">
           <span class="seats-n">4</span>
-          <svg class="ico seats-ico" viewBox="0 0 48 24" style="width:68px" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="42" cy="8.2" r="3.1"/><path d="M37.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
+          <svg class="ico seats-ico" viewBox="0 0 48 24" style="--n:4" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="42" cy="8.2" r="3.1"/><path d="M37.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
         </button>
         <button class="seats-btn" type="button" data-players="5" aria-label="5 players">
           <span class="seats-n">5</span>
-          <svg class="ico seats-ico" viewBox="0 0 60 24" style="width:85px" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="42" cy="8.2" r="3.1"/><path d="M37.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="54" cy="8.2" r="3.1"/><path d="M49.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
+          <svg class="ico seats-ico" viewBox="0 0 60 24" style="--n:5" aria-hidden="true"><circle cx="6" cy="8.2" r="3.1"/><path d="M1.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="18" cy="8.2" r="3.1"/><path d="M13.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="30" cy="8.2" r="3.1"/><path d="M25.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="42" cy="8.2" r="3.1"/><path d="M37.2 20a4.8 4.8 0 0 1 9.6 0"/><circle cx="54" cy="8.2" r="3.1"/><path d="M49.2 20a4.8 4.8 0 0 1 9.6 0"/></svg>
         </button>
+      </div>
     </div>
     <button class="link-back" type="button" data-back>Back</button>
   </section>
@@ -186,8 +196,8 @@
         <div class="stack">
           <input class="field" id="who-name" placeholder="USERNAME OR EMAIL" maxlength="200"
                  autocomplete="username" autocapitalize="off" spellcheck="false" aria-labelledby="who-heading">
-          <button class="btn" id="btn-who-next" type="button">Next</button>
         </div>
+        <button class="btn btn-go" id="btn-who-next" type="button">Next</button>
       </div>
       <p class="msg" id="who-msg"></p>
     </div>
@@ -202,8 +212,8 @@
         <div class="stack">
           <input class="field" id="pass-word" type="password" placeholder="PASSWORD"
                  autocomplete="current-password" aria-labelledby="pass-heading">
-          <button class="btn" id="btn-pass-go" type="button">Sign in</button>
         </div>
+        <button class="btn btn-go" id="btn-pass-go" type="button">Sign in</button>
         <div class="quiet-links hidden" id="forgot-row">
           <button class="link-quiet" id="btn-forgot" type="button">Forgot your password?</button>
         </div>
@@ -221,8 +231,8 @@
         <div class="stack">
           <input class="field field-secret" id="reset-pass" type="text" placeholder="NEW PASSWORD" autocomplete="off"
                  autocapitalize="off" autocorrect="off" spellcheck="false" aria-labelledby="reset-heading">
-          <button class="btn" id="btn-reset-go" type="button">Save</button>
         </div>
+        <button class="btn btn-go" id="btn-reset-go" type="button">Save</button>
         <p class="opt-hint">At least 8 characters.</p>
       </div>
       <p class="msg" id="reset-msg"></p>
@@ -245,8 +255,8 @@
                  autocapitalize="off" spellcheck="false" aria-label="Email">
           <input class="field field-secret" id="new-pass" type="text" placeholder="PASSWORD" autocomplete="off"
                  autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password, your own choice">
-          <button class="btn" id="btn-new-go" type="button">Sign up</button>
         </div>
+        <button class="btn btn-go" id="btn-new-go" type="button">Sign up</button>
         <p class="opt-hint" id="sign-up-hint">Your username is the name on the leaderboard. Choose any password of at least 8 characters.</p>
         <div class="quiet-links" id="sign-up-links">
           <button class="link-quiet" id="btn-have-account" type="button">Already signed up?</button>
@@ -266,7 +276,9 @@
       <p><b>Your email.</b> Only Dani and Theo, who make this game, can see it. It is used to sign you in and to reset your password. We never sell it or pass it on.</p>
       <p><b>Your password</b> is kept scrambled. Nobody can read it, us included.</p>
       <p><b>Your record against the generals</b>, so the game knows who to sit you with, any review you write, and anything you send us to ask for a pack code.</p>
-      <p>It is all stored with Supabase, the service that runs our database. You can delete everything at any time, at the bottom of your profile. Questions: dani.aschenbrenner@gmail.com</p>
+      <p>It is all stored with Supabase, the service that runs our database. You can delete everything at any time, here on this page once you are signed in. Questions: dani.aschenbrenner@gmail.com</p>
+      <button class="link-quiet privacy-delete hidden" id="btn-delete" type="button">Delete my account</button>
+      <p class="msg" id="delete-msg"></p>
     </div>
     <button class="link-back" type="button" id="btn-privacy-back">Back</button>
   </section>
@@ -275,9 +287,10 @@
   <section id="view-profile" class="hidden">
     <div class="profile">
       <div class="profile-head">
+        <!-- Your icon, and a pencil to change it. -->
         <button class="profile-icon" id="profile-icon" type="button" aria-label="Choose your icon"></button>
         <h2 class="profile-name" id="profile-name">&nbsp;</h2>
-        <p class="opt-hint" id="profile-icon-hint">&nbsp;</p>
+        <p class="msg msg-ok" id="profile-msg"></p>
       </div>
       <div class="profile-stats">
         <div><p class="profile-k">Highest score</p><p class="profile-v" id="profile-best">&mdash;</p></div>
@@ -285,10 +298,10 @@
       </div>
       <h3 class="profile-sub">The generals</h3>
       <ul class="gen-list" id="profile-generals"></ul>
-      <button class="btn btn-ghost profile-review" id="btn-review" type="button">Write a review</button>
-      <p class="msg msg-ok" id="profile-msg"></p>
-      <button class="link-quiet profile-out" id="btn-logout" type="button">Sign out</button>
-      <button class="link-quiet profile-out" id="btn-delete" type="button">Delete my account</button>
+      <div class="profile-foot">
+        <button class="link-back" id="btn-logout" type="button">Sign out</button>
+        <button class="link-back" id="btn-kept" type="button">What we keep</button>
+      </div>
     </div>
     <button class="link-back" type="button" data-back>Back</button>
   </section>
@@ -297,7 +310,7 @@
   <section id="view-icons" class="hidden">
     <div class="setup">
       <h2 class="opt-label" style="text-align:center">Your icon</h2>
-      <p class="opt-hint" style="text-align:center">Any general you have the better of.</p>
+      <p class="opt-hint" id="icon-hint">Any general you beat more than half the time.</p>
       <div class="icon-pick" id="icon-pick"></div>
     </div>
     <button class="link-back" type="button" id="btn-icons-back">Back</button>
@@ -308,15 +321,14 @@
     <div class="setup">
       <div class="opt" id="pack-form">
         <h2 class="opt-label">Your pack has no code?</h2>
-        <p class="opt-hint">Tell us who you are and where you bought it, and we&rsquo;ll send you one.</p>
         <div class="stack">
           <input class="field" id="pack-name" placeholder="NAME" maxlength="80" autocomplete="name" aria-label="Your name">
           <input class="field" id="pack-email" type="email" placeholder="EMAIL" maxlength="200" autocomplete="email"
                  autocapitalize="off" spellcheck="false" aria-label="Your email">
           <textarea class="field pack-where" id="pack-where" rows="3" maxlength="1000"
                     placeholder="Where did you buy it? e.g. at the AA fundraiser" aria-label="Where you bought it"></textarea>
-          <button class="btn" id="btn-pack-send" type="button">Send</button>
         </div>
+        <button class="btn btn-go" id="btn-pack-send" type="button">Send</button>
         <p class="msg" id="pack-msg"></p>
       </div>
       <div class="opt hidden" id="pack-thanks">
@@ -339,11 +351,11 @@
           <!-- Only when starting a room: the code from Dani that comes with the cards. -->
           <input class="field hidden" id="pack-code" placeholder="PACK CODE" maxlength="32"
                  autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Pack code">
-          <button class="btn" id="btn-name-go">Take a seat</button>
         </div>
         <div class="quiet-links hidden" id="no-code-row">
           <button class="link-quiet" id="btn-no-code" type="button">My pack doesn&rsquo;t have a code</button>
         </div>
+        <button class="btn btn-go" id="btn-name-go" type="button">Take a seat</button>
       </div>
       <p class="msg" id="name-msg"></p>
     </div>
@@ -379,7 +391,7 @@
      computer, this month and of all time, swiped between. -->
 <div class="overlay hidden" id="boards-overlay" role="dialog" aria-modal="true" aria-labelledby="boards-title">
   <div class="overlay-body boards-body">
-    <h2 class="boards-title" id="boards-title">Leaderboard</h2>
+    <h2 class="sr-only" id="boards-title">Leaderboard</h2>
     <div class="swipe-tabs" id="board-tabs" role="tablist" aria-label="Which games">
       <button class="swipe-tab on" type="button" role="tab" data-page="0" aria-selected="true">Monthly</button>
       <button class="swipe-tab" type="button" role="tab" data-page="1" aria-selected="false">All time</button>
@@ -402,6 +414,23 @@
   <div class="overlay-foot">
     <button class="link-back" id="btn-close-boards" type="button">Back</button>
   </div>
+</div>
+
+<!-- Home, from a room you are sitting in: it costs you your seat, so it is asked. -->
+<div class="overlay pop hidden" id="home-ask" role="dialog" aria-modal="true" aria-labelledby="home-ask-title">
+  <div class="pop-card">
+    <h2 class="opt-label" id="home-ask-title">Leave the room?</h2>
+    <div class="btn-row">
+      <button class="btn" id="btn-home-stay" type="button">Stay</button>
+      <button class="btn btn-ghost" id="btn-home-go" type="button">Leave</button>
+    </div>
+  </div>
+</div>
+
+<!-- A phone on its side: the game is made for one held upright. -->
+<div class="upright" aria-hidden="true">
+  <svg class="ico" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.6h2"/></svg>
+  <p>Turn your phone upright</p>
 </div>
 
 <script type="module" src="js/lobby.js"></script>

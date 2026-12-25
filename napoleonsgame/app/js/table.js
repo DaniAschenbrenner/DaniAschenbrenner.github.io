@@ -24,6 +24,7 @@ import * as sound from "./sound.js";
 import * as music from "./music.js";
 import * as room from "./room.js";
 import * as pace from "./pace.js";
+import { spread } from "./spread.js";
 import * as pause from "./pause.js";
 import { FIGURE } from "./guide.js";
 import { byName, iconSvg } from "./generals.js";
@@ -312,7 +313,41 @@ export class Table {
     const host = $("settings-list");
     if (!host) return;
     host.innerHTML = "";
+
+    // Quicker or slower, all together; each on its own is behind "More".
+    const all = div("pace-row");
+    const top = div("pace-head");
+    const said = el("span", "pace-value");
+    top.append(el("p", "pace-label", "Speed"), said);
+    const knob = el("input", "pace-slider");
+    knob.type = "range";
+    knob.min = "0";
+    knob.max = String(pace.SPEEDS.length - 1);
+    knob.step = "1";
+    knob.setAttribute?.("aria-label", "Speed");
+    const now = () => {
+      const i = pace.speed();
+      if (i >= 0) knob.value = String(i);
+      said.textContent = pace.SPEEDS[i]?.name ?? "Your own";
+      knob.setAttribute?.("aria-valuetext", said.textContent);
+      knob.style?.setProperty?.("--run", `${((Number(knob.value) / (pace.SPEEDS.length - 1)) * 100).toFixed(1)}%`);
+    };
+    knob.value = "2";
+    now();
+    knob.addEventListener("input", () => {
+      pace.setSpeed(Number(knob.value));
+      this.#applyMotion();
+      now();
+    });
+    knob.addEventListener("change", () => { sound.click(); if (this.moreSettings) this.#drawSettings(); });
+    all.append(top, knob);
+    host.append(all);
+    const more = div("pace-more");
+    more.classList.toggle("hidden", !this.moreSettings);
+
     for (const [dial, d] of Object.entries(pace.DIALS)) {
+      // On your own there is no clock; with friends, no computer players.
+      if (dial === (this.solo ? "auction" : "cards")) continue;
       const row = div("pace-row");
       const head = div("pace-head");
       const value = el("span", "pace-value");
@@ -321,7 +356,7 @@ export class Table {
       // Online, the countdown is the host's to set; a guest is told so, and
       // shown the host's figure on a slider that does not move.
       const hostSays = dial === "auction" && this.bidSeconds != null;
-      row.append(el("p", "pace-hint", hostSays ? "The host sets it for the whole table." : d.hint));
+      if (hostSays) row.append(el("p", "pace-hint", "Set by the host."));
       const slider = el("input", "pace-slider");
       slider.type = "range";
       slider.min = String(d.min);
@@ -341,39 +376,60 @@ export class Table {
         pace.setSeconds(dial, Number(slider.value));
         this.#applyMotion();
         show();
+        now();
       });
       // One tick when it is let go, not one for every step of the drag.
       slider.addEventListener("change", () => sound.click());
       show();
       row.append(slider);
-      host.append(row);
+      // With friends the clock is a thing of its own, not a speed.
+      (dial === "auction" ? host : more).append(row);
     }
+    host.append(more);
 
     // Napoleon showing you round, for this game: on by itself only for a
     // first game, and here for anybody who wants him back (Dani, Dec 2026).
     if (this.solo && this.guide?.setOn) {
-      const row = div("pace-row");
-      row.append(el("p", "pace-label", "Napoleon's guidance"));
-      row.append(el("p", "pace-hint", "He explains the table as it happens, for this game"));
-      const pick = div("pace-pick two");
-      for (const [label, want] of [["Off", false], ["On", true]]) {
-        const b = el("button", "pace-btn" + (this.guide.active() === want ? " on" : ""), label);
-        b.type = "button";
-        b.setAttribute?.("aria-pressed", String(this.guide.active() === want));
-        b.addEventListener("click", () => {
-          if (this.guide.active() === want) return;
-          this.guide.setOn(want);
-          sound.click();
-          this.#drawSettings();
-        });
-        pick.append(b);
-      }
-      row.append(pick);
-      host.append(row);
+      const b = el("button", "switch-row");
+      b.type = "button";
+      b.setAttribute?.("role", "switch");
+      const knob = el("span", "switch");
+      b.append(el("span", "pace-label", "Napoleon's guidance"), knob);
+      const show = () => b.setAttribute?.("aria-checked", String(this.guide.active()));
+      b.addEventListener("click", () => {
+        this.guide.setOn(!this.guide.active());
+        sound.click();
+        show();
+      });
+      show();
+      host.append(b);
     }
+
+    const open = el("button", "link-quiet pace-open", this.moreSettings ? "Less" : "More");
+    open.type = "button";
+    open.setAttribute?.("aria-expanded", String(Boolean(this.moreSettings)));
+    open.addEventListener("click", () => {
+      this.moreSettings = !this.moreSettings;
+      sound.click();
+      this.#drawSettings();
+    });
+    host.append(open);
   }
 
   /* ---------------- drawing ---------------- */
+
+  /**
+   * The bank's last piece: the room darkens a little round the table, and the
+   * tense music, if there is music, stays from here to the gavel.
+   */
+  #lastPiece(view) {
+    const on = view.phase === "playing" && view.bankCount === 1;
+    if (on === Boolean(this.isLast)) return;
+    this.isLast = on;
+    globalThis.document?.body?.classList?.toggle("last-piece", on);
+    if (on) music.tension(true);
+    else if (!view.auction) music.tension(false);
+  }
 
   setView(view) {
     if (!view) return;
@@ -384,6 +440,7 @@ export class Table {
     this.money = moneyMap(view);
     this.prevOwners = prevOwners;
     this.prevMoney = prevMoney;
+    this.#lastPiece(view);
 
     // What a Spy has just shown you, kept until the look has been played: the
     // view moves on, and may have dropped it, before the event comes round.
@@ -453,10 +510,16 @@ export class Table {
       this.lastTransfer = list.at(-1)?.seq ?? this.lastTransfer;
       return;                                  // nobody is looking
     }
+    // One after another, so two payments are never on top of each other.
+    let n = 0;
     for (const t of list) {
       if (t.seq <= this.lastTransfer) continue;
       this.lastTransfer = t.seq;
-      this.#flyMoney(this.#seatOf(t.from), this.#seatOf(t.to), t.amount);
+      const pay = () => this.#flyMoney(this.#seatOf(t.from), this.#seatOf(t.to), t.amount,
+        this.#soundAt(t.from === "bank" ? t.to : t.from), t.from === view.youId);
+      if (n) this.#later(pay, Math.round(n * 420 * motion()));
+      else pay();
+      n += 1;
     }
   }
 
@@ -756,7 +819,7 @@ export class Table {
         this.bidStep = 0;
         this.passes = 0;
         if (e.who === you) sound.yourTurn();
-        else sound.theirTurn();
+        else sound.theirTurn(this.#soundAt(e.who));
         break;
 
       case "lot":
@@ -785,14 +848,15 @@ export class Table {
       // nothing bid yet a pass is only a pass: knuckles on the wood.
       case "pass":
         if (this.bidStep > 0) sound.going(this.passes++);
-        else sound.passed();
+        else sound.passed(this.#soundAt(e.who));
         break;
 
       case "won":
         if (e.who === you) this.guide?.won();
         else this.guide?.markers();
         sound.hammer();
-        music.tension(false);
+        this.gavelAt = Date.now();
+        if (!this.isLast) music.tension(false);
         room.hush(false);
         if (e.from === "bank" && e.row) this.#hammer(e);
         else {
@@ -805,7 +869,7 @@ export class Table {
 
       case "nobid":
         sound.unsold();
-        music.tension(false);
+        if (!this.isLast) music.tension(false);
         room.hush(false);
         break;
 
@@ -863,7 +927,8 @@ export class Table {
         break;
 
       case "over":
-        sound.over();
+        // The last piece's own gavel is still in the air: one is enough.
+        if (Date.now() - (this.gavelAt ?? 0) > 2500) sound.over();
         break;
     }
   }
@@ -1370,8 +1435,9 @@ export class Table {
     return true;
   }
 
-  #flyMoney(fromEl, toEl, amount) {
-    if (this.#fly(cashCard(amount, { size: "cash-mini" }), fromEl, toEl)) sound.paid(amount);
+  #flyMoney(fromEl, toEl, amount, where = null, yours = false) {
+    if (!this.#fly(cashCard(amount, { size: "cash-mini" }), fromEl, toEl)) return;
+    if (yours) sound.spent(amount); else sound.paid(amount, where);
   }
 
   /**
@@ -1615,8 +1681,9 @@ export class Table {
     fillStack(this.els.bankDeck, part(v.deckCount, "act"), 5, "act");
     fillStack(this.els.bankPieces, part(v.bankCount, "item"), 2, "item");
     fillStack(this.els.bankPool, part(v.poolCount, "val"), 2, "val");
-    this.els.bankDeckN.textContent = part(v.deckCount, "act");
-    this.els.bankPiecesN.textContent = part(v.bankCount, "item");
+    // Counted once the pack is open and the decks are whole, and not before.
+    this.els.bankDeckN.textContent = u ? "\u00a0" : v.deckCount;
+    this.els.bankPiecesN.textContent = u ? "\u00a0" : v.bankCount;
   }
 
   /**
@@ -2017,15 +2084,19 @@ export class Table {
     if (most > 1 && globalThis.document?.createElementNS) {
       const from = R - mid - deep / 2 - 4;
       const to = R - (d - h / 2) + 3;
-      const pts = [];
-      for (let k = 0; k <= 24; k++) pts.push(spot(lo - 5 + ((hi - lo + 10) * k) / 24, to));
-      for (let k = 24; k >= 0; k--) pts.push(spot(lo - 5 + ((hi - lo + 10) * k) / 24, from));
+      // Two curved sides and two straight, met at each corner by a bend.
+      const r = 8;
+      const [a, b] = [lo - 5, hi + 5];
+      const say = (u, out) => { const p = spot(u, out); return local(p.x, p.y).map((z) => z.toFixed(1)).join(" "); };
+      const side = (u0, u1, out) => Array.from({ length: 23 }, (_, k) => say(u0 + ((u1 - u0) * k) / 22, out)).join("L");
+      const line = `M${side(a + r, b - r, to)}Q${say(b, to)} ${say(b, to - r)}L${say(b, from + r)}Q${say(b, from)} `
+        + `${side(b - r, a + r, from)}Q${say(a, from)} ${say(a, from + r)}L${say(a, to - r)}Q${say(a, to)} ${say(a + r, to)}Z`;
       const NS = "http://www.w3.org/2000/svg";
       const ring = document.createElementNS(NS, "svg");
       ring.setAttribute("class", "seat-ring");
       ring.setAttribute("aria-hidden", "true");
       const path = document.createElementNS(NS, "path");
-      path.setAttribute("d", `M${pts.map((p) => local(p.x, p.y).map((z) => z.toFixed(1)).join(" ")).join("L")}Z`);
+      path.setAttribute("d", line);
       ring.append(path);
       seat.append(ring);
       seat.classList.add("curved");
@@ -2644,7 +2715,7 @@ export class Table {
     }
     this.#measureLot(row);
 
-    if (!a.high) { this.lastHigh = 0; this.els.bidPile = null; return; }
+    if (!a.high) { this.lastHigh = 0; this.lastBid = null; this.els.bidPile = null; return; }
 
     const fresh = this.lastHigh !== a.high;
     this.lastHigh = a.high;
@@ -2662,9 +2733,28 @@ export class Table {
       pile.append(el("span", "bid-who", mine ? "You" : a.highName));
     }
     (this.els.standing ?? host).append(pile);
+    this.#outbid(a, pile.firstChild ?? pile, fresh);
 
     // Where the next bid has to land.
     this.els.bidPile = pile;
+  }
+
+  /** Yours was the bid standing and somebody has gone over it: it slips back toward you as theirs lands. */
+  #outbid(a, bubble, fresh) {
+    const you = this.view?.youId;
+    const was = this.lastBid;
+    globalThis.requestAnimationFrame?.(() => {
+      const r = bubble.getBoundingClientRect?.();
+      if (r?.width) this.lastBid = { r, amount: a.high, mine: a.highId === you };
+    });
+    if (!fresh || !was?.mine || a.highId === you || reducedMotion() || this.#asleep() || !globalThis.document?.body) return;
+    const back = amountInto(div("bid-bubble slipped"), bidText(was.amount));
+    this.#lay(document.body, back, { x: was.r.left + was.r.width / 2, y: was.r.top + was.r.height / 2 });
+    const ms = 620 * motion() / 0.65;
+    back.animate?.([
+      { translate: "0 0", opacity: 0.9 }, { translate: "0 64px", opacity: 0 },
+    ], { duration: ms, easing: "cubic-bezier(0.4, 0, 0.7, 0.4)", fill: "forwards" });
+    setTimeout(() => back.remove?.(), ms + 60);
   }
 
   /**
@@ -2779,6 +2869,18 @@ export class Table {
     const row = Array.from({ length: n }, (_, i) =>
       spots.values.length === n ? spots.values[i]
         : { x: mid + (i - (n - 1) / 2) * (w + gap), y: firstSpot.y });
+
+    // The bid that won it, still there for the gavel, takes the second knock.
+    const last = this.lastBid;
+    if (last?.r && !quick) {
+      const said = amountInto(div("bid-bubble sold"), bidText(e.amount ?? last.amount));
+      const at_ = this.#lay(layer, said, { x: last.r.left + last.r.width / 2, y: last.r.top + last.r.height / 2 });
+      at_.animate?.([
+        { scale: 1, opacity: 1 }, { scale: 1, opacity: 1, offset: 0.52 }, { scale: 1.16, opacity: 1, offset: 0.6 },
+        { scale: 1, opacity: 1, offset: 0.72 }, { scale: 1, opacity: 0 },
+      ], { duration: sound.HAMMER_GAP * 1000 / 0.55, fill: "forwards" });
+    }
+    this.lastBid = null;
 
     const cards = row.map((p) => this.#lay(layer, faceDownCard("card-value"), p));
     const piece = this.#lay(layer, pieceCard(e.pieceName, { size: "card-lot" }), spots.piece);
@@ -2945,7 +3047,8 @@ export class Table {
     caption.style.left = `${Math.round(mid.x)}px`;
     caption.style.top = `${Math.round(mid.y - h / 2 - 7)}px`;
     caption.style.width = `${Math.round(w * 2.2)}px`;
-    layer.append(caption);
+    // Under your own piece: the line that waits for your tap says so (#aboutYou).
+    if (e.from !== this.view?.youId) layer.append(caption);
 
     // The piece and its value card side by side, the value card just under
     // the piece's edge, as if slid out from beneath it.
@@ -3213,12 +3316,11 @@ export class Table {
 
   /** What became of it, in the words a table would use. */
   #inPlayLine(inPlay) {
-    const who = inPlay.who === this.view?.youId ? "You" : inPlay.whoName;
     switch (inPlay.state) {
-      case "skipped": return `${who} let it go`;
-      case "dead":    return `${who} can't play that`;
+      case "skipped": return "Let it go";      // whose it is, is over the card
+      case "dead":    return "Can't play that";
       case "played":  return null;          // what it did is about to happen
-      default:        return `${who}…`;     // still looking at it
+      default:        return null;          // still looking at it; their name is over the card
     }
   }
 
@@ -3671,7 +3773,7 @@ export class Table {
           : [];
         const takeIt = (id) => done(options.find((o) => o.givePieceId === give && o.takePieceId === id));
         const giveIt = (id) => { give = id; sound.click(); draw(); };
-        host.append(el("p", "pick-step", give ? "Now tap the piece you want for it" : "Tap the piece you'll give"));
+        host.append(el("p", "pick-step", give ? "Now tap one to get" : "Tap one to give"));
         // With four or more to pick from, your own row gives way to the card
         // above: the one you picked is ringed at your place, and the others can
         // still be tapped there.
@@ -3753,6 +3855,8 @@ export class Table {
     this.els.leaveOverlay?.classList.add("hidden");
     this.clearStage();
     this.clearControls();
+    // The decks have done their work: their room is for the values.
+    document.body?.classList?.add("counting");
     if (!document.body || !globalThis.requestAnimationFrame) { this.#banner(scores, winners); return; }
 
     const k = reducedMotion() ? 0.4 : motion();
@@ -3774,6 +3878,7 @@ export class Table {
     // rather than each straight out from its own piece, where a seat's pieces
     // tucked under each other put their values on top of each other too.
     const spots = new Map();
+    const wanted = [];
     const f = this.els.felt?.getBoundingClientRect?.();
     for (const sc of scores) {
       const held = (sc.held ?? [])
@@ -3810,12 +3915,17 @@ export class Table {
         const along = (i - (n - 1) / 2) * step;
         return { x: cx + dir.x * out + tan.x * along, y: cy + dir.y * out + tan.y * along };
       });
-      // Kept on the felt, the whole row moved together.
-      const half = w / 2 + 4;
-      const lo = Math.min(...pts.map((p) => p.x)) - half;
-      const hi = Math.max(...pts.map((p) => p.x)) + half;
-      const shift = lo < f.left ? f.left - lo : hi > f.right ? f.right - hi : 0;
-      held.forEach((x, i) => spots.set(x.pc.id, { to: { x: pts[i].x + shift, y: pts[i].y }, w, r: x.r }));
+      held.forEach((x, i) => wanted.push({ id: x.pc.id, r: x.r, x: pts[i].x, y: pts[i].y, w }));
+    }
+    // Then everybody's together, eased apart until none lies on another, nor
+    // on anybody's money -- nor on a piece, if there is room (spread.js).
+    if (wanted.length) {
+      const box = (n) => n?.getBoundingClientRect?.();
+      const seen = (r) => r?.width;
+      const money_ = scores.map((sc) => box(cashOf(sc.id))).filter(seen);
+      const pieces = wanted.map((c) => c.r);
+      const got = spread(wanted, { hard: money_, soft: pieces, felt: f });
+      wanted.forEach((c, i) => spots.set(c.id, { to: got.spots[i], w: got.w, r: c.r }));
     }
 
     const lay = (pc, animate) => {
@@ -3873,7 +3983,7 @@ export class Table {
           const c = placed.get(pc.id);
           const cash = cashOf(sc.id);
           if (pc.value > 0 && c && cash) this.#flyMoney(c, cash, pc.value);
-          else sound.passed();
+          else sound.fake();
         });
         at(t0 + T(650) + T(820), () => {
           running += pc.value;
@@ -3892,8 +4002,8 @@ export class Table {
 
   /** A winner's head: a general's own, or the one you are shown with. Nobody's in a room of friends. */
   #headOf(name, you) {
-    if (you) return this.youIcon ? iconSvg(this.youIcon, "gen-icon end-head") : "";
-    return this.reads?.has(name) ? iconSvg(byName.get(name.toLowerCase())?.id, "gen-icon end-head") : "";
+    if (you) return this.youIcon ? iconSvg(this.youIcon, "end-head") : "";
+    return this.reads?.has(name) ? iconSvg(byName.get(name.toLowerCase())?.id, "end-head") : "";
   }
 
   /** A player's money, redrawn at `amount`, as it counts up at the reckoning. */
@@ -3925,6 +4035,7 @@ export class Table {
     box.append(el("p", "end-kick", top.length > 1 ? "A shared win" : "The winner"));
     const yours = top.some((sc) => sc.name === youName);
     if (yours || !this.solo) sound.cork(); else sound.unsold();
+    if (yours) setTimeout(() => music.encore(), 2200);
     this.els.overlay.classList.add("winner");
     this.els.overlay.classList.toggle("yours", yours);
     for (const sc of top) {
@@ -3939,6 +4050,12 @@ export class Table {
       row.append(amountInto(el("span", "end-total"), money(sc.total)));
       box.append(row);
       (sc.id === this.view?.youId ? this.els.you : this.seatEls?.get(sc.id))?.classList?.add("won");
+    }
+    // Somebody else's evening: where you came in it.
+    const mine = scores.find((sc) => sc.id === this.view?.youId) ?? scores.find((sc) => sc.name === youName);
+    if (!yours && mine) {
+      const place = 1 + scores.filter((sc) => sc.total > mine.total).length;
+      box.append(el("p", "end-you", `You came ${["", "first", "second", "third", "fourth", "fifth"][place] ?? place}`));
     }
     box.append(el("p", "tap-on", "Tap to continue"));
     this.els.overlay.classList.remove("hidden");
@@ -3965,12 +4082,12 @@ function ownerMap(view) {
 
 /** What each kind of card asks you to tap. */
 const PICK_LINE = {
-  spy: "Tap the piece to look under",
-  private_auction: "Tap the piece to put up for auction",
-  buy_player: "Tap the piece to buy",
-  sell_bank: "Tap the piece to sell",
-  sell_fixed: "Tap the piece to sell",
-  "lock-place": "Tap the piece to put the Lock on",
+  spy: "Tap one to spy on",
+  private_auction: "Tap one to auction",
+  buy_player: "Tap one to buy",
+  sell_bank: "Tap one to sell",
+  sell_fixed: "Tap one to sell",
+  "lock-place": "Tap one to lock",
 };
 
 /** A bid, the short way every amount is said: £350k. */

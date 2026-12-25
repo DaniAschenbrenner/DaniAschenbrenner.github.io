@@ -1,33 +1,32 @@
 /**
  * The sixteen generals who play against you on your own.
  *
- * Ranked roughly by how much they won in life, Napoleon first and Yi last.
+ * Ranked roughly by how much they won in life, Napoleon first and Montezuma last.
  * The bottom four sit down at anybody's first game; every other one comes to
  * the table only once you have done something that general respects -- and
  * what that is stays a secret until the day they turn up, when Napoleon
  * introduces them and says why they came.
  *
- * Each has an icon (their head, a black silhouette side on, on a white disc:
- * heads.js) and two traits
- * that shape how they play (general-agent.js): how far they will risk going
+ * Each has an icon (their head, side on, in plain white: heads.js) and two
+ * traits that shape how they play (general-agent.js): how far they will risk going
  * into debt, and how much they bluff. Their strength is their rank.
  *
  * Nothing here touches the screen or the database: profile.js keeps the
  * record, and asks this file what it has earned.
  */
 
-import { badge } from "./heads.js";
+import { head } from "./heads.js";
 
 /* ---------------- who they are ---------------- */
 
 /**
- * Highest first. `risk` and `bluff` run 0 to 1 (0.5 is middling). `why` is
+ * Highest first. `risk` and `bluff` are Dani's marks out of five. `why` is
  * Napoleon's introduction, a few bubbles; `earn` is what brings them to the
  * table, given the profile after a game and that game (see `earned`).
  */
 export const GENERALS = [
   {
-    id: "napoleon", name: "Napoleon", risk: 0.6, bluff: 0.7,
+    id: "napoleon", name: "Napoleon", risk: 4 / 5, bluff: 4 / 5,
     why: [
       "Enough. I have watched this table from the corner for long enough.",
       "You finished a whole month at the top of the leaderboard. You have become far too good to be left to the others.",
@@ -36,97 +35,97 @@ export const GENERALS = [
     ],
   },
   {
-    id: "genghis", name: "Genghis", risk: 0.7, bluff: 0.5,
+    id: "genghis", name: "Genghis", risk: 4 / 5, bluff: 5 / 5,
     why: [
       "Genghis Khan has ridden to the table.",
       "You have the better of every general who sits below him. He is ruthless, and he has decided you are worth conquering.",
     ],
   },
   {
-    id: "alexander", name: "Alexander", risk: 0.65, bluff: 0.45,
+    id: "zenobia", name: "Zenobia", risk: 3 / 5, bluff: 4 / 5,
+    why: [
+      "Zenobia, Queen of Palmyra, takes a seat.",
+      "You were a million in debt, and you still came first. She once saw an empire where others saw only sand, and she knows a visionary when she meets one.",
+    ],
+  },
+  {
+    id: "alexander", name: "Alexander", risk: 5 / 5, bluff: 3 / 5,
     why: [
       "Alexander of Macedon asks for a seat.",
       "You held five pieces at once, and won with them. He wanted the whole world, and he sees the same ambition in you.",
     ],
   },
   {
-    id: "subutai", name: "Subutai", risk: 0.4, bluff: 0.35,
-    why: [
-      "Subutai, the most methodical mind of the Mongol armies, joins us.",
-      "Ten victories in a row, and not one of them by chance. Method recognises method.",
-    ],
-  },
-  {
-    id: "julius", name: "Julius", risk: 0.5, bluff: 0.55,
-    why: [
-      "Gaius Julius Caesar has arrived.",
-      "Three victories of two million or more. He built an empire on wealth, and he has come to see who else knows how.",
-    ],
-  },
-  {
-    id: "nzinga", name: "Nzinga", risk: 0.45, bluff: 0.75,
-    why: [
-      "Queen Nzinga of Ndongo takes a seat.",
-      "You traded a Fake for a piece worth a million. She, of all people, admires a negotiation done well.",
-    ],
-  },
-  {
-    id: "hannibal", name: "Hannibal", risk: 0.7, bluff: 0.6,
+    id: "hannibal", name: "Hannibal", risk: 5 / 5, bluff: 4 / 5,
     why: [
       "Hannibal Barca has crossed the mountains to reach this table.",
-      "You have beaten Scipio ten times. Whoever can humble his old enemy has earned his attention.",
+      "You traded a Fake for a piece worth a million. He won his greatest battles by cunning, and he admires yours.",
     ],
   },
   {
-    id: "scipio", name: "Scipio", risk: 0.5, bluff: 0.4,
-    why: [
-      "Scipio Africanus joins the table.",
-      "Twenty-five victories. He never cared for anything less than winning, and he believes you understand that.",
-    ],
-  },
-  {
-    id: "khalid", name: "Khalid", risk: 0.95, bluff: 0.5,
-    why: [
-      "Khalid ibn al-Walid, the Sword of God, wishes to play.",
-      "You went three quarters of a million into debt, and still came out on top. One who takes risks knows another when he sees one.",
-    ],
-  },
-  {
-    id: "artemisia", name: "Artemisia", risk: 0.55, bluff: 0.45,
+    id: "artemisia", name: "Artemisia", risk: 3 / 5, bluff: 3 / 5,
     why: [
       "Artemisia, Queen of Caria, has come to the table.",
-      "A fortune of more than one and a half million caught her eye. She has always followed the wealth.",
+      "Three victories of two million or more. She has always known how a fortune is built, and she has come to see how you build yours.",
     ],
   },
   {
-    id: "joan", name: "Joan", risk: 0.6, bluff: 0.25,
+    id: "pingyang", name: "Pingyang", risk: 3 / 5, bluff: 3 / 5,
+    why: [
+      "Princess Pingyang joins the table.",
+      "Twenty-five victories. She raised an army of her own and never turned back, and she respects determination above all.",
+    ],
+  },
+  {
+    id: "peter", name: "Peter", risk: 4 / 5, bluff: 2 / 5,
+    why: [
+      "Peter the Great has arrived.",
+      "Ten victories in a row. He is used to winning, and he would like to see how long you can keep it up.",
+    ],
+  },
+  {
+    id: "tomyris", name: "Tomyris", risk: 3 / 5, bluff: 4 / 5,
+    why: [
+      "Tomyris, Queen of the Massagetae, asks for a seat.",
+      "Your name stands among the ten best of the month. She held her ground against the greatest king of her age, and she means to hold it against you.",
+    ],
+  },
+  {
+    id: "boudica", name: "Boudica", risk: 5 / 5, bluff: 2 / 5,
+    why: [
+      "Boudica, Queen of the Iceni, has come to the table.",
+      "You have the better of six different generals. She never bowed to anyone either.",
+    ],
+  },
+  {
+    id: "joan", name: "Joan", risk: 4 / 5, bluff: 1 / 5,
     why: [
       "Joan of Arc asks for a seat.",
-      "She saw you fall into debt and fight your way out of it to win. Determination is the one thing she cannot ignore.",
+      "She saw you fall into debt and fight your way out of it to win. She knows what that courage costs.",
     ],
   },
   {
-    id: "wellington", name: "Wellington", risk: 0.1, bluff: 0.2,
+    id: "washington", name: "Washington", risk: 1 / 5, bluff: 2 / 5,
     why: [
-      "The Duke of Wellington approaches the table.",
-      "You won without spending a penny you did not have. A conservative man respects nothing more.",
+      "General Washington approaches the table.",
+      "You won without spending a penny you did not have. A careful man respects nothing more.",
       "He will play as he fought: patiently, and never beyond his means.",
     ],
   },
-  { id: "gustavus", name: "Gustavus", risk: 0.5, bluff: 0.35, why: [] },
-  { id: "zenobia", name: "Zenobia", risk: 0.55, bluff: 0.5, why: [] },
-  { id: "boudica", name: "Boudica", risk: 0.75, bluff: 0.3, why: [] },
-  { id: "yi", name: "Yi", risk: 0.3, bluff: 0.2, why: [] },
+  { id: "cid", name: "El Cid", risk: 4 / 5, bluff: 3 / 5, why: [] },
+  { id: "amina", name: "Amina", risk: 4 / 5, bluff: 2 / 5, why: [] },
+  { id: "teuta", name: "Teuta", risk: 3 / 5, bluff: 4 / 5, why: [] },
+  { id: "montezuma", name: "Montezuma", risk: 2 / 5, bluff: 2 / 5, why: [] },
 ];
 
 export const byId = new Map(GENERALS.map((g) => [g.id, g]));
 export const byName = new Map(GENERALS.map((g) => [g.name.toLowerCase(), g]));
 
-/** Strength, 0 (Yi) to 15 (Napoleon). */
+/** Strength, 0 (Montezuma) to 15 (Napoleon). */
 export const levelOf = (id) => GENERALS.length - 1 - GENERALS.findIndex((g) => g.id === id);
 
 /** Who sits down at anybody's first game: the bottom four. */
-export const STARTERS = ["gustavus", "zenobia", "boudica", "yi"];
+export const STARTERS = ["cid", "amina", "teuta", "montezuma"];
 
 /* ---------------- a record against them ---------------- */
 
@@ -143,18 +142,13 @@ export const ahead = (stats, id) => (rate(stats, id) ?? 0) > 0.5;
 export const iconChoices = (stats) => GENERALS.filter((g) => ahead(stats, g.id)).map((g) => g.id);
 
 /**
- * The icon a player shows: the one they chose (kept even if they have since
- * fallen behind that general), or else one of the generals they are ahead of,
- * the same one every time for the same player, or none (an empty circle).
+ * The icon a player shows: the one they chose, and nothing until they have.
+ * It stays theirs even if they have since fallen behind that general.
  */
-export function iconFor(stats, chosen, seed = "") {
-  if (chosen && byId.has(chosen)) return chosen;
-  const can = iconChoices(stats);
-  if (!can.length) return null;
-  let h = 0;
-  for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return can[h % can.length];
-}
+export const iconFor = (chosen) => (chosen && byId.has(chosen) ? chosen : null);
+
+/** How many generals somebody has sat down and played against. */
+export const metCount = (stats) => GENERALS.filter((g) => stats?.records?.[g.id]?.played > 0).length;
 
 /* ---------------- what brings them to the table ---------------- */
 
@@ -162,20 +156,19 @@ export function iconFor(stats, chosen, seed = "") {
  * What each general needs, as a test of the profile after a game (`stats`,
  * with this game already counted) and the game itself (`game`: won, score,
  * lowest money, most pieces held at once, a Fake traded for the £1m...).
- * Napoleon is not here: his is the month's leaderboard, which only the
- * server can say (profile.js asks at the start of a game).
+ * Napoleon and Tomyris are not here: theirs is the month's leaderboard, which
+ * only the server can say: game.js asks at the start of a game.
  */
 const EARN = {
-  wellington: (_s, g) => g.won && g.lowest >= 0,
+  washington: (_s, g) => g.won && g.lowest >= 0,
   joan: (_s, g) => g.won && g.lowest < 0,
-  artemisia: (_s, g) => g.won && g.score > 1_500_000,
-  khalid: (_s, g) => g.won && g.lowest <= -750_000,
-  scipio: (s) => (s.wins ?? 0) >= 25,
-  hannibal: (s) => (s.records?.scipio?.beat ?? 0) >= 10,
-  nzinga: (_s, g) => g.fakeForMillion,
-  julius: (s) => (s.bigWins ?? 0) >= 3,
-  subutai: (s) => (s.bestStreak ?? 0) >= 10,
+  boudica: (s) => GENERALS.filter((x) => ahead(s, x.id)).length >= 6,
+  peter: (s) => (s.bestStreak ?? 0) >= 10,
+  pingyang: (s) => (s.wins ?? 0) >= 25,
+  artemisia: (s) => (s.bigWins ?? 0) >= 3,
+  hannibal: (_s, g) => g.fakeForMillion,
   alexander: (_s, g) => g.won && g.mostPieces >= 5,
+  zenobia: (_s, g) => g.won && g.lowest <= -1_000_000,
   // Ahead of every general below him -- so every one of them must have come
   // to the table first.
   genghis: (s) => GENERALS.slice(2).every((x) => (s.unlocked ?? []).includes(x.id) && ahead(s, x.id)),
@@ -227,12 +220,10 @@ export function chooseTable(stats, seats, { fresh = [], rng = Math.random } = {}
 /* ---------------- their heads ---------------- */
 
 /**
- * A general's icon as an SVG string: their head, side on, on a white disc
- * (heads.js). `id` null (nobody chosen, nobody beaten) is the empty circle
- * Dani asked for.
+ * A general's icon as an SVG string: their head in plain white (heads.js), or
+ * with `line`, its outline alone. Nobody chosen: the same room, left empty.
  */
-export function iconSvg(id, cls = "gen-icon") {
-  if (id && byId.has(id)) return badge(id, cls, byId.get(id).name);
-  return `<svg class="${cls} gen-none" viewBox="0 0 28 28" aria-hidden="true">`
-    + `<circle cx="14" cy="14" r="12.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.6"/></svg>`;
+export function iconSvg(id, cls = "", { line = false } = {}) {
+  if (id && byId.has(id)) return head(id, { cls: `gen-icon ${cls}`.trim(), label: byId.get(id).name, line });
+  return `<span class="gen-icon gen-none${cls ? ` ${cls}` : ""}" aria-hidden="true"></span>`;
 }

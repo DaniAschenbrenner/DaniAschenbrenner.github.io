@@ -17,12 +17,19 @@
  * Pure functions here; nothing touches the screen or the database.
  */
 
-import { STARTERS, earned } from "./generals.js";
+import { STARTERS, byId, earned } from "./generals.js";
+
+/**
+ * Which list of generals a record was made with. In Dani's second (25 December
+ * 2026) eight are new, and Zenobia and Boudica, who used to be at everybody's
+ * first game, have to be earned.
+ */
+const ROSTER = 2;
 
 export function blankStats() {
   return {
     games: 0, wins: 0, best: 0, streak: 0, bestStreak: 0, bigWins: 0,
-    records: {}, unlocked: [...STARTERS], introduced: [], reads: {}, flags: {},
+    records: {}, unlocked: [...STARTERS], introduced: [], reads: {}, flags: {}, roster: ROSTER,
   };
 }
 
@@ -31,8 +38,12 @@ export function normal(stats) {
   const b = blankStats();
   const s = { ...b, ...(stats && typeof stats === "object" ? stats : {}) };
   for (const k of ["records", "reads", "flags"]) s[k] = { ...(s[k] ?? {}) };
-  s.unlocked = [...new Set([...(s.unlocked ?? []), ...STARTERS])];
-  s.introduced = [...(s.introduced ?? [])];
+  // Whoever was earned before stays; the rest of that list is let go, though
+  // the games against them are kept in the record.
+  const stays = (id) => byId.has(id) && (stats?.roster === ROSTER || !stats || !["zenobia", "boudica"].includes(id));
+  s.unlocked = [...new Set([...(s.unlocked ?? []), ...STARTERS])].filter(stays);
+  s.introduced = (s.introduced ?? []).filter(stays);
+  s.roster = ROSTER;
   return s;
 }
 

@@ -15,7 +15,7 @@
 
 import * as pause from "./pause.js";
 import * as sound from "./sound.js";
-import { portrait } from "./heads.js";
+import { head } from "./heads.js";
 
 let on = false;
 const said = new Set();
@@ -51,11 +51,19 @@ export function say(topic, lines, opts) {
  * Napoleon with something to say whether or not this is a guided game: a
  * general come to the table, or a word about a review. `opts.action`, a
  * `{ label, run }`, puts a button under the last line. `guest`, a general,
- * stands across from him while he introduces them.
+ * is drawn large on the table under him while he introduces them.
  */
 export function announce(lines, opts) {
   if (!lines?.length || globalThis.__DANI_FAST__ || !globalThis.document?.body) return Promise.resolve();
   return pause.turn(() => talk(lines, opts));
+}
+
+/** What he has said so far and whether he is still talking, for a game picked up again (resume.js). */
+export const state = () => ({ on, said: [...said] });
+export function restore(was) {
+  if (!was) return;
+  setOn(was.on);
+  for (const topic of was.said ?? []) said.add(topic);
 }
 
 /** Turned on or off in the middle of a game, from the table's settings. */
@@ -140,8 +148,8 @@ export const debt = () => say("debt", [
 
 /* ---------------- drawing him ---------------- */
 
-/** Napoleon, as one of the deck's own cards: a black silhouette on white, facing the bubble he talks in. */
-export const FIGURE = portrait("napoleon");
+/** Napoleon himself: his head in plain white, facing the bubble he talks in. */
+export const FIGURE = head("napoleon", { cls: "guide-man" });
 
 /**
  * The lines, one bubble at a time. A tap (anywhere), Space or Enter goes on;
@@ -154,7 +162,7 @@ function talk(lines, { skip = false, action = null, guest = null } = {}) {
     const doc = globalThis.document;
     if (!doc?.body) { resolve(); return; }
     const layer = doc.createElement("div");
-    layer.className = "guide";
+    layer.className = "guide" + (guest || action ? " announcing" : "");
     layer.setAttribute("role", "dialog");
     layer.setAttribute("aria-live", "assertive");
     layer.setAttribute("aria-label", "Napoleon");
@@ -184,20 +192,16 @@ function talk(lines, { skip = false, action = null, guest = null } = {}) {
     act.className = "btn guide-act";
     act.textContent = action?.label ?? "";
     foot.append(back, skipBtn, on_);
+    bubble.append(text);
     if (action) bubble.append(act);
-    bubble.append(text, foot);
-    who.append(bubble);
-    // Somebody he is introducing: their own card across from his, turned to
-    // face him, with their name under it.
+    // Him, what he says, and under it, on the table itself, the ways on.
+    who.append(bubble, foot);
+    // Somebody he is introducing: their head, large, in outline, in the lower middle.
     if (guest) {
       const them = doc.createElement("div");
       them.className = "guide-guest";
-      them.innerHTML = portrait(guest.id);
-      const name = doc.createElement("p");
-      name.className = "smallcaps guide-guest-name";
-      name.textContent = guest.name;
-      them.append(name);
-      who.append(them);
+      them.innerHTML = head(guest.id, { label: guest.name, line: true });
+      layer.append(them);
     }
     layer.append(who);
     doc.body.append(layer);

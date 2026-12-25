@@ -442,15 +442,30 @@ export const lifted = () => once("lifted", 30, () => sample("shove", { level: 0.
 /** A piece coming to rest in front of somebody: slid across, not slapped down. */
 export const landed = () => once("landed", 40, () => sample("shove", { level: 0.45 }));
 
+/** Where at the table a noise comes from (`where`, as a bid's: table.js), or straight out. */
+const from = (where) => (where ? (ac) => placeAt(ac, where, out(), roomIn(ac)) : null);
+
 /**
  * Money going across the table. The money in this game is paper, so it sounds
  * like paper: a few notes laid down for a small sum, a proper count for a big
  * one.
  */
-export const paid = (amount = 0) => once("paid", 60, () => {
-  if (amount > 100_000) sample("notesMany", { level: 0.47, seconds: 1.1 });
-  else sample("notes", { level: 0.74 });
+export const paid = (amount = 0, where = null) => once("paid", 60, () => {
+  if (amount > 100_000) sample("notesMany", { level: 0.47, seconds: 1.1, to: from(where) });
+  else sample("notes", { level: 0.74, to: from(where) });
 });
+
+/** Your own money going: a few notes, slid away off your side of the table. */
+export const spent = (amount = 0) => once("paid", 60, () => {
+  sample("notes", { level: 0.5 });
+  sample("coinsAway", { level: amount > 100_000 ? 0.3 : 0.2, at: 0.18 });
+});
+
+/** A Fake, turned over: a card dropped on cloth, and nothing after it. */
+export const fake = () => {
+  sample("cloth", { level: 0.6 });
+  sample("knock", { level: 0.2, at: 0.05 });
+};
 
 /**
  * The room the table is in, for a bid from across it to be heard in: echoes
@@ -560,8 +575,8 @@ export function bid(step = 0, where = {}) {
 }
 
 /** A pass: two knuckles on the wood, the way a card player says it. */
-export function passed() {
-  if (sample("knock", { level: 0.6 })) sample("knock", { level: 0.45, at: 0.13 });
+export function passed(where = null) {
+  if (sample("knock", { level: 0.6, to: from(where) })) sample("knock", { level: 0.45, at: 0.13, to: from(where) });
 }
 
 /**
@@ -603,7 +618,7 @@ export const lot = () => sample("unveil", { level: 0.22 });
 export const yourTurn = () => sample("bell", { level: 0.33, wander: 0.01 });
 
 /** Somebody else's go. A single quiet knock -- it comes round every round. */
-export const theirTurn = () => sample("knock", { level: 0.28 });
+export const theirTurn = (where = null) => sample("knock", { level: 0.28, to: from(where) });
 
 /** The Lock: a small latch snapping shut. */
 export const lock = () => sample("latch", { level: 1 });
