@@ -1,7 +1,8 @@
 /* Dani's Game -- a wooden casino table with the printed cards on it.
 
    Around the table everything is the game's own black and white: the dark of
-   its website, its off-white, and the deck's own hand, Mila Script Sans. The
+   its website, its off-white, and the deck's own hand, Mila Script Sans, with
+   the website's face, DM Sans, for anything that has to be read. The
    table itself is light wood in a black rim, the shape of a casino table,
    fitted to the screen. Every card in the game lies on it: light enough for
    the dark card backs to stand out, dark enough to leave the off-white
@@ -31,9 +32,15 @@
   --ink: #16140f;
   --red: #e3948a;
 
-  /* Every word in the game is in the deck's own hand: Mila Script Sans, the
-     face Dani lettered the cards in (Itim, the closest free face, behind it). */
+  /* Titles, buttons and everything on the table are in the deck's own hand:
+     Mila Script Sans, the face Dani lettered the cards in (Itim, the closest
+     free face, behind it). */
   --ui: var(--hand);
+
+  /* Sentences, small print, the boxes you type in, and the names on the
+     leaderboard are in the website's own face. A few words, the hand;
+     anything to be read, this. */
+  --plain: "DM Sans", system-ui, Arial, sans-serif;
 
   /* Every card is the printed card's shape: 1 : 1.397, the PNGs' own. Only a
      width is ever set; the height comes off it, so nothing is stretched. */
@@ -75,14 +82,22 @@
   font-display: swap;
 }
 
-/* The same face drawn smaller, for the boxes you type in: they have to be set
-   at 16px, or an iPhone zooms the page, and at that size it is too wide for an
-   email address to fit. */
+/* The website's face: one file, every weight. */
 @font-face {
-  font-family: "Mila Field";
-  src: url("../assets/fonts/mila-script-sans-bold.woff2") format("woff2");
+  font-family: "DM Sans";
+  src: url("../assets/fonts/dm-sans.woff2") format("woff2");
+  font-weight: 300 800;
   font-display: swap;
-  size-adjust: 76%;
+}
+
+/* The same face drawn smaller, for the boxes you type in: they have to be set
+   at 16px, or an iPhone zooms the page, and a long email address should fit. */
+@font-face {
+  font-family: "DM Sans Field";
+  src: url("../assets/fonts/dm-sans.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+  size-adjust: 84%;
 }
 
 @font-face {
@@ -158,17 +173,19 @@ button, input { font: inherit; color: inherit; }
   border-bottom: 1px solid rgba(245, 242, 239, 0.6);
   border-radius: 3px;
   color: var(--white);
-  font-family: "Mila Field", var(--hand);
+  font-family: "DM Sans Field", var(--plain);
   font-size: 1rem;                 /* 16px, or iOS zooms the page */
-  letter-spacing: -0.19em;         /* the face's own gaps, closed up to read as words */
-  word-spacing: 0.1em;
+  letter-spacing: 0;
   text-align: center;
 }
+
+/* Codes are read as capitals, however they are typed. */
+#join-code, #pack-code { text-transform: uppercase; }
 
 .field:focus { outline: none; border-color: var(--white); }
 .field::placeholder { color: rgba(245, 242, 239, 0.38); }
 .hidden { display: none !important; }
-.msg { color: var(--red); min-height: 1.2em; font-size: 0.88rem; text-align: center; }
+.msg { color: var(--red); min-height: 1.2em; font-size: 0.88rem; text-align: center; font-family: var(--plain); font-weight: 400; letter-spacing: 0.01em; }
 
 .sr-only {
   position: absolute;
@@ -1916,10 +1933,10 @@ button, input { font: inherit; color: inherit; }
 .help-say .help-bubble { margin-bottom: 22px; padding: 9px 13px; }
 .help-text {
   margin: 0;
-  font-family: var(--hand);
-  font-size: 0.78rem;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
+  font-family: var(--plain);
+  font-size: 0.98rem;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
   text-wrap: pretty;
   color: var(--white);
 }
@@ -1996,10 +2013,12 @@ button, input { font: inherit; color: inherit; }
 
 .pace-hint {
   margin: 0;
-  font-size: 0.66rem;
-  line-height: 1.45;
-  letter-spacing: -0.06em;
-  color: rgba(245, 242, 239, 0.75);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: #c4bdb8;
+  font-family: var(--plain);
+  font-weight: 300;
 }
 
 /* The name, with the time it is set to on the right. */
@@ -2105,8 +2124,8 @@ button, input { font: inherit; color: inherit; }
 .board-rank { color: rgba(245, 242, 239, 0.65); font-size: 0.72rem; text-align: center; }
 .board-row.podium .board-rank { color: var(--white); }
 .board-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.board-name { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-date { color: rgba(245, 242, 239, 0.62); font-size: 0.62rem; }
+.board-name { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--plain); font-weight: 600; letter-spacing: 0.02em; }
+.board-date { color: #aaa4a0; font-size: 0.76rem; font-family: var(--plain); font-weight: 300; letter-spacing: 0.03em; }
 /* A score from an earlier version of the game: beside the date, or under it in the narrow box at the end of a game. */
 .board-old { white-space: nowrap; }
 .board-old::before { content: " · "; white-space: pre; }
@@ -2142,7 +2161,7 @@ button, input { font: inherit; color: inherit; }
 .board-row.fresh .board-rank { color: var(--white); }
 /* First place on the leaderboard itself: a size up. */
 .boards-body .board-row.first { padding: 12px 0; }
-.boards-body .board-row.first .board-name { font-size: 1.04rem; }
+.boards-body .board-row.first .board-name { font-size: 1.2rem; font-weight: 700; }
 .boards-body .board-row.first .board-score { font-size: 1.24rem; }
 .boards-body .board-row.first .board-icon { width: 36px; height: 36px; }
 /* The player's icon, then their name, on one line. */
@@ -2172,11 +2191,12 @@ button, input { font: inherit; color: inherit; }
   column-gap: 18px;
   row-gap: 8px;
   margin: 6px 0 0;
-  font-size: 0.72rem;
+  font-size: 0.88rem;
+  font-family: var(--plain);
 }
-.player-facts dt { color: rgba(245, 242, 239, 0.55); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.58rem; align-self: center; }
+.player-facts dt { color: rgba(245, 242, 239, 0.55); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.7rem; align-self: center; }
 .player-facts dd { margin: 0; color: var(--white); text-align: right; }
-.board-empty { text-align: center; color: rgba(245, 242, 239, 0.5); font-size: 0.8rem; margin: 0; }
+.board-empty { text-align: center; color: #aaa4a0; font-size: 0.9rem; margin: 0; font-family: var(--plain); font-weight: 300; letter-spacing: 0.01em; }
 
 /* ---------- the front page (this page may scroll) ---------- */
 
@@ -2333,12 +2353,12 @@ body.page-lobby.at-start .brand { margin-top: calc(18px + 1.5cm); }
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  margin-top: 30px;
+  margin-top: 0;
 }
 
 .btn-way {
   width: min(100%, 280px);
-  min-height: 50px;
+  min-height: 54px;
   gap: 12px;
   font-size: 0.74rem;
   letter-spacing: 0.06em;
@@ -2422,6 +2442,9 @@ body.at-solo .brand, body.at-solo .corner { display: none; }
   margin: 0 0 26px;
   color: var(--soft);
   font-size: 0.9rem;
+  font-family: var(--plain);
+  font-weight: 300;
+  letter-spacing: 0.01em;
 }
 
 /* ---------- the pieces, flicked through ---------- */
@@ -2440,7 +2463,7 @@ body:not(.at-start) .carousel { display: none; }
     margin-right: 0;
   }
   .car-track {
-    --w-hero: clamp(110px, 12vw, 140px);
+    --w-hero: clamp(110px, 22svh, 220px);
     --w-read: 300px;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
     mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
@@ -2451,7 +2474,7 @@ body:not(.at-start) .carousel { display: none; }
    padding either end lets the first and last cards reach the middle too, and
    above and below leaves room for the fan's turned cards. */
 .car-track {
-  --w-hero: clamp(84px, 24vw, 106px);
+  --w-hero: clamp(84px, min(37vw, 15.5svh), 170px);   /* as big as leaves both buttons on the screen */
   --w-read: min(76vw, 300px);       /* a card turned over: big enough to read */
   position: relative;               /* what lobby.js measures each card from */
   display: flex;
@@ -2459,7 +2482,7 @@ body:not(.at-start) .carousel { display: none; }
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
-  padding: 10px calc(50% - var(--w-hero) / 2) 46px;
+  padding: 10px calc(50% - var(--w-hero) / 2) 60px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -2490,23 +2513,40 @@ body:not(.at-start) .carousel { display: none; }
 
 /* Its name, under it, since the drawing carries it only in fine print. */
 .car-name {
-  margin: -24px 0 0;                /* up into the room left for the fan's corners */
+  margin: -30px 0 0;                /* up into the room left for the fan's corners */
   position: relative;
   min-height: 1.2em;
   text-align: center;
-  font-size: 0.68rem;
+  font-size: 0.84rem;
   color: var(--white);
 }
 
-.car-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
-.car-dots > span { width: 4px; height: 4px; border-radius: 50%; background: rgba(245, 242, 239, 0.28); }
-.car-dots > span.on { background: var(--white); }
+/* The dots, the one showing drawn out into a bar, between two plain arrows:
+   as on the website. */
+.car-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
+.car-dots { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.car-dots > span { width: 5px; height: 5px; border-radius: 8px; background: #716a66; transition: width 0.25s; }
+.car-dots > span.on { width: 20px; background: var(--white); }
+.car-arrow {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: var(--plain);
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--white);
+  opacity: 0.75;
+  cursor: pointer;
+}
+.car-arrow:hover, .car-arrow:active { opacity: 1; }
 
 /* ---------- the front page's controls ---------- */
 
 .page-lobby .btn { font-size: 0.78rem; }
 .page-lobby .panel h2 { margin-bottom: 10px; font-size: 0.68rem; color: #c4beb9; }
-#lobby-status { font-size: 0.72rem; letter-spacing: -0.08em; text-wrap: balance; }
+#lobby-status { font-size: 0.9rem; letter-spacing: 0.01em; text-wrap: balance; }
 
 /* Line drawings, in the white of the deck's backs. */
 .ico {
@@ -2567,11 +2607,13 @@ body:not(.at-start) .carousel { display: none; }
 .opt-hint {
   margin: 0;
   text-align: center;
-  font-size: 0.62rem;
-  line-height: 1.6;
-  letter-spacing: -0.14em;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
   text-wrap: balance;
-  color: rgba(245, 242, 239, 0.75);
+  color: #c4bdb8;
+  font-family: var(--plain);
+  font-weight: 300;
 }
 .opt .pace-pick { margin-top: 0; }
 .opt .pace-btn { min-height: 38px; font-size: 0.7rem; letter-spacing: 0.06em; }
@@ -2793,7 +2835,7 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .end-banner.full .board { max-height: 56vh; }
 .end-back { margin-top: 0; }
 .board-dots { padding: 3px 0 5px; color: rgba(245, 242, 239, 0.55); border-bottom: 1px solid var(--line); line-height: 1; }
-.board-list + .board-empty { margin-top: 10px; font-size: 0.6rem; line-height: 1.5; }
+.board-list + .board-empty { margin-top: 10px; font-size: 0.8rem; line-height: 1.5; }
 .end-banner .btn { font-size: 0.72rem; min-height: 38px; }
 
 /* On a phone, narrow enough that the seats either side -- and the values
@@ -2804,8 +2846,8 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
   .end-banner:not(:has(.board:not(.hidden))) .btn { padding: 0 14px; min-height: 36px; }
 }
 
-.full-log p { margin: 0 0 2px; font-size: 0.8rem; line-height: 1.5; color: rgba(245, 242, 239, 0.6); }
-.full-log p.loud { color: var(--white); margin-top: 7px; }
+.full-log p { margin: 0 0 2px; font-size: 0.9rem; line-height: 1.5; color: rgba(245, 242, 239, 0.6); font-family: var(--plain); font-weight: 300; letter-spacing: 0.01em; }
+.full-log p.loud { color: var(--white); margin-top: 7px; font-weight: 500; }
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }
@@ -2872,7 +2914,7 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .read-who { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .read-icon .gen-icon { width: 64px; height: 64px; display: block; }
 .read-name { margin: 0; font-size: 1.1rem; color: var(--white); }
-.read-hint { margin: -6px 0 6px; text-align: center; font-size: 0.66rem; line-height: 1.5; color: rgba(245, 242, 239, 0.75); }
+.read-hint { margin: -6px 0 6px; text-align: center; font-size: 0.88rem; line-height: 1.5; color: #c4bdb8; font-family: var(--plain); font-weight: 300; letter-spacing: 0.01em; }
 .read-scale { display: flex; flex-direction: column; gap: 6px; }
 .read-ends {
   display: flex;
@@ -2961,10 +3003,10 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .guide-bubble.next .guide-text { animation: story-rise calc(0.35s * var(--motion, 1)) ease both; }
 .guide-text {
   margin: 0;
-  font-family: var(--hand);
-  font-size: 0.82rem;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
+  font-family: var(--plain);
+  font-size: 0.98rem;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
   text-wrap: balance;
   color: var(--white);
 }
@@ -3010,7 +3052,7 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .review-overlay { z-index: 40; }
 .review-body { display: flex; flex-direction: column; align-items: stretch; gap: 12px; max-width: 360px; padding-top: 8vh; }
 .review-title { margin: 0; text-align: center; color: var(--white); font-size: 0.9rem; }
-.review-hint { margin: 0; text-align: center; font-size: 0.7rem; line-height: 1.5; color: rgba(245, 242, 239, 0.7); }
+.review-hint { margin: 0; text-align: center; font-size: 0.9rem; line-height: 1.5; color: #c4bdb8; font-family: var(--plain); font-weight: 300; letter-spacing: 0.01em; }
 .review-text { min-height: 150px; padding: 12px; text-align: left; font-size: 1rem; line-height: 1.45; resize: vertical; }
 .review-send { align-self: center; min-width: 140px; }
 
@@ -3036,7 +3078,7 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .link-quiet:hover, .link-quiet:active { color: var(--white); text-decoration-color: var(--white); }
 
 .pack-where { min-height: 84px; padding: 10px 12px; text-align: left; line-height: 1.4; resize: vertical; }
-.pack-thanks-text { font-size: 0.78rem; line-height: 1.6; }
+.pack-thanks-text { font-size: 0.95rem; line-height: 1.6; }
 
 /* The corner on the left holds two now: the leaderboard and your profile. */
 .corner-left { gap: 2px; }
@@ -3083,7 +3125,7 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 }
 .gen-hang .gen-icon { width: 92%; height: auto; border-radius: 0; background: none; }
 .gen-name { font-size: 0.62rem; letter-spacing: -0.16em; white-space: nowrap; }
-.gen-rec { font-size: 0.62rem; letter-spacing: -0.1em; line-height: 1.35; color: rgba(245, 242, 239, 0.75); white-space: nowrap; }
+.gen-rec { font-family: var(--plain); font-size: 0.74rem; font-weight: 300; letter-spacing: 0.01em; line-height: 1.35; color: #c4bdb8; white-space: nowrap; }
 .gen-frame.unmet .gen-hang { border: 1px solid rgba(245, 242, 239, 0.28); outline: 0; background: rgba(245, 242, 239, 0.03); }
 
 /* Choosing your icon. */
@@ -3126,7 +3168,7 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 
 /* The end of a game on your own, for a guest: sign up, to save it. */
 .save-result { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; }
-.save-note { margin: 0; font-size: 0.64rem; letter-spacing: 0.02em; color: rgba(245, 242, 239, 0.75); }
+.save-note { margin: 0; font-size: 0.84rem; letter-spacing: 0.01em; color: #c4bdb8; font-family: var(--plain); font-weight: 300; }
 /* The way to the full board at the end of a game: a small line under the few shown. */
 .end-board { display: block; margin: -4px auto 0; }
 .msg-ok { color: var(--soft); }
@@ -3140,12 +3182,13 @@ body:has(.end-banner.winner) .stage { visibility: hidden; }
 .privacy .opt-label { text-align: center; }
 .privacy p {
   margin: 12px 0 0;
-  font-size: 0.74rem;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-  word-spacing: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
   text-align: left;
   overflow-wrap: anywhere;
-  color: rgba(245, 242, 239, 0.75);
+  color: #c4bdb8;
+  font-family: var(--plain);
+  font-weight: 300;
 }
 .privacy b { color: var(--white); font-weight: 600; }

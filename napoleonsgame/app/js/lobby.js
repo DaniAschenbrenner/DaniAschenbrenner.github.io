@@ -918,10 +918,9 @@ if (location.hash === "#signup") {
     frame = globalThis.requestAnimationFrame?.(mark) ?? 0;
   }, { passive: true });
 
-  // On a phone, start on a piece somewhere in the middle of the row. On a
-  // computer, where the whole row shows, on the first: Napoleon's Sword.
+  // Start on a piece in the middle of the row, so there are cards either side.
   const wide = globalThis.matchMedia?.("(min-width: 700px)")?.matches;
-  globalThis.requestAnimationFrame?.(() => { go(wide ? 0 : 2, false); mark(); });
+  globalThis.requestAnimationFrame?.(() => { go(wide ? 3 : 2, false); mark(); });
 
   // Along by one every few seconds, until it is touched.
   const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -938,6 +937,9 @@ if (location.hash === "#signup") {
   for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) {
     track.addEventListener(ev, stop, { passive: true });
   }
+
+  $("car-prev")?.addEventListener("click", () => { stop(); go(at - 1); });
+  $("car-next")?.addEventListener("click", () => { stop(); go(at + 1); });
 
   // Turned over where it lies, to the story on its back, and brought up to a
   // size the story can be read at. Tapped again, it turns back.

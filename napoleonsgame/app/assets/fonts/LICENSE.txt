@@ -1,8 +1,12 @@
 Mila Script Sans Bold (mila-script-sans-bold.woff2), by Georg Herold-Wildfellner.
 Copyright (c) 2015, all rights reserved. The face the deck is lettered in, used
-for every word in the game. A commercial font: a web licence is needed to serve
+for titles, buttons and everything on the table. A commercial font: a web licence is needed to serve
 it from a public site.
 
 Itim, by Cadson Demak. SIL Open Font License 1.1 (https://openfontlicense.org).
 Behind Mila Script Sans in the font stack, as the closest free match, for
 anywhere the licensed face cannot be served.
+
+DM Sans, by Colophon Foundry. SIL Open Font License 1.1 (https://openfontlicense.org).
+The face of the game's own website, for sentences, small print and the names on
+the leaderboard. Latin subset, variable weight 300-800, from Google Fonts.
