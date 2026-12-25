@@ -1,7 +1,7 @@
 /** Rooms and seats: everything that touches the database. */
 
-import { getSupabase } from "./supabaseClient.js?v=a8bbc89";
-import { T_ROOMS, T_PLAYERS } from "./config.js?v=a8bbc89";
+import { getSupabase } from "./supabaseClient.js?v=6e16a2a";
+import { T_ROOMS, T_PLAYERS } from "./config.js?v=6e16a2a";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 5;
@@ -102,6 +102,31 @@ export async function readAnswer(roomId) {
 
 /* ---------------- seats ---------------- */
 
+/** The lowest seat nobody is in: somebody may have left one in the middle. */
+function freeSeat(seated) {
+  let n = 0;
+  while (seated.some((p) => p.seat === n)) n++;
+  return n;
+}
+
+/**
+ * A computer player's seat. It is a row like anybody's, always ready, and told
+ * apart by `connected`: no phone is behind it, and nothing else uses that.
+ */
+export const isComputer = (seat) => seat.connected === false;
+
+/** Host only: a computer player sits down, under the first of `names` not taken. */
+export async function addComputer(roomId, names) {
+  const seated = await listSeats(roomId);
+  if (seated.length >= MAX_PLAYERS) throw new Error("The table is full.");
+  const name = names.find((n) => !seated.some((p) => p.name.toLowerCase() === n.toLowerCase()));
+  if (!name) throw new Error("No more computer players can sit down.");
+  const sb = await getSupabase();
+  const { error } = await sb.from(T_PLAYERS)
+    .insert({ room_id: roomId, name, is_host: false, seat: freeSeat(seated), ready: true, connected: false });
+  if (error) throw new Error(error.message);
+}
+
 export async function joinRoom(room, name, isHost) {
   const sb = await getSupabase();
   const trimmed = name.trim();
@@ -119,7 +144,7 @@ export async function joinRoom(room, name, isHost) {
 
   const { data, error } = await sb
     .from(T_PLAYERS)
-    .insert({ room_id: room.id, name: trimmed, is_host: isHost, seat: seated.length, ready: false })
+    .insert({ room_id: room.id, name: trimmed, is_host: isHost, seat: freeSeat(seated), ready: false })
     .select()
     .single();
   if (error) throw new Error(error.message);

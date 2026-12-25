@@ -14,20 +14,20 @@
  * that, and your own pieces and hand are along the bottom.
  */
 
-import { money, actionHelp, FAKE, STARTING_CASH } from "./engine/cards.js?v=a8bbc89";
-import { dealtCashCard } from "./cardviews.js?v=a8bbc89";
+import { money, actionHelp, FAKE, STARTING_CASH } from "./engine/cards.js?v=6e16a2a";
+import { dealtCashCard } from "./cardviews.js?v=6e16a2a";
 import {
   pieceCard, actionCard, valueCard, valueStrip, faceDownCard, stackCard, cashCard, amountInto, valueWords,
   pouchValueCard, preloadCards,
-} from "./cardviews.js?v=a8bbc89";
-import * as sound from "./sound.js?v=a8bbc89";
-import * as music from "./music.js?v=a8bbc89";
-import * as room from "./room.js?v=a8bbc89";
-import * as pace from "./pace.js?v=a8bbc89";
-import { spread } from "./spread.js?v=a8bbc89";
-import * as pause from "./pause.js?v=a8bbc89";
-import { FIGURE } from "./guide.js?v=a8bbc89";
-import { byName, iconSvg } from "./generals.js?v=a8bbc89";
+} from "./cardviews.js?v=6e16a2a";
+import * as sound from "./sound.js?v=6e16a2a";
+import * as music from "./music.js?v=6e16a2a";
+import * as room from "./room.js?v=6e16a2a";
+import * as pace from "./pace.js?v=6e16a2a";
+import { spread } from "./spread.js?v=6e16a2a";
+import * as pause from "./pause.js?v=6e16a2a";
+import { FIGURE } from "./guide.js?v=6e16a2a";
+import { byName, iconSvg } from "./generals.js?v=6e16a2a";
 
 const $ = (id) => document.getElementById(id);
 
@@ -1716,7 +1716,7 @@ export class Table {
       // Who the table is waiting on inside an auction, which is very often
       // not the person whose go it is.
       + (a && a.turnId === r.id ? " bidding" : "")
-      // Passed, and so out of this auction: greyed out, so a pass is seen.
+      // Passed, and not asked again yet: greyed out, so a pass is seen.
       + (a?.passed?.includes(r.id) ? " passed" : "") + (r.away ? " away" : "")
       // A private auction is somebody's own piece being sold out from under
       // them. Marking their seat is how you know whose it is without a word.

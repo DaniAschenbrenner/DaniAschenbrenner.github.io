@@ -41,7 +41,7 @@
  * It sits well under the noises, and like them it fails quietly: no Web Audio,
  * no files, and there is simply no music.
  */
-import { shared, onRunning, onceUp } from "./sound.js?v=a8bbc89";
+import { shared, onRunning, onceUp } from "./sound.js?v=6e16a2a";
 
 const music = (path) => new URL(`../assets/music/${path}`, import.meta.url);
 

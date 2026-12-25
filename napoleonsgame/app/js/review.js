@@ -5,8 +5,8 @@
  * in the game.
  */
 
-import { sendReview } from "./account.js?v=a8bbc89";
-import * as sound from "./sound.js?v=a8bbc89";
+import { sendReview } from "./account.js?v=6e16a2a";
+import * as sound from "./sound.js?v=6e16a2a";
 
 export function openReview() {
   const doc = globalThis.document;

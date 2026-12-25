@@ -5,8 +5,8 @@
  * also what makes them a useful check that the view really does hide enough.
  */
 
-import { UNIT, FAKE, VALUES, OVERDRAFT, INTEREST, MAX_BID } from "./cards.js?v=a8bbc89";
-import { makeRng } from "./engine.js?v=a8bbc89";
+import { UNIT, FAKE, VALUES, OVERDRAFT, INTEREST, MAX_BID } from "./cards.js?v=6e16a2a";
+import { makeRng } from "./engine.js?v=6e16a2a";
 
 const AVERAGE_VALUE = VALUES.reduce((a, b) => a + b, 0) / VALUES.length;
 

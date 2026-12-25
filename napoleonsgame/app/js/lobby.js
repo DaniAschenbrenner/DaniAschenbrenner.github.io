@@ -2,24 +2,24 @@
 
 import {
   createRoom, findRoom, joinRoom, listSeats, setReady, leaveRoom,
-  watchRoom, setRoomStatus, getRoom, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
-} from "./rooms.js?v=a8bbc89";
-import { saveSession, clearSession, loadSession, keptSeat, forgetSeat } from "./session.js?v=a8bbc89";
-import { fillBoard, saveScores, scoreText, showMyScores, SOLO } from "./leaderboard.js?v=a8bbc89";
+  watchRoom, setRoomStatus, getRoom, addComputer, isComputer, MIN_PLAYERS, MAX_PLAYERS, BadPackCode,
+} from "./rooms.js?v=6e16a2a";
+import { saveSession, clearSession, loadSession, keptSeat, forgetSeat } from "./session.js?v=6e16a2a";
+import { fillBoard, saveScores, scoreText, showMyScores, SOLO } from "./leaderboard.js?v=6e16a2a";
 import {
   me as account, usernameFree, signUp, finishSignUp, signUpHalfway, logIn, logOut, fetchProfile, saveProfile,
   someoneElses, sendReset, openReset, newPassword, deleteAccount, requestPackCode, nameKey, rememberLocally, AccountError,
-} from "./account.js?v=a8bbc89";
-import { normal, blankStats, countGame } from "./profile.js?v=a8bbc89";
-import { GENERALS, HISTORY, byId, iconSvg, iconFor, iconChoices, rate, ahead as beating } from "./generals.js?v=a8bbc89";
-import { popup, facts } from "./popup.js?v=a8bbc89";
-import { forget } from "./resume.js?v=a8bbc89";
-import { isSupabaseConfigured, RESET_READY } from "./config.js?v=a8bbc89";
-import { PIECES } from "./engine/cards.js?v=a8bbc89";
-import { pieceCard, preloadCards } from "./cardviews.js?v=a8bbc89";
-import * as music from "./music.js?v=a8bbc89";
-import * as sound from "./sound.js?v=a8bbc89";
-import * as scenes from "./scenes.js?v=a8bbc89";
+} from "./account.js?v=6e16a2a";
+import { normal, blankStats, countGame } from "./profile.js?v=6e16a2a";
+import { GENERALS, STARTERS, HISTORY, byId, iconSvg, iconFor, iconChoices, rate, ahead as beating } from "./generals.js?v=6e16a2a";
+import { popup, facts } from "./popup.js?v=6e16a2a";
+import { forget } from "./resume.js?v=6e16a2a";
+import { isSupabaseConfigured, RESET_READY } from "./config.js?v=6e16a2a";
+import { PIECES } from "./engine/cards.js?v=6e16a2a";
+import { pieceCard, preloadCards } from "./cardviews.js?v=6e16a2a";
+import * as music from "./music.js?v=6e16a2a";
+import * as sound from "./sound.js?v=6e16a2a";
+import * as scenes from "./scenes.js?v=6e16a2a";
 
 const $ = (id) => document.getElementById(id);
 
@@ -65,7 +65,7 @@ function fetchTable() {
   for (const f of ["game", "table", "engine/engine", "engine/general-agent", "guide", "room"]) {
     const link = document.createElement("link");
     link.rel = "modulepreload";
-    link.href = `js/${f}.js?v=a8bbc89`;
+    link.href = `js/${f}.js?v=6e16a2a`;
     document.head.append(link);
   }
   preloadCards();
@@ -320,6 +320,26 @@ async function refreshSeats() {
       host.textContent = "host";
       li.append(host);
     }
+    if (isComputer(s)) {
+      // One or the other: a narrow phone hasn't the room for both and a long name.
+      if (!me.is_host) {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "computer";
+        li.append(tag);
+      } else {
+        const away = document.createElement("button");
+        away.type = "button";
+        away.className = "link-quiet seat-away";
+        away.textContent = "Remove";
+        away.setAttribute("aria-label", `Remove ${s.name}`);
+        away.addEventListener("click", async () => {
+          away.disabled = true;
+          try { await leaveRoom(s.id); await refreshSeats(); } catch (e) { say($("lobby-msg"), e.message); }
+        });
+        li.append(away);
+      }
+    }
 
     // A tick once they are ready, and until then the ring it will go in.
     li.insertAdjacentHTML("beforeend", `<svg class="ready-mark${s.ready ? " on" : ""}${s.ready && before?.get(s.id) === false ? " just" : ""}" viewBox="0 0 24 24" role="img" `
@@ -333,9 +353,19 @@ async function refreshSeats() {
   if (mine) me = mine;
   $("btn-ready").textContent = me.ready ? "Not ready after all" : "I'm ready";
 
-  const allReady = seats.length >= MIN_PLAYERS && seats.every((s) => s.ready);
+  // The host may fill the empty chairs with computer players, always leaving
+  // one for a friend: without one it is not a game with friends, and it would
+  // start before anybody had the chance to come in.
+  const computers = seats.filter(isComputer).length;
+  const friends = seats.length - computers;
+  $("computer-row").classList.toggle("hidden",
+    !me.is_host || seats.length >= MAX_PLAYERS || computers >= MAX_PLAYERS - 2);
+
+  const allReady = seats.length >= MIN_PLAYERS && friends >= 2 && seats.every((s) => s.ready);
   if (seats.length < MIN_PLAYERS) {
     say($("lobby-status"), `Waiting for players · ${MIN_PLAYERS}–${MAX_PLAYERS} can play`);
+  } else if (friends < 2) {
+    say($("lobby-status"), "Waiting for a friend to join.");
   } else if (!allReady) {
     const n = seats.filter((s) => !s.ready).length;
     say($("lobby-status"), `Waiting for ${n} ${n === 1 ? "player" : "players"} to be ready.`);
@@ -352,6 +382,19 @@ async function refreshSeats() {
 $("btn-ready").addEventListener("click", async () => {
   noise(sound.click);
   try { await setReady(me.id, !me.ready); } catch (e) { say($("lobby-msg"), e.message); }
+});
+
+$("btn-computer").addEventListener("click", async () => {
+  noise(sound.click);
+  const b = $("btn-computer");
+  b.disabled = true;
+  say($("lobby-msg"), "");
+  try {
+    // The four everybody meets at their first game, so nobody's surprise is spoilt.
+    await addComputer(room.id, STARTERS.map((id) => byId.get(id).name));
+    await refreshSeats();
+  } catch (e) { say($("lobby-msg"), e.message); }
+  b.disabled = false;
 });
 
 // The way in, sent to a friend however this phone sends things; where it

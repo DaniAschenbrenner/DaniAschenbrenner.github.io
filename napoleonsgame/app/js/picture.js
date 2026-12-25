@@ -2,7 +2,7 @@
  * A picture of your win, to send to friends: your general's head (or the
  * sword, if you haven't chosen one), your name and what you won with.
  */
-import { HEADS } from "./heads.js?v=a8bbc89";
+import { HEADS } from "./heads.js?v=6e16a2a";
 
 const W = 1080, H = 1350, INK = "#f5f2ef";
 
@@ -25,33 +25,44 @@ export async function winPicture({ name, score, icon }) {
   g.fillRect(0, 0, W, H);
   g.fillStyle = INK;
   g.textAlign = "center";
-  await Promise.all(["700 90px 'Mila Script Sans'", "300 40px 'DM Sans'"].map((f) => document.fonts?.load?.(f))).catch(() => {});
+  await Promise.all(["700 46px 'Mila Script Sans'", "300 80px 'DM Sans'"].map((f) => document.fonts?.load?.(f))).catch(() => {});
+
+  // A hairline frame, like the edge of a card.
+  g.strokeStyle = INK;
+  g.lineWidth = 2;
+  g.globalAlpha = 0.28;
+  g.strokeRect(54, 54, W - 108, H - 108);
+  g.globalAlpha = 1;
 
   const logo = await load("assets/brand/logo.webp").catch(() => null);
   const mark = (w, y) => { if (logo) g.drawImage(logo, (W - w) / 2, y, w, w * logo.height / logo.width); };
   if (icon && HEADS[icon]) {
-    mark(300, 1130);
+    mark(250, 1110);
     const { box: [x, y, size], d } = HEADS[icon];
-    const k = 460 / size;
+    const across = 300, k = across / size;
     g.save();
-    g.translate(W / 2 - 230, 150);
+    g.translate((W - across) / 2, 270);
     g.scale(k, k);
     g.translate(-x, -y);
     g.fill(new Path2D(d));
     g.restore();
-  } else mark(680, 230);
+  } else mark(500, 290);
 
-  const text = (words, y, size, font, most = 900) => {
+  // Small and well apart. Canvas puts a letter's spacing after it, the last one's too, so
+  // each line is moved over by half of that to sit in the middle.
+  const text = (words, y, size, font, gap = 0, most = 800) => {
+    g.letterSpacing = `${gap}px`;
     let px = size;
-    do { g.font = font.replace("$", px); px -= 4; } while (g.measureText(words).width > most && px > 30);
-    g.fillText(words, W / 2, y);
+    do { g.font = font.replace("$", px); px -= 2; } while (g.measureText(words).width > most && px > 24);
+    g.fillText(words, W / 2 + gap / 2, y);
   };
-  g.letterSpacing = "10px";
-  text(name.toUpperCase(), 770, 84, "700 $px 'Mila Script Sans', sans-serif");
-  g.letterSpacing = "2px";
-  text("won Napoleon’s Game with", 855, 42, "300 $px 'DM Sans', sans-serif");
-  g.letterSpacing = "0px";
-  text(score, 1030, 150, "700 $px 'Mila Script Sans', sans-serif");
+  text(name.toUpperCase(), 712, 46, "700 $px 'Mila Script Sans', sans-serif", 8);
+  g.globalAlpha = 0.45;
+  g.fillRect(W / 2 - 32, 756, 64, 2);
+  g.globalAlpha = 0.75;
+  text("won Napoleon’s Game with", 826, 32, "300 $px 'DM Sans', sans-serif", 1);
+  g.globalAlpha = 1;
+  text(score, 928, 80, "300 $px 'DM Sans', sans-serif", 2);
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no picture"))), "image/png"));
 }
 

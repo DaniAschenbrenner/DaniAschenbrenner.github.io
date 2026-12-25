@@ -32,8 +32,8 @@
  * player at the real table could do.
  */
 
-import { UNIT, FAKE, VALUES, OVERDRAFT, INTEREST, MAX_BID, ACTIONS } from "./cards.js?v=a8bbc89";
-import { makeRng } from "./engine.js?v=a8bbc89";
+import { UNIT, FAKE, VALUES, OVERDRAFT, INTEREST, MAX_BID, ACTIONS } from "./cards.js?v=6e16a2a";
+import { makeRng } from "./engine.js?v=6e16a2a";
 
 const AVERAGE_VALUE = VALUES.reduce((a, b) => a + b, 0) / VALUES.length;
 const round50 = (n) => Math.floor(n / UNIT) * UNIT;

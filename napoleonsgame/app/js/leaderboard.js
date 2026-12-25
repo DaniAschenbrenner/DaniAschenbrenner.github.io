@@ -31,11 +31,11 @@
  * Both are kept in Supabase (dani_scores, see README.md).
  */
 
-import { getSupabase } from "./supabaseClient.js?v=a8bbc89";
-import { T_SCORES } from "./config.js?v=a8bbc89";
-import { money } from "./engine/cards.js?v=a8bbc89";
-import { GENERALS, iconSvg } from "./generals.js?v=a8bbc89";
-import { popup, facts } from "./popup.js?v=a8bbc89";
+import { getSupabase } from "./supabaseClient.js?v=6e16a2a";
+import { T_SCORES } from "./config.js?v=6e16a2a";
+import { money } from "./engine/cards.js?v=6e16a2a";
+import { GENERALS, iconSvg } from "./generals.js?v=6e16a2a";
+import { popup, facts } from "./popup.js?v=6e16a2a";
 
 export const BOTS = "BOTS";
 

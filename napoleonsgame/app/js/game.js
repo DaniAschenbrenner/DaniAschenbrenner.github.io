@@ -9,35 +9,35 @@
  * same arrangement Pay Up uses, and it means the host has to stay connected.
  */
 
-import { leave, createGame, runOpening, takeTurn, viewFor, makeRng, bankPieces, piecesOf } from "./engine/engine.js?v=a8bbc89";
-import { generalAgent, paramsFor } from "./engine/general-agent.js?v=a8bbc89";
-import { FAKE, money } from "./engine/cards.js?v=a8bbc89";
-import { Table } from "./table.js?v=a8bbc89";
-import { loadSession, saveSession, clearSession, keepSeat, forgetSeat } from "./session.js?v=a8bbc89";
+import { leave, createGame, runOpening, takeTurn, viewFor, makeRng, bankPieces, piecesOf } from "./engine/engine.js?v=6e16a2a";
+import { generalAgent, paramsFor } from "./engine/general-agent.js?v=6e16a2a";
+import { FAKE, money } from "./engine/cards.js?v=6e16a2a";
+import { Table } from "./table.js?v=6e16a2a";
+import { loadSession, saveSession, clearSession, keepSeat, forgetSeat } from "./session.js?v=6e16a2a";
 import {
   listSeats, watchRoom, publishState, sendAnswer, getRoom, setRoomStatus, leaveRoom,
-  reopenRoom, setReady, readAnswer, watchHere,
-} from "./rooms.js?v=a8bbc89";
-import { saveScores, savedAt, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js?v=a8bbc89";
-import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js?v=a8bbc89";
-import { blankStats, normal, countGame, toIntroduce, guestReads, keepGuestReads } from "./profile.js?v=a8bbc89";
-import { byId, byName, chooseTable, levelOf, iconFor, iconSvg } from "./generals.js?v=a8bbc89";
-import { kept, ended, keeper, forget, markOf, CannotResume } from "./resume.js?v=a8bbc89";
-import { openReview } from "./review.js?v=a8bbc89";
-import { getSupabase } from "./supabaseClient.js?v=a8bbc89";
-import { isSupabaseConfigured } from "./config.js?v=a8bbc89";
-import { publisher, answers } from "./hostlink.js?v=a8bbc89";
-import { seatWatch } from "./seats.js?v=a8bbc89";
-import { stoppedScreen } from "./stopped.js?v=a8bbc89";
-import { beforeGame, afterGame } from "./words.js?v=a8bbc89";
-import { popup } from "./popup.js?v=a8bbc89";
-import { keepAwake, letSleep } from "./awake.js?v=a8bbc89";
-import * as pace from "./pace.js?v=a8bbc89";
-import * as pause from "./pause.js?v=a8bbc89";
-import * as guide from "./guide.js?v=a8bbc89";
-import * as music from "./music.js?v=a8bbc89";
-import * as room from "./room.js?v=a8bbc89";
-import * as sound from "./sound.js?v=a8bbc89";
+  reopenRoom, setReady, readAnswer, watchHere, isComputer,
+} from "./rooms.js?v=6e16a2a";
+import { saveScores, savedAt, fillBoard, fillShort, loadSoloPage, monthStart, SOLO } from "./leaderboard.js?v=6e16a2a";
+import { me as signedIn, saveProfile, fetchProfile, nameKey } from "./account.js?v=6e16a2a";
+import { blankStats, normal, countGame, toIntroduce, guestReads, keepGuestReads } from "./profile.js?v=6e16a2a";
+import { byId, byName, chooseTable, levelOf, iconFor, iconSvg } from "./generals.js?v=6e16a2a";
+import { kept, ended, keeper, forget, markOf, CannotResume } from "./resume.js?v=6e16a2a";
+import { openReview } from "./review.js?v=6e16a2a";
+import { getSupabase } from "./supabaseClient.js?v=6e16a2a";
+import { isSupabaseConfigured } from "./config.js?v=6e16a2a";
+import { publisher, answers } from "./hostlink.js?v=6e16a2a";
+import { seatWatch } from "./seats.js?v=6e16a2a";
+import { stoppedScreen } from "./stopped.js?v=6e16a2a";
+import { beforeGame, afterGame } from "./words.js?v=6e16a2a";
+import { popup } from "./popup.js?v=6e16a2a";
+import { keepAwake, letSleep } from "./awake.js?v=6e16a2a";
+import * as pace from "./pace.js?v=6e16a2a";
+import * as pause from "./pause.js?v=6e16a2a";
+import * as guide from "./guide.js?v=6e16a2a";
+import * as music from "./music.js?v=6e16a2a";
+import * as room from "./room.js?v=6e16a2a";
+import * as sound from "./sound.js?v=6e16a2a";
 
 const ui = new Table();
 const session = loadSession();
@@ -130,7 +130,7 @@ $("btn-share")?.addEventListener("click", async () => {
   sound.click();
   b.disabled = true;
   try {
-    const { winPicture, sharePicture } = await import("./picture.js?v=a8bbc89");
+    const { winPicture, sharePicture } = await import("./picture.js?v=6e16a2a");
     await sharePicture(await winPicture(end.win));
   } catch (e) { console.error(e); } finally { b.disabled = false; }
 });
@@ -830,6 +830,10 @@ async function runHost() {
   });
 
   const agents = seats.map((_, i) => (i === myIndex ? humanAgent() : remoteAgent(`p${i}`)));
+  // The computer players the host sat down: theirs is a chair the computer never gets out of.
+  seats.forEach((x, i) => {
+    if (isComputer(x)) chairs.get(`p${i}`).bot = pacedAgent(seed + 31 * (i + 1), byName.get(x.name.toLowerCase()) ?? byId.get("peter"));
+  });
   const myEngineId = `p${myIndex}`;
 
   const s = createGame({
@@ -852,7 +856,7 @@ async function runHost() {
   let stopped = null;
   const engineId = (id) => seatMap[id];
   const watch = seatWatch({
-    seats: seats.map((x, i) => ({ id: x.id, name: x.name, host: i === myIndex })),
+    seats: seats.map((x, i) => ({ id: x.id, name: x.name, host: i === myIndex })).filter((_, i) => !isComputer(seats[i])),
     list: () => listSeats(session.roomId),
     tick: (id) => setReady(id, true),
     waitingOn: () => seats.find((_, i) => `p${i}` === link.pending?.playerId)?.id,
@@ -941,7 +945,7 @@ async function runHost() {
 
   // The host writes the game onto the room's leaderboard, once, for everybody.
   let when = null;
-  // (not a score the computer made in somebody's place).
+  // (not a score the computer made, in somebody's place or in its own).
   const own = s.scores.filter((sc) => !chairs.get(sc.id)?.bot);
   try { when = await saveScores(session.code, own); } catch (e) { console.error(e); }
   link.boardAt = when ?? "none";

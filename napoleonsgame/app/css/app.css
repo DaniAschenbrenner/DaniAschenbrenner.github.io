@@ -1207,7 +1207,7 @@ button:active { scale: 0.97; opacity: 0.8; }
 .controls .bid-row .bid-go { flex: 0 0 auto; min-width: 0; min-height: 38px; padding: 0 12px; font-size: 0.72rem; }
 
 /* Pass: only the word, underlined, under the two -- not a second button. */
-.controls .bid-pass { margin: -2px auto 0; min-height: 30px; padding: 4px 14px; font-size: 0.72rem; color: var(--white); position: relative; }
+.controls .bid-pass { margin: 10px auto 0; min-height: 30px; padding: 4px 14px; font-size: 0.72rem; color: var(--white); position: relative; }
 /* A thumb's worth of room round the word, without taking any on the table. */
 .controls .bid-pass::after { content: ""; position: absolute; inset: -4px -14px -10px; }
 
@@ -2287,9 +2287,9 @@ body.page-lobby .overlay { padding-bottom: calc(28px + var(--safe-bottom)); }   
 .at-start:not(.at-boards) #btn-home,
 body:not(.at-start) #btn-boards, body:not(.at-start) #btn-profile,
 .at-boards #btn-boards, .at-boards #btn-profile { display: none; }
-/* The music and the noises: in the profile, and where a guest signs in. */
+/* The music and the noises: where you choose how many play, in the profile, and where a guest signs in. */
 .corner-sound { display: none; }
-body:has(#view-profile:not(.hidden), #view-who:not(.hidden), #view-sign-up:not(.hidden)):not(.at-boards) .corner-sound { display: flex; }
+body:has(#view-solo:not(.hidden), #view-profile:not(.hidden), #view-who:not(.hidden), #view-sign-up:not(.hidden)):not(.at-boards) .corner-sound { display: flex; }
 /* A page that scrolls goes under them, not through them. */
 body.page-lobby:not(.at-start)::before {
   content: "";
@@ -2744,6 +2744,10 @@ body:not(.at-start) .brand { display: none; }
   font-weight: 600;
   color: var(--soft);
 }
+
+/* The host can send a computer player away again. */
+.seat-list .seat-away { min-height: 38px; margin: -9px 0; }
+#computer-row { margin: 4px 0 0; }
 
 /* Who is ready: a tick, and until then a faint ring where it will go. */
 .ready-mark { flex: 0 0 auto; width: 20px; height: 20px; fill: none; stroke: rgba(245, 242, 239, 0.4); stroke-width: 1.5; }

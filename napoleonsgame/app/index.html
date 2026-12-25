@@ -26,26 +26,26 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Napoleon">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="css/app.css?v=a8bbc89">
+<link rel="stylesheet" href="css/app.css?v=6e16a2a">
 <link rel="preload" href="assets/fonts/mila-script-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="js/account.js?v=a8bbc89">
-<link rel="modulepreload" href="js/cardviews.js?v=a8bbc89">
-<link rel="modulepreload" href="js/config.js?v=a8bbc89">
-<link rel="modulepreload" href="js/engine/cards.js?v=a8bbc89">
-<link rel="modulepreload" href="js/generals.js?v=a8bbc89">
-<link rel="modulepreload" href="js/heads.js?v=a8bbc89">
-<link rel="modulepreload" href="js/leaderboard.js?v=a8bbc89">
-<link rel="modulepreload" href="js/lobby.js?v=a8bbc89">
-<link rel="modulepreload" href="js/music.js?v=a8bbc89">
-<link rel="modulepreload" href="js/popup.js?v=a8bbc89">
-<link rel="modulepreload" href="js/profile.js?v=a8bbc89">
-<link rel="modulepreload" href="js/resume.js?v=a8bbc89">
-<link rel="modulepreload" href="js/rooms.js?v=a8bbc89">
-<link rel="modulepreload" href="js/scenes.js?v=a8bbc89">
-<link rel="modulepreload" href="js/session.js?v=a8bbc89">
-<link rel="modulepreload" href="js/sound.js?v=a8bbc89">
-<link rel="modulepreload" href="js/supabaseClient.js?v=a8bbc89">
+<link rel="modulepreload" href="js/account.js?v=6e16a2a">
+<link rel="modulepreload" href="js/cardviews.js?v=6e16a2a">
+<link rel="modulepreload" href="js/config.js?v=6e16a2a">
+<link rel="modulepreload" href="js/engine/cards.js?v=6e16a2a">
+<link rel="modulepreload" href="js/generals.js?v=6e16a2a">
+<link rel="modulepreload" href="js/heads.js?v=6e16a2a">
+<link rel="modulepreload" href="js/leaderboard.js?v=6e16a2a">
+<link rel="modulepreload" href="js/lobby.js?v=6e16a2a">
+<link rel="modulepreload" href="js/music.js?v=6e16a2a">
+<link rel="modulepreload" href="js/popup.js?v=6e16a2a">
+<link rel="modulepreload" href="js/profile.js?v=6e16a2a">
+<link rel="modulepreload" href="js/resume.js?v=6e16a2a">
+<link rel="modulepreload" href="js/rooms.js?v=6e16a2a">
+<link rel="modulepreload" href="js/scenes.js?v=6e16a2a">
+<link rel="modulepreload" href="js/session.js?v=6e16a2a">
+<link rel="modulepreload" href="js/sound.js?v=6e16a2a">
+<link rel="modulepreload" href="js/supabaseClient.js?v=6e16a2a">
 </head>
 <body class="page-lobby">
 <main class="sheet">
@@ -384,6 +384,9 @@
     <div class="panel">
       <h2>At the table</h2>
       <ul class="seat-list" id="lobby-seats"></ul>
+      <div class="quiet-links hidden" id="computer-row">
+        <button class="link-quiet" id="btn-computer" type="button">Add a computer player</button>
+      </div>
       <hr class="rule">
       <p class="subtitle" style="margin:0 0 14px" id="lobby-status"></p>
       <div class="btn-row">
@@ -442,6 +445,6 @@
   <p>Turn your phone upright</p>
 </div>
 
-<script type="module" src="js/lobby.js?v=a8bbc89"></script>
+<script type="module" src="js/lobby.js?v=6e16a2a"></script>
 </body>
 </html>

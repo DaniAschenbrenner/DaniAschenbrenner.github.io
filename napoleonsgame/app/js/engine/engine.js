@@ -14,7 +14,7 @@ import {
   PIECES, VALUES, FAKE, valueLabel, money,
   UNIT, STARTING_CASH, OVERDRAFT, INTEREST, MAX_BID,
   buildActionDeck, NEVER_RESHUFFLED,
-} from "./cards.js?v=a8bbc89";
+} from "./cards.js?v=6e16a2a";
 
 /* ===================== random ===================== */
 
@@ -400,7 +400,7 @@ export function viewFor(s, playerId) {
       turnId: s.auction.turnId,
       turnName: s.auction.turnName,
       said: s.auction.said,
-      // Who has passed and is out of this auction, so their seat can be
+      // Who has passed and not been asked again since, so their seat can be
       // greyed out rather than the pass going unseen.
       passed: s.auction.passed.slice(),
     } : null,
@@ -448,14 +448,13 @@ export function viewFor(s, playerId) {
 /**
  * Open-outcry bidding. The first bid may be any multiple of £50,000; every
  * raise after that is at least £50,000 more. Loops the bidders until everyone
- * except the leader has passed. A pass is final: whoever has passed is out of
- * this auction and isn't asked again (Dani, 25 December 2026).
+ * except the leader has passed.
  */
 async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId = null, carried = false, by = null }) {
   let high = 0;
   let winner = null;
-  // Everybody who has passed, and so is out of this auction. It is over once
-  // that is everybody still at the table but the leader.
+  // Everybody who has passed since the last bid. It is over once that is
+  // everybody still at the table but the leader.
   const passed = new Set();
   const settled = () => bidders.every((p) => p === winner || !here(p) || passed.has(p.id));
   let i = 0;
@@ -478,7 +477,7 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
     turnId: null,
     turnName: null,
     said: null,          // the last thing anybody did, for everyone to read
-    passed: [],          // ids of whoever has passed, and is out of it
+    passed: [],          // ids whose last answer was a pass, until they are asked again
   };
 
   // `kind` is taken on an event, so the sort of auction travels as its own name.
@@ -499,7 +498,7 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
       if (settled()) break;
       const p = bidders[i % bidders.length];
       i++;
-      if (p === winner || !here(p) || passed.has(p.id)) continue;   // never outbid yourself; out is out
+      if (p === winner || !here(p)) continue;              // never outbid yourself
 
       const minBid = high === 0 ? UNIT : high + UNIT;
       // What you can spend, and never more than £1,000,000 for one lot.
@@ -510,6 +509,7 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
       // while they think rather than only once they have answered.
       s.auction.turnId = p.id;
       s.auction.turnName = p.name;
+      s.auction.passed = s.auction.passed.filter((id) => id !== p.id);
       ping(s);
 
       if (ceiling >= minBid) {
@@ -533,6 +533,7 @@ async function runAuction(s, { bidders, pieceName, shown, hidden, kind, ownerId 
         }
         high = amount;
         winner = p;
+        passed.clear();
         s.auction.high = high;
         s.auction.highName = p.name;
         s.auction.highId = p.id;
@@ -897,6 +898,26 @@ async function lockStep(s, p) {
 
 /* ===================== turns ===================== */
 
+/**
+ * A card for `p`. A Steal with nobody else holding the Eye or the Lock is no
+ * use to anybody, so it doesn't count: they see it, and are dealt another,
+ * with whatever chance they had still to come.
+ */
+async function dealUseful(s, p) {
+  let card = deal(s, p);
+  while (card?.kind === "steal" && !canPlay(s, p, card)) {
+    showing(s, p, card, "looking");
+    // Asked as a first card that can't be played is: all they can do is draw.
+    await p.agent.chooseCard?.({ view: viewFor(s, p.id), card, isFirst: true, playable: false });
+    if (!here(p)) return card;
+    showing(s, p, card, "skipped");
+    emit(s, "skip", { who: p.id, name: card.name, again: true });
+    log(s, `  ${p.name} has nobody to use ${card.name} on, and is dealt another`);
+    card = deal(s, p);
+  }
+  return card;
+}
+
 export async function takeTurn(s) {
   // The screen may want the table to wait before the next go begins -- for
   // something done to you to be read -- so the next card is not drawn behind it.
@@ -929,7 +950,8 @@ export async function takeTurn(s) {
   // under is not charged.
   const owedAtStart = p.money < 0;
 
-  const first = deal(s, p);
+  const first = await dealUseful(s, p);
+  if (!here(p)) return next();
   let chosen = first;
 
   if (first) {
@@ -948,7 +970,8 @@ export async function takeTurn(s) {
       showing(s, p, first, "skipped");
       emit(s, "skip", { who: p.id, name: first.name, again: true });
       log(s, `  ${p.name} passes on ${first.name} and draws again`);
-      chosen = deal(s, p);                  // no going back to the first
+      chosen = await dealUseful(s, p);      // no going back to the first
+      if (!here(p)) return next();
     }
   }
 

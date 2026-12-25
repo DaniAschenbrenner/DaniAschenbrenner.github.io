@@ -25,7 +25,7 @@
  * Like everything else it fails quietly: no Web Audio, no files, and the room
  * is simply silent.
  */
-import { shared, onRunning, soundOn, onSoundChange, makeRoom, placeAt } from "./sound.js?v=a8bbc89";
+import { shared, onRunning, soundOn, onSoundChange, makeRoom, placeAt } from "./sound.js?v=6e16a2a";
 
 /** The murmur behind the wall, a seamless loop (assets/sound/source/loops.txt). */
 const MURMUR = "murmur";

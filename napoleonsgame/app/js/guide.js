@@ -13,9 +13,9 @@
  * is written below, checked against RULES.md.
  */
 
-import * as pause from "./pause.js?v=a8bbc89";
-import * as sound from "./sound.js?v=a8bbc89";
-import { head } from "./heads.js?v=a8bbc89";
+import * as pause from "./pause.js?v=6e16a2a";
+import * as sound from "./sound.js?v=6e16a2a";
+import { head } from "./heads.js?v=6e16a2a";
 
 let on = false;
 const said = new Set();

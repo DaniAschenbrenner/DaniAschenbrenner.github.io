@@ -12,8 +12,8 @@
  * play, and the record catches up next time.
  */
 
-import { getSupabase } from "./supabaseClient.js?v=a8bbc89";
-import { isSupabaseConfigured, SUPABASE_URL } from "./config.js?v=a8bbc89";
+import { getSupabase } from "./supabaseClient.js?v=6e16a2a";
+import { isSupabaseConfigured, SUPABASE_URL } from "./config.js?v=6e16a2a";
 
 const ME_KEY = "dani_me";
 
