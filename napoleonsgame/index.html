@@ -626,6 +626,18 @@ html{scroll-padding-top:78px}
   }
 </style>
 
+
+<style>
+.back-to-top{position:fixed;right:24px;bottom:22px;z-index:1100;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(245,242,239,.22);border-radius:50%;background:rgba(29,26,25,.82);backdrop-filter:blur(8px);color:#f5f2ef;text-decoration:none;font:300 18px/1 'DM Sans',Arial,sans-serif;opacity:0;visibility:hidden;transform:translateY(5px);transition:opacity .2s,visibility .2s,transform .2s,border-color .2s}
+.back-to-top.is-visible{opacity:.78;visibility:visible;transform:translateY(0)}.back-to-top:hover{opacity:1;border-color:rgba(245,242,239,.55)}
+@media(max-width:600px){.back-to-top{right:15px;bottom:15px;width:35px;height:35px}}
+</style>
+<style>
+/* Minimal order action beside the brand */
+.header-order-now{display:inline-flex;align-items:center;justify-content:center;margin-left:16px;margin-right:auto;padding:10px 15px;border:1px solid #f5f2ef;border-radius:2px;background:#f5f2ef;color:#1d1a19;text-decoration:none;font:500 11px/1 'DM Sans',Arial,sans-serif;letter-spacing:.025em;white-space:nowrap;transition:background .2s,color .2s,opacity .2s}
+.header-order-now:hover{background:transparent;color:#f5f2ef}
+@media(max-width:720px){.header-order-now{position:absolute!important;top:109px!important;left:calc(50% + 79px)!important;margin:0!important;padding:8px 10px!important;font-size:10px!important;transform:none!important}}
+</style>
 </head>
 <body>
 
@@ -920,7 +932,11 @@ const close=()=>{t.setAttribute('aria-expanded','false');t.setAttribute('aria-la
 t.addEventListener('click',()=>{const open=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');p.classList.toggle('is-open',open);});
 p.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('click',e=>{if(!t.contains(e.target)&&!p.contains(e.target))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 })();
-</script></body>
+</script><a class="back-to-top" href="#top" aria-label="Back to top" title="Back to top">↑</a>
+<script>
+(()=>{const button=document.querySelector('.back-to-top');if(!button)return;const update=()=>button.classList.toggle('is-visible',window.scrollY>320);window.addEventListener('scroll',update,{passive:true});update();button.addEventListener('click',event=>{event.preventDefault();window.scrollTo({top:0,behavior:'smooth'});});})();
+</script>
+</body>
 </html>
 <style>
 /* Card flip interaction */
