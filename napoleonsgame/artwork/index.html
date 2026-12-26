@@ -23,7 +23,7 @@ a{color:inherit}
 .page-shell{width:min(1180px,91vw);margin:0 auto;padding:clamp(48px,6vw,76px) 0 90px}
 .artwork-image{width:100%;margin:0;overflow:hidden;background:transparent}
 .artwork-image img{display:block;width:100%;height:auto;max-height:none;object-fit:cover;margin:0 auto}
-.credits{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,7vw,100px);margin:58px 0 64px;padding:0}
+.credits{display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(24px,4vw,54px);row-gap:14px;margin:38px 0 48px;padding:0}
 .credits p{font-size:clamp(14px,1.25vw,16px);font-weight:300;line-height:1.9;letter-spacing:.015em;color:#e4dfdb;margin:0;max-width:520px}
 .credits strong{font-weight:600;color:var(--white)}
 .acknowledgements{margin-top:66px;border-top:1px solid var(--line);padding-top:30px}
@@ -39,7 +39,7 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}
  .site-nav-links{gap:clamp(10px,3vw,17px)}
  .site-nav-links a{font-size:10px;letter-spacing:0}
  .page-shell{width:94vw;padding-top:42px}\n .artwork-image{background:#151312}\n .artwork-image img{object-fit:contain;max-height:760px}
- .credits{grid-template-columns:1fr;gap:22px;margin:38px 0 42px}
+ .credits{grid-template-columns:1fr;gap:12px;margin:30px 0 38px}
  .acknowledgements{margin-top:44px;padding-top:24px}
  .acknowledgements ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
 }
@@ -87,6 +87,12 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}
  .artwork-image{position:relative!important}
  .artwork-caption{position:absolute!important;right:12px!important;bottom:10px!important;margin:0!important;text-align:right!important}
 }
+
+/* Credit spacing and review invitation */
+.credits p{margin-bottom:10px}
+.credits p:last-child{margin-bottom:0}
+.acknowledgements{margin-bottom:0}
+.review-invitation{display:block;width:100%;margin:24px auto 0;text-align:center;color:#e8e3df;font:400 14px/1.6 'DM Sans',Arial,sans-serif}
 </style>
 
 <style>
@@ -133,6 +139,35 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}
   }
 </style>
 
+
+<style>
+.back-to-top{position:fixed;right:24px;bottom:22px;z-index:1100;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(245,242,239,.22);border-radius:50%;background:rgba(29,26,25,.82);backdrop-filter:blur(8px);color:#f5f2ef;text-decoration:none;font:300 18px/1 'DM Sans',Arial,sans-serif;opacity:0;visibility:hidden;transform:translateY(5px);transition:opacity .2s,visibility .2s,transform .2s,border-color .2s}
+.back-to-top.is-visible{opacity:.78;visibility:visible;transform:translateY(0)}.back-to-top:hover{opacity:1;border-color:rgba(245,242,239,.55)}
+@media(max-width:600px){.back-to-top{right:15px;bottom:15px;width:35px;height:35px}}
+
+/* Minimal review invitation and modal */
+.review-invitation{display:block;width:100%;margin:24px auto 0;text-align:center;color:#e8e3df;font:400 14px/1.6 'DM Sans',Arial,sans-serif}
+.review-invitation p{margin:0 0 12px}
+.review-open-button{display:inline-flex;align-items:center;gap:12px;padding:10px 0;border:0;border-bottom:1px solid rgba(255,255,255,.55);background:none;color:#f5f2ef;font:400 12px 'DM Sans',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:opacity .2s}
+.review-open-button:hover{opacity:.62}
+.review-modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px}
+.review-modal.is-open{display:flex}
+.review-modal-backdrop{position:absolute;inset:0;border:0;background:rgba(0,0,0,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+.review-modal-panel{position:relative;z-index:1;width:min(100%,480px);max-height:min(88vh,760px);overflow:auto;padding:42px 42px 36px;background:#f5f2ef;color:#24211f;box-shadow:0 24px 90px rgba(0,0,0,.3)}
+.review-modal-close{position:absolute;right:17px;top:13px;border:0;background:none;color:#292522;font:300 27px/1 Arial,sans-serif;cursor:pointer}
+.review-modal-eyebrow{margin:0 0 13px;color:#77716c;font-size:9px;letter-spacing:.2em}
+.review-modal-panel h2{margin:0;font:400 27px/1.2 'DM Sans',Arial,sans-serif;letter-spacing:-.04em}
+.review-modal-intro{margin:10px 0 28px;color:#716b66;font-size:12px;line-height:1.6}
+.review-modal-panel form{display:flex;flex-direction:column;gap:10px}
+.review-modal-panel label{margin-top:7px;font-size:11px;letter-spacing:.04em}
+.review-modal-panel label span{color:#8a837d;font-weight:300}
+.review-modal-panel input,.review-modal-panel textarea{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #c9c2bc;border-radius:0;padding:11px 0;background:transparent;color:#24211f;font:300 13px/1.6 'DM Sans',Arial,sans-serif;outline:none;resize:vertical}
+.review-modal-panel input:focus,.review-modal-panel textarea:focus{border-bottom-color:#39332f}
+.review-submit{align-self:flex-start;margin-top:18px;padding:12px 19px;border:0;background:#24211f;color:#f5f2ef;font:400 11px 'DM Sans',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.review-submit:hover{opacity:.8}
+.review-form-note{margin:4px 0 0;color:#817a74;font-size:10px;line-height:1.5}
+@media(max-width:600px){.review-modal-panel{padding:38px 25px 28px}.review-modal-panel h2{font-size:24px}}
+</style>
 </head>
 <body>
 <nav class="site-nav" aria-label="Main navigation">
@@ -153,11 +188,29 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}
  <figure class="artwork-image"><img src="../assets/artwork-main-01.jpg" alt="Napoleon's Game"><figcaption class="artwork-caption">D. Aschenbrenner (2026)</figcaption></figure>
  <section class="credits" aria-label="Design, app development and illustration credits">
 <p>Design by <strong>Daniel Aschenbrenner</strong>, a Spanish-Austrian architecture student at the AA in London. Previously studied at the University of Bath and the Technical University Munich.</p>
-<p>App developed by <strong>Theo Cochrane</strong>, a Transport Modelling Apprentice at the Department for Transport, who has developed several successful apps and software across different sectors. He has previously studied Physics at UCL and is currently studying Transport Modelling at Northeastern University.</p>
+<p>App developed by <strong>Theo Cochrane</strong>, a Transport Modelling Apprentice at the Department for Transport, who enjoys making apps for fitness, music or games like this. He has previously studied Physics at UCL and is currently studying Transport Modelling at Northeastern University.</p>
 <p>Illustrations by <strong>Harmonia Green</strong>, an artist and illustrator specializing in floral and botanical art, as well as black-and-white line drawing. She lives a nomadic lifestyle between different countries.</p>
 </section>
  <figure class="artwork-image"><img src="../assets/artwork-main-02.jpg" alt="Napoleon's Game"><figcaption class="artwork-caption">D. Aschenbrenner (2026)</figcaption></figure>
- <section class="acknowledgements"><p>Thank you to everyone who has played the game, tested it, shared their thoughts, and helped make it better.</p><ul><li>Adrian</li><li>Alberto</li><li>Alistair</li><li>Alexia</li><li>Alexis</li><li>Alice</li><li>Alvaro</li><li>Álvaro</li><li>Amelia</li><li>Arthur</li><li>Aurora</li><li>Bushra</li><li>Charlotte</li><li>Cici</li><li>Diego</li><li>Eduardo</li><li>Emily</li><li>Ethan</li><li>Evan</li><li>Gabriel</li><li>George</li><li>Giorgio</li><li>Guille</li><li>Ian</li><li>Inés</li><li>Isabel</li><li>Jacob</li><li>Jeroen</li><li>Jesús</li><li>John</li><li>Joshua</li><li>Josie</li><li>Koong</li><li>Laura</li><li>Lorinc</li><li>Maggie</li><li>Marcel</li><li>Matthew</li><li>Mélusine</li><li>Nico</li><li>Raphael</li><li>Riya</li><li>Romane</li><li>Rosina</li><li>Sanyam</li><li>Sean</li><li>Sofia</li><li>Steven</li><li>Theo</li><li>Toni</li><li>Tyler</li></ul></section>
+ <section class="acknowledgements"><p>Thank you to everyone who has played the game, tested it, shared their thoughts, and helped make it better.</p><ul><li>Adrian</li><li>Alberto</li><li>Alistair</li><li>Alexia</li><li>Alexis</li><li>Alice</li><li>Alvaro</li><li>Álvaro</li><li>Amelia</li><li>Arthur</li><li>Aurora</li><li>Bushra</li><li>Charlotte</li><li>Cici</li><li>Diego</li><li>Eduardo</li><li>Emily</li><li>Ethan</li><li>Evan</li><li>Gabriel</li><li>George</li><li>Giorgio</li><li>Guille</li><li>Ian</li><li>Inés</li><li>Isabel</li><li>Jacob</li><li>Jeroen</li><li>Jesús</li><li>John</li><li>Joshua</li><li>Josie</li><li>Koong</li><li>Laura</li><li>Lorinc</li><li>Maggie</li><li>Marcel</li><li>Matthew</li><li>Mélusine</li><li>Nico</li><li>Raphael</li><li>Riya</li><li>Romane</li><li>Rosina</li><li>Sanyam</li><li>Sean</li><li>Sofia</li><li>Steven</li><li>Theo</li><li>Toni</li><li>Tyler</li></ul><div class="review-invitation">
+  <p>Do you want to help out as well by writing a review?</p>
+  <button class="review-open-button" type="button" id="openReviewModal">Write a review <span aria-hidden="true">↗</span></button>
+</div>
+
+<div class="review-modal" id="reviewModal" aria-hidden="true">
+  <button class="review-modal-backdrop" type="button" aria-label="Close review form"></button>
+  <section class="review-modal-panel" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+    <button class="review-modal-close" type="button" aria-label="Close">×</button>
+    <h2 id="reviewModalTitle">Leave a review</h2>
+    <form id="reviewForm">
+      <label for="reviewName">Your name <span>(optional)</span></label>
+      <input id="reviewName" name="name" type="text" maxlength="80">
+      <label for="reviewText">Your review</label>
+      <textarea id="reviewText" name="review" rows="5" maxlength="2000" required placeholder="Tell us what you thought of the game…"></textarea>
+      <button class="review-submit" type="submit">Send review <span aria-hidden="true">↗</span></button>
+    </form>
+  </section>
+</div></section>
 </main>
 <footer><img class="subpage-footer-logo" src="../assets/logo.png" alt="Napoleon's Game"></footer>
 <script>
@@ -166,5 +219,33 @@ const close=()=>{t.setAttribute('aria-expanded','false');t.setAttribute('aria-la
 t.addEventListener('click',()=>{const open=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');p.classList.toggle('is-open',open);});
 p.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('click',e=>{if(!t.contains(e.target)&&!p.contains(e.target))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 })();
-</script></body>
+</script><a class="back-to-top" href="#top" aria-label="Back to top" title="Back to top">↑</a>
+<script>
+(()=>{const button=document.querySelector('.back-to-top');if(!button)return;const update=()=>button.classList.toggle('is-visible',window.scrollY>320);window.addEventListener('scroll',update,{passive:true});update();button.addEventListener('click',event=>{event.preventDefault();window.scrollTo({top:0,behavior:'smooth'});});})();
+</script>
+
+<script>
+(function(){
+  const modal=document.getElementById('reviewModal');
+  const open=document.getElementById('openReviewModal');
+  if(!modal||!open)return;
+  const closeButtons=modal.querySelectorAll('.review-modal-close,.review-modal-backdrop');
+  const form=document.getElementById('reviewForm');
+  const close=()=>{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.style.overflow='';open.focus();};
+  open.addEventListener('click',()=>{modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';document.getElementById('reviewText').focus();});
+  closeButtons.forEach(button=>button.addEventListener('click',close));
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal.classList.contains('is-open'))close();});
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const name=document.getElementById('reviewName').value.trim();
+    const review=document.getElementById('reviewText').value.trim();
+    if(!review)return;
+    const subject=encodeURIComponent("Napoleon's Game — Review");
+    const body=encodeURIComponent("Review:\n"+review+"\n\nName: "+(name||"Anonymous"));
+    window.location.href="mailto:dani.aschenbrenner@gmail.com?subject="+subject+"&body="+body;
+  });
+})();
+</script>
+
+</body>
 </html>
