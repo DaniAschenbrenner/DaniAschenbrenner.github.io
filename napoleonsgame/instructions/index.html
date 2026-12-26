@@ -7,41 +7,30 @@
 .question-intro a{color:var(--white);text-decoration:underline;text-underline-offset:3px}.question-area{border-top:1px solid var(--line);margin-top:76px;padding:54px 0 35px}.question-area h2{text-align:center;font-size:21px;font-weight:500;margin:0 0 12px}.question-intro{text-align:center;color:var(--muted);font:300 14px/1.5 var(--lato);margin:0 0 30px}.question-form{max-width:560px;margin:0 auto}.question-form label{display:block;font-size:12px;color:#e9e4df;margin:0 0 8px}.question-form input,.question-form textarea{display:block;width:100%;border:1px solid rgba(245,242,239,.28);border-radius:0;background:rgba(255,255,255,.025);color:var(--white);font:400 14px/1.5 var(--lato);padding:12px 13px;margin:0 0 20px}.question-form textarea{min-height:130px;resize:vertical}.question-submit{display:block;margin:8px auto 0;border:1px solid rgba(245,242,239,.7);background:transparent;color:var(--white);padding:13px 28px;font:500 12px/1.2 var(--mont);cursor:pointer}.form-status{text-align:center;min-height:22px;margin:16px 0 0;color:var(--muted);font:300 13px/1.5 var(--lato)}.honeypot{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}footer{text-align:center;padding:35px 0 42px}.footer-logo{width:96px;height:auto;opacity:.9}
 @media(max-width:600px){.site-nav{position:relative!important;top:auto!important;height:190px!important;min-height:190px!important}.site-nav-inner{position:relative!important;width:100%!important;height:190px!important;display:block!important;transform:none!important}.site-nav-brand{position:absolute!important;top:92px!important;left:50%!important;transform:translateX(-50%)!important}.site-nav-brand img{width:176px!important}.site-nav-links{position:absolute!important;top:188px!important;left:0!important;right:0!important;display:flex!important;justify-content:center!important;gap:clamp(16px,5vw,25px)!important;margin:0 auto!important}.site-nav-links a{font-size:12px!important;white-space:nowrap!important}.page-shell{width:88vw;padding-top:70px}h1{margin-bottom:42px}.video-section{margin-bottom:43px}.video-section h2{font-size:16px;margin-bottom:12px}.written-jump-wrap{margin:55px 0 75px}.written-jump{padding:14px 18px;font-size:11px}.written-instructions{scroll-margin-top:24px;padding-top:40px}.rule-section p,.rule-section li{font-size:14px;line-height:1.7}.question-area{margin-top:55px;padding-top:40px}.question-area h2{font-size:19px}}
 
-.video-section{width:min(760px,calc(100% - 48px));margin:52px auto 68px}
+.video-section{width:min(760px,calc(100% - 48px));margin:28px auto 34px}
 .video-section h2{margin:0 0 18px;color:#f5f2ef;font-size:17px;font-weight:500;letter-spacing:.01em}
 .video-frame{position:relative;width:100%;padding-top:56.25%;overflow:hidden;background:#111}
 .video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-@media(max-width:600px){.video-section{width:calc(100% - 36px);margin:36px auto 52px}}
+@media(max-width:600px){.video-section{width:calc(100% - 36px);margin:22px auto 28px}}
 
 
 
 .game-basics{width:min(760px,100%);margin:0 auto 62px}
-.game-basics>h2{margin:0 0 25px;color:var(--white);font:500 clamp(20px,2.4vw,25px)/1.2 var(--mont)}
-.nutshell-carousel{position:relative;width:100%;overflow:hidden}
-.nutshell-track{display:flex;width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.nutshell-carousel{position:relative;width:100%;display:flex;align-items:center;gap:18px;overflow:hidden}
+.nutshell-track{display:flex;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .nutshell-track::-webkit-scrollbar{display:none}
-.nutshell-slide{flex:0 0 100%;width:100%;min-width:100%;min-height:220px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:24px clamp(22px,5vw,54px) 28px;border:1px solid rgba(245,242,239,.13);background:rgba(245,242,239,.018)}
-.nutshell-slide-number{color:#aaa19a;font:400 12px/1.2 var(--mont);letter-spacing:.08em;margin-bottom:19px}
-.nutshell-slide h3{margin:0 0 14px;color:var(--white);font:500 clamp(19px,2.2vw,23px)/1.25 var(--mont)}
+.nutshell-slide{flex:0 0 100%;width:100%;min-width:100%;min-height:180px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:22px clamp(8px,3vw,30px);border:0;background:transparent}
+.nutshell-slide h3{margin:0 0 12px;color:var(--white);font:500 clamp(19px,2.2vw,23px)/1.25 var(--mont)}
 .nutshell-slide p{max-width:610px;margin:0;color:#e3ded9;font:300 14px/1.75 var(--lato)}
-.nutshell-controls{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 2px 0}
-.nutshell-hint{display:flex;align-items:center;gap:10px;color:#a9a19b;font:400 10px/1.2 var(--mont);letter-spacing:.09em;text-transform:uppercase}
-.nutshell-hint-arrow{font-size:15px;line-height:1;color:#e5dfda}
-.nutshell-navigation{display:flex;align-items:center;gap:17px}
-.nutshell-arrow{width:30px;height:30px;padding:0;border:1px solid rgba(245,242,239,.32);border-radius:50%;background:transparent;color:var(--white);font:400 16px/1 var(--mont);cursor:pointer;transition:opacity .2s,border-color .2s}
-.nutshell-arrow:hover:not(:disabled){border-color:rgba(245,242,239,.8)}
-.nutshell-arrow:disabled{opacity:.25;cursor:default}
-.nutshell-count{display:flex;align-items:center;gap:8px;color:var(--white);font:400 12px/1 var(--mont);letter-spacing:.06em;min-width:42px;justify-content:center}
-.nutshell-count-divider{color:#807872}
-@media(max-width:699px){
-  .game-basics{margin-bottom:44px}
-  .nutshell-slide{min-height:230px;padding:25px 22px}
-  .nutshell-slide p{font-size:13px;line-height:1.75}
-  .nutshell-controls{padding-top:14px}
-  .nutshell-hint{font-size:9px;gap:7px}
-  .nutshell-navigation{gap:11px}
-}
-
+.nutshell-arrow{flex:0 0 26px;width:26px;height:34px;padding:0;border:0;background:transparent;color:rgba(245,242,239,.58);font:300 24px/1 var(--mont);cursor:pointer;transition:color .2s,opacity .2s}
+.nutshell-arrow:hover:not(:disabled){color:var(--white)}.nutshell-arrow:disabled{opacity:0;pointer-events:none}
+.video-sections{margin-top:14px;border-top:1px solid rgba(245,242,239,.12);border-bottom:1px solid rgba(245,242,239,.12)}
+.video-sections>summary{list-style:none;cursor:pointer;padding:15px 2px;color:#d6d0cb;font:400 12px/1.3 var(--mont);letter-spacing:.025em;display:flex;justify-content:space-between;align-items:center}
+.video-sections>summary::-webkit-details-marker{display:none}.sections-chevron{font-size:17px;font-weight:300;color:#aaa19a;transition:transform .2s}.video-sections[open] .sections-chevron{transform:rotate(45deg)}
+.timestamp-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 0 15px}
+.timestamp-link{display:flex;align-items:center;gap:13px;min-height:38px;padding:7px 2px;border:0;border-radius:0;background:transparent;color:#e8e3df;text-align:left;font:400 12px/1.4 var(--mont);cursor:pointer;transition:opacity .2s}.timestamp-link>span:last-child{text-decoration:underline;text-decoration-color:rgba(245,242,239,.45);text-underline-offset:4px;text-decoration-thickness:1px}.timestamp-link:hover{background:transparent;opacity:.68}.timestamp-time{flex:0 0 auto;color:#928982;font:400 10px/1 var(--mont);letter-spacing:.04em;text-decoration:none}
+.timestamp-group-title{grid-column:1/-1;margin:13px 0 1px;padding:8px 0 2px;color:#928982;font:500 9px/1.2 var(--mont);letter-spacing:.15em;text-transform:uppercase}
+@media(max-width:600px){.nutshell-carousel{gap:7px}.nutshell-slide{padding:18px 7px;min-height:170px}.nutshell-slide p{font-size:13px}.timestamp-list{grid-template-columns:1fr}}
 </style>
 <style id="navigation-readable-size">
   /* Slightly larger navigation labels on desktop and phone */
@@ -51,6 +40,12 @@
   }
 </style>
 
+
+<style>
+.back-to-top{position:fixed;right:24px;bottom:22px;z-index:1100;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(245,242,239,.22);border-radius:50%;background:rgba(29,26,25,.82);backdrop-filter:blur(8px);color:#f5f2ef;text-decoration:none;font:300 18px/1 'DM Sans',Arial,sans-serif;opacity:0;visibility:hidden;transform:translateY(5px);transition:opacity .2s,visibility .2s,transform .2s,border-color .2s}
+.back-to-top.is-visible{opacity:.78;visibility:visible;transform:translateY(0)}.back-to-top:hover{opacity:1;border-color:rgba(245,242,239,.55)}
+@media(max-width:600px){.back-to-top{right:15px;bottom:15px;width:35px;height:35px}}
+</style>
 </head><body>
 <nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links">
 <a href="https://daniaschen.com/napoleonsgame/app">App</a>
@@ -62,39 +57,16 @@
 
 
 
-<section class="game-basics" aria-labelledby="nutshell-heading">
-  <h2 id="nutshell-heading">In a Nutshell</h2>
-  <div class="nutshell-carousel" aria-label="Four-part overview. Swipe or use the arrows to navigate.">
+<section class="game-basics" aria-label="Four key aspects of Napoleon's Game">
+  <div class="nutshell-carousel" aria-label="Four-part overview. Use the arrows or swipe to navigate.">
+    <button class="nutshell-arrow nutshell-prev" id="nutshellPrev" type="button" aria-label="Previous" disabled>←</button>
     <div class="nutshell-track" id="nutshellTrack">
-      <article class="nutshell-slide" aria-label="I. Concept">
-        <span class="nutshell-slide-number">I.</span>
-        <h3>Concept</h3>
-        <p>Napoleon's Game is an auction game with 8 historical pieces. These start in the bank and make their way to players' hands, and are then moved between players or sold to the bank.</p>
-      </article>
-      <article class="nutshell-slide" aria-label="II. Goal">
-        <span class="nutshell-slide-number">II.</span>
-        <h3>Goal</h3>
-        <p>The goal of the game is to have the most amount of capital at the end of the game (cash + their pieces’ value).</p>
-      </article>
-      <article class="nutshell-slide" aria-label="III. Mechanic">
-        <span class="nutshell-slide-number">III.</span>
-        <h3>Mechanic</h3>
-        <p>In the auctions, three possible values are placed next to the auctioned piece (between 0 and 1,000,000). Players call out bids to win the piece. The winner receives one of the 3 values at random and attaches it to their acquired piece.</p>
-      </article>
-      <article class="nutshell-slide" aria-label="IV. Strategy">
-        <span class="nutshell-slide-number">IV.</span>
-        <h3>Strategy</h3>
-        <p>Only the winner of an auction is allowed to see the drawn value. It thus becomes a game of bluff and intuition, with players trying to acquire the high value pieces and get rid of their low value pieces.</p>
-      </article>
+      <article class="nutshell-slide" aria-label="Concept"><h3>I. Concept</h3><p>An auction game built around eight historical pieces that move between the bank and players.</p></article>
+      <article class="nutshell-slide" aria-label="Goal"><h3>II. Goal</h3><p>End with the most capital: the cash you hold plus the value of your pieces.</p></article>
+      <article class="nutshell-slide" aria-label="Mechanic"><h3>III. Mechanic</h3><p>Players bid to win each piece. The winner then draws one of three possible values at random and attaches it to the piece.</p></article>
+      <article class="nutshell-slide" aria-label="Strategy"><h3>IV. Strategy</h3><p>Only the auction winner gets to see the value drawn. Bluff and read the other players as you try to acquire high-value pieces and get rid of low-value ones.</p></article>
     </div>
-    <div class="nutshell-controls">
-      <span class="nutshell-hint"><span class="nutshell-hint-arrow" aria-hidden="true">←</span> Swipe to explore <span class="nutshell-hint-arrow" aria-hidden="true">→</span></span>
-      <div class="nutshell-navigation">
-        <button class="nutshell-arrow" id="nutshellPrev" type="button" aria-label="Previous section" disabled>←</button>
-        <span class="nutshell-count" aria-live="polite"><span id="nutshellCurrent">I</span><span class="nutshell-count-divider">/</span><span>IV</span></span>
-        <button class="nutshell-arrow" id="nutshellNext" type="button" aria-label="Next section">→</button>
-      </div>
-    </div>
+    <button class="nutshell-arrow nutshell-next" id="nutshellNext" type="button" aria-label="Next">→</button>
   </div>
 </section>
 
@@ -229,40 +201,11 @@ document.querySelectorAll('.timestamp-link').forEach(function(link) {
 
 
 <script>
-(()=> {
-  const track = document.getElementById('nutshellTrack');
-  if (!track) return;
-  const slides = Array.from(track.querySelectorAll('.nutshell-slide'));
-  const current = document.getElementById('nutshellCurrent');
-  const prev = document.getElementById('nutshellPrev');
-  const next = document.getElementById('nutshellNext');
-  const numerals = ['I', 'II', 'III', 'IV'];
-  let active = 0;
-  let ticking = false;
-  const update = () => {
-    const width = track.clientWidth || 1;
-    const index = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / width)));
-    if (index !== active) active = index;
-    current.textContent = numerals[active];
-    prev.disabled = active === 0;
-    next.disabled = active === slides.length - 1;
-    ticking = false;
-  };
-  const go = index => {
-    const target = Math.max(0, Math.min(slides.length - 1, index));
-    track.scrollTo({left: slides[target].offsetLeft, behavior: 'smooth'});
-  };
-  prev.addEventListener('click', () => go(active - 1));
-  next.addEventListener('click', () => go(active + 1));
-  track.addEventListener('scroll', () => {
-    if (!ticking) {
-      window.requestAnimationFrame(update);
-      ticking = true;
-    }
-  }, {passive:true});
-  window.addEventListener('resize', update);
-  update();
-})();
+(()=>{const track=document.getElementById('nutshellTrack');if(!track)return;const slides=Array.from(track.querySelectorAll('.nutshell-slide'));const prev=document.getElementById('nutshellPrev');const next=document.getElementById('nutshellNext');let active=0,ticking=false;const update=()=>{active=Math.max(0,Math.min(slides.length-1,Math.round(track.scrollLeft/(track.clientWidth||1))));prev.disabled=active===0;next.disabled=active===slides.length-1;ticking=false;};const go=i=>{const target=Math.max(0,Math.min(slides.length-1,i));track.scrollTo({left:slides[target].offsetLeft,behavior:'smooth'});};prev.addEventListener('click',()=>go(active-1));next.addEventListener('click',()=>go(active+1));track.addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(update);ticking=true;}},{passive:true});window.addEventListener('resize',update);update();})();
 </script>
 
+<a class="back-to-top" href="#top" aria-label="Back to top" title="Back to top">↑</a>
+<script>
+(()=>{const button=document.querySelector('.back-to-top');if(!button)return;const update=()=>button.classList.toggle('is-visible',window.scrollY>320);window.addEventListener('scroll',update,{passive:true});update();button.addEventListener('click',event=>{event.preventDefault();window.scrollTo({top:0,behavior:'smooth'});});})();
+</script>
 </body></html>
