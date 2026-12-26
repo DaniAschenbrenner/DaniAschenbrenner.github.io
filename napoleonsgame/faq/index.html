@@ -113,6 +113,12 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}.subpage-footer-logo{dis
   }
 </style>
 
+
+<style>
+.back-to-top{position:fixed;right:24px;bottom:22px;z-index:1100;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(245,242,239,.22);border-radius:50%;background:rgba(29,26,25,.82);backdrop-filter:blur(8px);color:#f5f2ef;text-decoration:none;font:300 18px/1 'DM Sans',Arial,sans-serif;opacity:0;visibility:hidden;transform:translateY(5px);transition:opacity .2s,visibility .2s,transform .2s,border-color .2s}
+.back-to-top.is-visible{opacity:.78;visibility:visible;transform:translateY(0)}.back-to-top:hover{opacity:1;border-color:rgba(245,242,239,.55)}
+@media(max-width:600px){.back-to-top{right:15px;bottom:15px;width:35px;height:35px}}
+</style>
 </head><body><nav class="site-nav" aria-label="Main navigation"><div class="site-nav-inner"><a class="site-nav-brand" href="../" aria-label="Napoleon's Game home"><img src="../assets/logo.png" alt="Napoleon's Game"></a><div class="site-nav-links">
 <a href="https://daniaschen.com/napoleonsgame/app">App</a>
 <a href="../instructions/">Instructions</a>
@@ -125,7 +131,7 @@ footer{border:0;padding:30px 6vw 34px;text-align:center}.subpage-footer-logo{dis
 <main class="page-shell">
 <div class="faq-heading"><h1>FAQ</h1></div>
 <div class="faq-list">
-<details class="faq-item"><summary><span class="faq-question">Can I get Napoleon's Game delivered to my home?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Yes, delivery within the UK is free of cost. Delivery outside of the UK costs £3. Use the Order button at the end of the home page. The button will take you to the fundraiser page. Complete the contribution there with £14, £24 or £30. Add £3 if ordering from outside the UK.</p></div></details>
+<details class="faq-item"><summary><span class="faq-question">Can I get Napoleon's Game delivered to my home?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Yes, delivery within the UK is free of cost, except during holidays. Delivery outside of the UK will be done on a case by case basis. Contact dani.aschenbrenner@gmail.com for enquiries.</p></div></details>
 <details class="faq-item"><summary><span class="faq-question">How many people can play?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>The game can be played with groups of 3-5 when played individually. Games with 2 players per team are also highly recommended in Napoleon's Game (reactions between team members are a joy to watch). This allows you to play with a group of up to 10 players.</p></div></details>
 <details class="faq-item"><summary><span class="faq-question">Is the game easy to learn?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Yes, it is designed to learn and understand within the first time playing. Experience from game testing has shown that people catch on very quickly. See reviews on home page for more accounts of this.</p></div></details>
 <details class="faq-item"><summary><span class="faq-question">How long does a game take?</span><span class="faq-plus" aria-hidden="true"></span></summary><div class="faq-answer"><p>Anywhere between 10 and 20 minutes.</p></div></details>
@@ -137,4 +143,8 @@ const close=()=>{t.setAttribute('aria-expanded','false');t.setAttribute('aria-la
 t.addEventListener('click',()=>{const open=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');p.classList.toggle('is-open',open);});
 p.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('click',e=>{if(!t.contains(e.target)&&!p.contains(e.target))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 })();
-</script></body></html>
+</script><a class="back-to-top" href="#top" aria-label="Back to top" title="Back to top">↑</a>
+<script>
+(()=>{const button=document.querySelector('.back-to-top');if(!button)return;const update=()=>button.classList.toggle('is-visible',window.scrollY>320);window.addEventListener('scroll',update,{passive:true});update();button.addEventListener('click',event=>{event.preventDefault();window.scrollTo({top:0,behavior:'smooth'});});})();
+</script>
+</body></html>
